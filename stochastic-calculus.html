@@ -1800,7 +1800,8 @@ function drawPath(which){
   strip(c, col, s1, X, P.x, sm.cf, thFV, col.path, 'running FV  Σ|Δ|', which === 'f' ? 'limit ∫|f′|' : 'limit ∞: keeps growing with n');
   strip(c, col, s2, X, P.x, sm.cq, thQV, col.accent, 'running QV  ΣΔ²', which === 'w' ? 'limit σ²(t − a)' : 'limit 0');
   function strip(c, col, s, X, xs, cum, th, color, label, thLab){
-    const top = Math.max(cum[cum.length-1], th ? Math.max(...th.map(p => p[1])) : 0, 1e-12)*1.15;
+    // one y range for all four strips: both charts, FV and QV
+    const top = Math.max(P.sf.fv, P.sf.qv, P.sw.fv, P.sw.qv, lims ? lims.fFV : 0, lims ? lims.wQV : 0, 1e-12)*1.15;
     const Ys = v => s.B - v/top*(s.B - s.T);
     c.font = `11px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
     for (const v of ticks(0, top, 2)){ const y = Math.round(Ys(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.6;
