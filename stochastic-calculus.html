@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stochastic Calculus</title>
-<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, then simple random walks, scaled random walks and Brownian motion.">
+<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, and first-order versus quadratic variation.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -226,6 +226,13 @@ td.pqc{text-align:left}
 .legend i.bar{background:var(--c);border:0;opacity:.8}
 .rw-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .rw-lower{grid-template-columns:minmax(0,1fr)} .rw-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.va-chart{height:250px}
+.va-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline;font-size:13.5px;margin-top:6px}
+.va-lab{color:var(--ink-2)} .va-lab b{color:var(--ink);font-weight:600;margin-right:4px}
+.va-sum{font:13px var(--f-mono);color:var(--ink-2)} .va-sum b{color:var(--ink);font-weight:600}
+.va-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:980px){ .va-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){ .va-chart{height:210px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:720px){ .rw-chart{height:270px} .rw-theory .cols{grid-template-columns:minmax(0,1fr)} .rw-shared .field{width:calc(50% - 9px)} }
 </style>
 </head>
@@ -242,6 +249,7 @@ td.pqc{text-align:left}
         <button role="tab" id="tab-binomial" aria-controls="panel-binomial" aria-selected="true">Binomial model</button>
         <button role="tab" id="tab-prob" aria-controls="panel-prob" aria-selected="false">Probability &amp; martingales</button>
         <button role="tab" id="tab-rw" aria-controls="panel-rw" aria-selected="false">Random walks</button>
+        <button role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="false">Variation</button>
       </nav>
       <button id="theme-btn" type="button" aria-label="Switch background"></button>
     </div>
@@ -594,6 +602,116 @@ td.pqc{text-align:left}
       </div>
     </section>
   </main>
+
+  <main id="panel-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+    <section class="intro">
+      <div class="eyebrow">Chapter 4 · Stochastic calculus basics</div>
+      <h2>First-order and quadratic variation</h2>
+      <p>Cut an interval [<i>a</i>, <i>b</i>] into <i>n</i> pieces at points <i>x</i>₀ &lt; <i>x</i>₁ &lt; … &lt; <i>x<sub>n</sub></i> and look at how far the function moves across each piece, |<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>)|. Adding these distances gives the first-order variation. Adding their squares gives the quadratic variation. For a smooth function, refining the partition makes the first sum settle and the second vanish. For a Brownian path the first sum blows up and the second settles. That difference is why stochastic calculus needs Itô's formula.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="rail">
+        <div class="panel">
+          <h3>Range</h3>
+          <p class="sub">The interval to partition, inside [0, 1]. Or drag across either chart.</p>
+          <div class="fields">
+            <div class="field"><label for="va-a">From <i>a</i></label><input id="va-a" type="number" min="0" max="1" step="0.05" value="0.2"></div>
+            <div class="field"><label for="va-b">To <i>b</i></label><input id="va-b" type="number" min="0" max="1" step="0.05" value="0.8"></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="chk" style="padding:0"><input id="va-zoom" type="checkbox">Zoom the x axis to [<i>a</i>, <i>b</i>]</label>
+            <button class="btn" id="va-full" type="button">Use all of [0, 1]</button>
+          </div>
+          <p class="err" id="va-rerr" role="alert" hidden></p>
+        </div>
+
+        <div class="panel">
+          <h3>Granularity</h3>
+          <p class="sub">The number of subintervals <i>n</i>. The mesh ‖Π‖ is the widest one.</p>
+          <div class="field"><label for="va-n">Subintervals <i>n</i></label>
+            <div class="tline"><input id="va-ns" type="range" min="0" max="12" step="0.01" value="3" aria-label="Subintervals on a log scale"><input id="va-n" type="number" min="1" max="4096" step="1" value="8" style="width:84px;flex:none"></div></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="va-half" type="button">÷2</button>
+            <button class="btn" id="va-dbl" type="button">×2</button>
+            <label class="chk" style="padding:0 0 0 6px"><input id="va-rand" type="checkbox">Random points</label>
+          </div>
+          <p class="hint" id="va-mesh"></p>
+        </div>
+
+        <div class="panel">
+          <h3>The two paths</h3>
+          <p class="sub">A smooth function on top, a Brownian path below.</p>
+          <div class="field"><label for="va-f">Function <i>f</i>(<i>t</i>)</label>
+            <select id="va-f">
+              <option value="sin" selected>sin(2πt)</option>
+              <option value="damp">e^(−2t) cos(6πt)</option>
+              <option value="tent">1 − |4t − 2| (a kink)</option>
+              <option value="sq">(2t − 1)²</option>
+            </select></div>
+          <div class="fields" style="margin-top:10px">
+            <div class="field"><label for="va-sig">Volatility σ</label><input id="va-sig" type="number" min="0" step="0.1" value="1"></div>
+            <div class="field"><label for="va-seed">Seed</label><input id="va-seed" type="number" step="1" value="3"></div>
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="va-new" type="button">New Brownian path</button></div>
+          <p class="err" id="va-perr" role="alert" hidden></p>
+        </div>
+      </aside>
+
+      <div class="main">
+        <section class="panel">
+          <div class="head"><h3>Measuring the distances |<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>)|</h3><span class="eyebrow" id="va-cap"></span></div>
+          <p class="sub">Each orange arrow is one increment. It rises or falls by the move across its subinterval. The blue polyline joins the partition points. Hover a subinterval to read its numbers on both charts.</p>
+          <div class="va-row"><span class="va-lab"><b>Smooth</b> <span id="va-fname"></span></span><span class="va-sum" id="va-fsum"></span></div>
+          <div class="rw-chart va-chart" id="va-c1"><canvas></canvas><canvas class="ov" role="img" aria-label="Smooth function with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="va-row" style="margin-top:12px"><span class="va-lab"><b>Brownian</b> σ<i>W</i>(<i>t</i>)</span><span class="va-sum" id="va-wsum"></span></div>
+          <div class="rw-chart va-chart" id="va-c2"><canvas></canvas><canvas class="ov" role="img" aria-label="Brownian path with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>the path</span><span><i class="ln" style="--c:var(--accent)"></i>polyline through partition points</span><span><i class="ln" style="--c:var(--path)"></i>increment |Δ<sub><em>j</em></sub>|</span><span><i style="--c:var(--rule);--b:var(--sunk)"></i>outside [<em>a</em>, <em>b</em>]</span></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>The two sums on this partition</h3><span class="eyebrow" id="va-cap2"></span></div>
+      <div class="tablewrap mkwrap" style="max-height:none;margin-top:8px">
+        <table><thead><tr><th style="text-align:left">Path</th><th>First variation Σ|Δ<sub>j</sub>|</th><th>Quadratic variation Σ Δ<sub>j</sub>²</th><th>Largest |Δ<sub>j</sub>|</th><th>Bound max|Δ<sub>j</sub>| · Σ|Δ<sub>j</sub>|</th><th>Limit of FV</th><th>Limit of QV</th></tr></thead>
+          <tbody id="va-tab"></tbody></table>
+      </div>
+      <p class="note">Every squared increment is at most the largest increment times itself, so QV ≤ max|Δ<sub>j</sub>| · FV. For a continuous path the largest increment shrinks to 0 as the mesh does. So whenever the first variation stays finite, the quadratic variation has to vanish.</p>
+    </section>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>Refining the partition</h3><span class="eyebrow">Even partitions, n = 1, 2, 4, …</span></div>
+      <p class="lead">Both sums on [<i>a</i>, <i>b</i>] as <i>n</i> doubles, on a log–log scale. Thin dotted lines mark the limits. The ringed points are your current <i>n</i>.</p>
+      <div class="c2-split">
+        <div style="min-width:0">
+          <div class="rw-chart" id="va-c3" style="height:320px"><canvas></canvas><canvas class="ov" role="img" aria-label="First and quadratic variation as the number of subintervals doubles"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--accent)"></i>smooth <em>f</em>: first variation</span><span><i class="dash" style="--c:var(--accent)"></i>smooth <em>f</em>: quadratic</span><span><i class="ln" style="--c:var(--path)"></i>Brownian: first variation</span><span><i class="dash" style="--c:var(--path)"></i>Brownian: quadratic</span></div>
+        </div>
+        <div class="idea" id="va-idea" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec">
+      <details class="outs" style="margin-top:0">
+        <summary>Show every increment on this partition</summary>
+        <div class="tablewrap mkwrap">
+          <table><thead><tr><th>j</th><th>x<sub>j</sub></th><th>x<sub>j+1</sub></th><th>Δf</th><th>|Δf|</th><th>(Δf)²</th><th>σΔW</th><th>|σΔW|</th><th>(σΔW)²</th></tr></thead>
+            <tbody id="va-inc"></tbody></table>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel theory va-theory">
+      <h3>The four facts behind the page</h3>
+      <div class="cols">
+        <div><h4>First-order variation</h4><div class="eq">FV<sub>[<i>a</i>,<i>b</i>]</sub>(<i>f</i>) = lim<sub>‖Π‖→0</sub> Σ |<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>)|</div><p>For a differentiable <i>f</i> it equals ∫<sub><i>a</i></sub><sup><i>b</i></sup> |<i>f</i>′(<i>t</i>)| d<i>t</i>, the total distance travelled up and down.</p></div>
+        <div><h4>Quadratic variation</h4><div class="eq">[<i>f</i>, <i>f</i>]<sub>[<i>a</i>,<i>b</i>]</sub> = lim<sub>‖Π‖→0</sub> Σ (<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>))²</div><p>Squaring punishes big moves and nearly ignores small ones. For a smooth path every move gets small, so the sum goes to 0.</p></div>
+        <div><h4>Smooth paths: zero QV</h4><div class="eq">Σ Δ<sub><i>j</i></sub>² ≤ max|Δ<sub><i>j</i></sub>| · Σ|Δ<sub><i>j</i></sub>| → 0 · FV</div><p>By the mean value theorem Σ Δ<sub><i>j</i></sub>² ≤ ‖Π‖ ∫ <i>f</i>′² d<i>t</i>. Ordinary calculus never sees second-order terms.</p></div>
+        <div><h4>Brownian paths: [<i>W</i>, <i>W</i>] = <i>t</i></h4><div class="eq">[<i>W</i>, <i>W</i>]<sub>[<i>a</i>,<i>b</i>]</sub> = <i>b</i> − <i>a</i>, &nbsp;d<i>W</i> d<i>W</i> = d<i>t</i></div><p>So FV(<i>W</i>) = ∞, and the second-order term survives in Itô's formula: d<i>f</i>(<i>W</i>) = <i>f</i>′(<i>W</i>) d<i>W</i> + ½<i>f</i>″(<i>W</i>) d<i>t</i>.</p></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script>
@@ -873,12 +991,12 @@ $('cp-txt').addEventListener('click', () => st.model && copy(report(), 'Report')
 // ---- tabs (hash routing, ready for more chapters)
 function route(){
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw'};
+  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc'};
   const id = map[want] || 'tab-binomial';
   tabs.forEach(b => { const on = b.id === id; b.setAttribute('aria-selected', on); $(b.getAttribute('aria-controls')).hidden = !on; });
 }
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
-  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
+  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
 }));
 addEventListener('hashchange', route);
 route();
@@ -1519,6 +1637,300 @@ $('rw-play').addEventListener('click', () => {
 new MutationObserver(drawAll).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
 sharedChanged();
+})();
+</script>
+<script>
+// ---- Chapter 4: first-order and quadratic variation
+(() => {
+const $ = id => document.getElementById(id);
+function g(x, p = 6){
+  if (!isFinite(x)) return String(x);
+  if (x === 0) return '0';
+  const ex = Number(x.toExponential(p-1).split('e')[1]);
+  const trim = s => s.includes('.') ? s.replace(/0+$/,'').replace(/\.$/,'') : s;
+  if (ex < -4 || ex >= p){ const [m, e] = x.toExponential(p-1).split('e'); return trim(m) + 'e' + e; }
+  return trim(x.toFixed(Math.max(0, p-1-ex)));
+}
+const f = (x, p = 4) => g(x, p).replace(/-/g, '−');
+const G = 1 << 16, NMAX = 4096, KMAX = 12;   // Brownian grid on [0, 1]
+const FN = {
+  sin:  {f: t => Math.sin(2*Math.PI*t), name: 'f(t) = sin 2πt'},
+  damp: {f: t => Math.exp(-2*t)*Math.cos(6*Math.PI*t), name: 'f(t) = e<sup>−2t</sup> cos 6πt'},
+  tent: {f: t => 1 - Math.abs(4*t - 2), name: 'f(t) = 1 − |4t − 2|'},
+  sq:   {f: t => (2*t - 1)**2, name: 'f(t) = (2t − 1)²'}};
+const st = {fn:'sin', a:0.2, b:0.8, n:8, rand:false, zoom:false, sig:1, seed:3, W:null, hov:-1, P:null};
+
+function rng(seed){ let a = (Math.imul(seed|0, 0x9E3779B1) ^ 0x5bd1e995) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function genW(){
+  const u = rng(st.seed), W = new Float64Array(G+1), s = Math.sqrt(1/G);
+  for (let i = 1; i <= G; i += 2){ let a = u(); while (a <= 1e-300) a = u(); const b = u(), r = Math.sqrt(-2*Math.log(a));
+    W[i] = W[i-1] + s*r*Math.cos(2*Math.PI*b); if (i+1 <= G) W[i+1] = W[i] + s*r*Math.sin(2*Math.PI*b); }
+  st.W = W;
+}
+const num = id => { const v = $(id).value.trim(); return v === '' ? NaN : Number(v); };
+function setErr(id, m){ $(id).hidden = !m; $(id).textContent = m || ''; }
+
+// partition points snap to the Brownian grid so both paths are cut at the same x_j
+function partition(){
+  const ia = Math.round(st.a*G), ib = Math.round(st.b*G), span = ib - ia, n = Math.min(st.n, span);
+  let idx;
+  if (!st.rand) idx = Array.from({length: n+1}, (_, j) => ia + Math.round(j*span/n));
+  else { const u = rng(st.seed*7919 + n), s = new Set();
+    while (s.size < n-1) s.add(ia + 1 + Math.floor(u()*(span-1)));
+    idx = [ia, ...[...s].sort((x, y) => x - y), ib]; }
+  const F = FN[st.fn].f, x = idx.map(i => i/G), fv = x.map(F), wv = idx.map(i => st.sig*st.W[i]);
+  const sums = v => { let fv1 = 0, qv = 0, mx = 0; for (let j = 0; j < v.length-1; j++){ const d = Math.abs(v[j+1]-v[j]); fv1 += d; qv += d*d; if (d > mx) mx = d; } return {fv: fv1, qv, mx}; };
+  let mesh = 0; for (let j = 0; j < n; j++) mesh = Math.max(mesh, x[j+1]-x[j]);
+  return {ia, ib, n, idx, x, fv, wv, sf: sums(fv), sw: sums(wv), mesh, capped: st.n > span};
+}
+function limits(P){
+  const F = FN[st.fn].f; let tv = 0, prev = F(P.ia/G);
+  for (let i = P.ia+1; i <= P.ib; i++){ const v = F(i/G); tv += Math.abs(v - prev); prev = v; }
+  return {fFV: tv, wQV: st.sig**2*(P.ib - P.ia)/G};
+}
+function ladder(P){
+  const out = [], span = P.ib - P.ia, F = FN[st.fn].f;
+  for (let k = 0; k <= KMAX && 2**k <= span; k++){
+    const n = 2**k; let a1 = 0, a2 = 0, b1 = 0, b2 = 0;
+    let pf = F(P.ia/G), pw = st.sig*st.W[P.ia];
+    for (let j = 1; j <= n; j++){ const i = P.ia + Math.round(j*span/n), vf = F(i/G), vw = st.sig*st.W[i];
+      const df = Math.abs(vf - pf), dw = Math.abs(vw - pw); a1 += df; a2 += df*df; b1 += dw; b2 += dw*dw; pf = vf; pw = vw; }
+    out.push({n, fFV: a1, fQV: a2, wFV: b1, wQV: b2});
+  }
+  return out;
+}
+
+// ---- canvas helpers
+function css(){ const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  return {ink:v('--ink'), ink2:v('--ink-2'), ink3:v('--ink-3'), rule:v('--rule'), sunk:v('--sunk'), accent:v('--accent'), soft:v('--accent-soft'), path:v('--path'), surface:v('--surface'), mono:v('--f-mono') || 'monospace', body:v('--f-body') || 'sans-serif'}; }
+function niceStep(raw){ const e = 10**Math.floor(Math.log10(raw)), r = raw/e; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*e; }
+function ticks(a, b, n){ const s = niceStep((b-a)/n), out = []; for (let v = Math.ceil(a/s)*s; v <= b + s*1e-9; v += s) out.push(Math.abs(v) < s*1e-9 ? 0 : v); return out; }
+function sizeCanvas(cv, W, H){ const r = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W*r) || cv.height !== Math.round(H*r)){ cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); return c; }
+function arrow(c, x, y0, y1, head){
+  c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+  if (!head || Math.abs(y1 - y0) < 9) return;
+  const s = Math.sign(y1 - y0), h = Math.min(7, Math.abs(y1-y0)*0.45);
+  c.beginPath(); c.moveTo(x, y1); c.lineTo(x - h*0.62, y1 - s*h); c.lineTo(x + h*0.62, y1 - s*h); c.closePath(); c.fill();
+}
+const view = () => st.zoom ? (() => { const p = (st.b - st.a)*0.03; return [Math.max(0, st.a - p), Math.min(1, st.b + p)]; })() : [0, 1];
+
+// ---- the two path charts
+const maps = {};
+function drawPath(which){
+  const box = $(which === 'f' ? 'va-c1' : 'va-c2'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight;
+  if (W < 50 || !st.P) return;
+  const c = sizeCanvas(cv, W, H), col = css(), P = st.P, lay = {L:48, R:W - 12, T:10, B:H - 24};
+  const [x0, x1] = view(), F = FN[st.fn].f, vals = which === 'f' ? P.fv : P.wv;
+  const X = t => lay.L + (t - x0)/(x1 - x0)*(lay.R - lay.L);
+  // the underlying curve, sampled per pixel column (min and max for the Brownian path)
+  const cols = Math.max(2, Math.round(lay.R - lay.L)), seg = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let p = 0; p <= cols; p++){
+    const ta = x0 + (x1-x0)*p/cols, tb = x0 + (x1-x0)*(p+1)/cols;
+    if (which === 'f'){ const v = F(ta); seg.push([v, v]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    else { const ia = Math.max(0, Math.floor(ta*G)), ib = Math.min(G, Math.ceil(tb*G)); let mn = Infinity, mx = -Infinity;
+      for (let i = ia; i <= ib; i++){ const v = st.sig*st.W[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      seg.push([mn, mx]); lo = Math.min(lo, mn); hi = Math.max(hi, mx); }
+  }
+  if (hi - lo < 1e-9){ lo -= 0.5; hi += 0.5; }
+  const pad = (hi - lo)*0.08; lo -= pad; hi += pad;
+  const Y = v => lay.B - (v - lo)/(hi - lo)*(lay.B - lay.T);
+  maps[which] = {X, Y, lay, x0, x1};
+  c.font = `11px ${col.mono}`; c.lineWidth = 1;
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ticks(lo, hi, 4)){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.6;
+    c.beginPath(); c.moveTo(lay.L, y); c.lineTo(lay.R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), lay.L - 6, y); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const t of ticks(x0, x1, Math.max(3, Math.floor((lay.R-lay.L)/80)))){ const x = X(t); c.fillStyle = col.ink3; c.fillText(f(t, 3), x, lay.B + 7);
+    c.strokeStyle = col.rule; c.beginPath(); c.moveTo(x, lay.B); c.lineTo(x, lay.B + 4); c.stroke(); }
+  // shade outside [a, b]
+  c.fillStyle = col.sunk;
+  if (X(st.a) > lay.L) c.fillRect(lay.L, lay.T, X(st.a) - lay.L, lay.B - lay.T);
+  if (X(st.b) < lay.R) c.fillRect(X(st.b), lay.T, lay.R - X(st.b), lay.B - lay.T);
+  // hovered subinterval
+  if (st.hov >= 0 && st.hov < P.n){ c.fillStyle = col.soft; c.fillRect(X(P.x[st.hov]), lay.T, X(P.x[st.hov+1]) - X(P.x[st.hov]), lay.B - lay.T); }
+  // curve
+  c.strokeStyle = col.ink3; c.lineWidth = which === 'f' ? 1.5 : 1;
+  c.beginPath();
+  seg.forEach(([mn, mx], p) => { const x = lay.L + p; if (which === 'f'){ p ? c.lineTo(x, Y(mn)) : c.moveTo(x, Y(mn)); } else { c.moveTo(x, Y(mn)); c.lineTo(x, Y(mx) - (mx === mn ? 0.5 : 0)); } });
+  c.stroke();
+  if (which === 'w'){ c.beginPath(); seg.forEach(([mn, mx], p) => { const x = lay.L + p, y = Y((mn+mx)/2); p ? c.lineTo(x, y) : c.moveTo(x, y); }); c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1; }
+  // partition: tick per point, polyline, increments
+  const n = P.n, pxPer = (X(P.x[n]) - X(P.x[0]))/n, heads = n <= 96 && pxPer >= 5, verticals = pxPer >= 1.2;
+  c.strokeStyle = col.ink3; c.globalAlpha = n <= 64 ? 0.35 : 0;
+  if (n <= 64) for (const t of P.x){ const x = Math.round(X(t)) + 0.5; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(x, lay.T); c.lineTo(x, lay.B); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  c.strokeStyle = col.ink2; if (pxPer >= 2) for (const t of P.x){ const x = Math.round(X(t)) + 0.5; c.beginPath(); c.moveTo(x, lay.B); c.lineTo(x, lay.B - 5); c.stroke(); }
+  if (verticals && pxPer >= 6){ c.strokeStyle = col.path; c.globalAlpha = 0.45; c.setLineDash([3, 3]); c.lineWidth = 1;
+    for (let j = 0; j < n; j++){ c.beginPath(); c.moveTo(X(P.x[j]), Y(vals[j])); c.lineTo(X(P.x[j+1]), Y(vals[j])); c.stroke(); }
+    c.setLineDash([]); c.globalAlpha = 1; }
+  c.strokeStyle = col.accent; c.lineWidth = 1.75; c.lineJoin = 'round';
+  c.beginPath(); vals.forEach((v, j) => j ? c.lineTo(X(P.x[j]), Y(v)) : c.moveTo(X(P.x[j]), Y(v))); c.stroke();
+  if (verticals){ c.strokeStyle = col.path; c.fillStyle = col.path; c.lineWidth = heads ? 2 : 1;
+    for (let j = 0; j < n; j++) arrow(c, X(P.x[j+1]), Y(vals[j]), Y(vals[j+1]), heads); }
+  if (n <= 128){ c.fillStyle = col.accent; c.strokeStyle = col.surface; c.lineWidth = 1.5;
+    vals.forEach((v, j) => { c.beginPath(); c.arc(X(P.x[j]), Y(v), n <= 32 ? 3.5 : 2.5, 0, 2*Math.PI); c.fill(); c.stroke(); }); }
+  if (st.hov >= 0 && st.hov < n){ const j = st.hov; c.strokeStyle = col.path; c.fillStyle = col.path; c.lineWidth = 3; arrow(c, X(P.x[j+1]), Y(vals[j]), Y(vals[j+1]), true); }
+  if (!verticals){ c.fillStyle = col.ink3; c.font = `12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText(`${n} increments are too narrow to draw one by one; the sums still use all of them.`, lay.L + 8, lay.T + 4); }
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(lay.L - 0.5, lay.T); c.lineTo(lay.L - 0.5, lay.B); c.lineTo(lay.R, lay.B); c.stroke();
+}
+
+// ---- convergence chart, log-log
+let ladderData = [], lims = null, cmap = null;
+function drawLadder(){
+  const box = $('va-c3'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight;
+  if (W < 50 || !ladderData.length) return;
+  const c = sizeCanvas(cv, W, H), col = css(), lay = {L:52, R:W - 84, T:12, B:H - 30};
+  const K = ladderData.length - 1, keys = ['fFV','fQV','wFV','wQV'];
+  let lo = Infinity, hi = -Infinity;
+  for (const r of ladderData) for (const k of keys) if (r[k] > 0){ lo = Math.min(lo, r[k]); hi = Math.max(hi, r[k]); }
+  for (const v of [lims.fFV, lims.wQV]) if (v > 0){ lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  lo = Math.max(lo, hi*1e-9); const l0 = Math.floor(Math.log10(lo)), l1 = Math.ceil(Math.log10(hi));
+  const X = k => lay.L + (K ? k/K : 0.5)*(lay.R - lay.L), Y = v => lay.B - (Math.log10(Math.max(v, 10**l0)) - l0)/(l1 - l0 || 1)*(lay.B - lay.T);
+  cmap = {X, Y, lay, K};
+  c.font = `11px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
+  const step = Math.max(1, Math.ceil((l1 - l0)/6));
+  for (let e = l0; e <= l1; e += step){ const y = Math.round(Y(10**e)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(lay.L, y); c.lineTo(lay.R, y); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = col.ink3; c.fillText(e >= -2 && e <= 3 ? f(10**e, 3) : `1e${e}`.replace('-', '−'), lay.L - 6, y); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (let k = 0; k <= K; k += K > 8 ? 2 : 1){ c.fillStyle = col.ink3; c.fillText(String(2**k), X(k), lay.B + 7); }
+  // limits
+  c.setLineDash([2, 3]); c.lineWidth = 1.25;
+  for (const [v, cl, lab] of [[lims.fFV, col.accent, 'FV limit'], [lims.wQV, col.path, 'QV limit']]){ if (!(v > 0)) continue;
+    const y = Y(v); c.strokeStyle = cl; c.beginPath(); c.moveTo(lay.L, y); c.lineTo(lay.R, y); c.stroke(); }
+  c.setLineDash([]);
+  const series = [['fFV', col.accent, [], 'f · FV'], ['fQV', col.accent, [6, 4], 'f · QV'], ['wFV', col.path, [], 'W · FV'], ['wQV', col.path, [6, 4], 'W · QV']];
+  const labels = [];
+  for (const [k, cl, dash, lab] of series){
+    c.strokeStyle = cl; c.lineWidth = 2; c.setLineDash(dash); c.beginPath();
+    ladderData.forEach((r, i) => i ? c.lineTo(X(i), Y(r[k])) : c.moveTo(X(i), Y(r[k]))); c.stroke(); c.setLineDash([]);
+    c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 2;
+    ladderData.forEach((r, i) => { c.beginPath(); c.arc(X(i), Y(r[k]), 3.2, 0, 2*Math.PI); c.fill(); c.stroke(); });
+    labels.push({y: Y(ladderData[K][k]), lab});
+  }
+  // direct labels at the right end, nudged apart
+  labels.sort((a, b) => a.y - b.y); for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i-1].y < 13) labels[i].y = labels[i-1].y + 13;
+  c.font = `500 11.5px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = col.ink2;
+  for (const l of labels) c.fillText(l.lab, lay.R + 8, l.y);
+  // current n: ring the points if n is on the ladder
+  const kc = Math.log2(st.P.n);
+  if (Number.isInteger(kc) && kc <= K && !st.rand){ c.strokeStyle = col.ink; c.lineWidth = 1.5;
+    for (const [k] of series){ c.beginPath(); c.arc(X(kc), Y(ladderData[kc][k]), 6.5, 0, 2*Math.PI); c.stroke(); } }
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(lay.L - 0.5, lay.T); c.lineTo(lay.L - 0.5, lay.B); c.lineTo(lay.R, lay.B); c.stroke();
+}
+
+// ---- hover
+function tipAt(box, px, py, html){
+  const tip = box.querySelector('.rw-tip'); if (!html){ tip.hidden = true; return; }
+  tip.innerHTML = html; tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight, W = box.clientWidth, H = box.clientHeight;
+  tip.style.left = (px + 14 + tw > W ? px - tw - 14 : px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(H - th, py - th/2)) + 'px';
+}
+function intervalAt(t){ const P = st.P; if (t < P.x[0] || t > P.x[P.n]) return -1;
+  let lo = 0, hi = P.n; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (P.x[m] <= t) lo = m; else hi = m; } return lo; }
+function hoverTips(which, px, py){
+  const P = st.P, j = st.hov;
+  for (const w of ['f', 'w']){ const box = $(w === 'f' ? 'va-c1' : 'va-c2');
+    if (j < 0 || w !== which){ tipAt(box, 0, 0, null); continue; }
+    const v = w === 'f' ? P.fv : P.wv, d = v[j+1] - v[j];
+    tipAt(box, px, py, `<small>subinterval</small> j = ${j}<br><small>[x<sub>j</sub>, x<sub>j+1</sub>]</small> [${f(P.x[j], 5)}, ${f(P.x[j+1], 5)}]<br><small>Δ</small> ${f(d, 4)}<br><small>|Δ|</small> ${f(Math.abs(d), 4)} <small>· Δ²</small> ${f(d*d, 4)}`); }
+}
+function pathEvents(which){
+  const box = $(which === 'f' ? 'va-c1' : 'va-c2'), ov = box.querySelectorAll('canvas')[1];
+  let drag = null;
+  const tAt = e => { const m = maps[which], r = ov.getBoundingClientRect(), px = e.clientX - r.left;
+    return {px, py: e.clientY - r.top, t: Math.max(0, Math.min(1, m.x0 + (px - m.lay.L)/(m.lay.R - m.lay.L)*(m.x1 - m.x0)))}; };
+  ov.addEventListener('pointerdown', e => { if (!maps[which]) return; drag = {start: tAt(e), moved: false}; ov.setPointerCapture(e.pointerId); });
+  ov.addEventListener('pointermove', e => {
+    if (!maps[which] || !st.P) return; const p = tAt(e);
+    if (drag && Math.abs(p.px - drag.start.px) > 4){ drag.moved = true;
+      const a = Math.min(drag.start.t, p.t), b = Math.max(drag.start.t, p.t);
+      const c = sizeCanvas(ov, box.clientWidth, box.clientHeight), m = maps[which], col = css();
+      c.fillStyle = col.accent; c.globalAlpha = 0.15; c.fillRect(m.X(a), m.lay.T, m.X(b) - m.X(a), m.lay.B - m.lay.T); c.globalAlpha = 1;
+      tipAt(box, p.px, p.py, `[${f(a, 3)}, ${f(b, 3)}]<br><small>release to partition this range</small>`); return; }
+    const j = intervalAt(p.t); if (j !== st.hov){ st.hov = j; drawPath('f'); drawPath('w'); }
+    hoverTips(which, p.px, p.py);
+  });
+  ov.addEventListener('pointerup', e => {
+    if (!drag) return; const d = drag; drag = null; sizeCanvas(ov, box.clientWidth, box.clientHeight);
+    if (d.moved){ const p = tAt(e), a = Math.min(d.start.t, p.t), b = Math.max(d.start.t, p.t);
+      if (b - a >= 0.005){ $('va-a').value = +a.toFixed(3); $('va-b').value = +b.toFixed(3); st.hov = -1; update(); } }
+  });
+  ov.addEventListener('pointerleave', () => { if (drag) return; st.hov = -1; tipAt(box, 0, 0, null); drawPath('f'); drawPath('w'); });
+}
+function ladderEvents(){
+  const box = $('va-c3'), ov = box.querySelectorAll('canvas')[1];
+  ov.addEventListener('pointermove', e => {
+    if (!cmap) return; const r = ov.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const k = Math.max(0, Math.min(cmap.K, Math.round((px - cmap.lay.L)/(cmap.lay.R - cmap.lay.L)*cmap.K))), d = ladderData[k];
+    const c = sizeCanvas(ov, box.clientWidth, box.clientHeight), col = css(), x = Math.round(cmap.X(k)) + 0.5;
+    c.strokeStyle = col.ink2; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, cmap.lay.T); c.lineTo(x, cmap.lay.B); c.stroke(); c.setLineDash([]);
+    tipAt(box, px, py, `n = ${d.n}<br><small>f · FV</small> ${f(d.fFV, 4)} <small>· QV</small> ${f(d.fQV, 3)}<br><small>W · FV</small> ${f(d.wFV, 4)} <small>· QV</small> ${f(d.wQV, 4)}<br><small>click to use n = ${d.n}</small>`);
+    ov.onclick = () => { $('va-n').value = d.n; $('va-rand').checked = false; update(); };
+  });
+  ov.addEventListener('pointerleave', () => { sizeCanvas(ov, box.clientWidth, box.clientHeight); tipAt(box, 0, 0, null); });
+}
+
+// ---- text and tables
+function renderText(){
+  const P = st.P, L = lims, sf = P.sf, sw = P.sw;
+  $('va-cap').textContent = `n = ${P.n} on [${f(st.a, 3)}, ${f(st.b, 3)}]`;
+  $('va-cap2').textContent = `${st.rand ? 'random' : 'even'} partition, n = ${P.n}`;
+  $('va-fname').innerHTML = FN[st.fn].name;
+  $('va-fsum').innerHTML = `FV <b>${f(sf.fv, 5)}</b> · QV <b>${f(sf.qv, 4)}</b>`;
+  $('va-wsum').innerHTML = `FV <b>${f(sw.fv, 5)}</b> · QV <b>${f(sw.qv, 4)}</b>`;
+  $('va-mesh').innerHTML = `Mesh ‖Π‖ = ${f(P.mesh, 4)}${st.rand ? ` (even spacing would be ${f((st.b-st.a)/P.n, 4)})` : ''}.` +
+    (P.capped ? ` <span style="color:var(--neg)">Capped at ${P.n}: the Brownian path is simulated on a grid of 1/${G}, and [a, b] holds only ${P.n} grid steps.</span>` : '');
+  const row = (name, s, fvL, qvL) => `<tr><td class="st">${name}</td><td>${f(s.fv, 6)}</td><td>${f(s.qv, 6)}</td><td>${f(s.mx, 5)}</td><td>${f(s.mx*s.fv, 5)}</td><td>${fvL}</td><td>${qvL}</td></tr>`;
+  $('va-tab').innerHTML = row(`Smooth ${FN[st.fn].name.replace(/^f\(t\) = /, '')}`, sf, `∫|f′| = ${f(L.fFV, 5)}`, '0')
+    + row('Brownian σW', sw, '∞', `σ²(b − a) = ${f(L.wQV, 5)}`);
+  const top = ladderData[ladderData.length-1], gr = ladderData.length > 2 ? top.wFV/ladderData[ladderData.length-3].wFV : NaN;
+  $('va-idea').innerHTML = `<h4>What the picture says</h4>
+    <p><b>Smooth <i>f</i>.</b> At <i>n</i> = ${P.n} the first variation is ${f(sf.fv, 5)}, ${Math.abs(sf.fv - L.fFV) < 1e-6*Math.max(1, L.fFV) ? 'already equal to' : 'below'} its limit ∫|<i>f</i>′| = ${f(L.fFV, 5)}. ${Math.abs(sf.fv - L.fFV) < 1e-6*Math.max(1, L.fFV) ? 'The partition already catches every turning point, so refining cannot add distance.' : 'The polyline cuts corners at turning points. Refining only ever adds distance, up to the limit.'} The quadratic variation ${f(sf.qv, 3)} roughly halves each time <i>n</i> doubles: it shrinks like the mesh.</p>
+    <p><b>Brownian <i>W</i>.</b> The first variation keeps growing, about √2 ≈ 1.41 times per doubling${isFinite(gr) ? ` (here ${f(Math.sqrt(gr), 3)})` : ''}, because a typical increment is √Δ<i>t</i> in size and there are 1/Δ<i>t</i> of them. The quadratic variation ${f(sw.qv, 4)} settles near σ²(<i>b</i> − <i>a</i>) = ${f(L.wQV, 4)} instead, on this one path. The largest increment also shrinks, but not fast enough to tame the first variation.</p>
+    <p><b>Why it matters.</b> A Taylor expansion of <i>F</i>(<i>W</i>) keeps a ½<i>F</i>″ (Δ<i>W</i>)² term per step. The sum of those squares is not zero. It is <i>t</i>, and that is Itô's correction.</p>`;
+  const inc = $('va-inc');
+  if (P.n > 1024){ inc.innerHTML = `<tr><td colspan="9" style="text-align:left;font-family:var(--f-body);color:var(--ink-3)">${P.n} rows are too many to list. Lower <i>n</i> to 1024 or fewer.</td></tr>`; return; }
+  let h = '';
+  for (let j = 0; j < P.n; j++){ const df = P.fv[j+1] - P.fv[j], dw = P.wv[j+1] - P.wv[j];
+    h += `<tr><td>${j}</td><td>${f(P.x[j], 5)}</td><td>${f(P.x[j+1], 5)}</td><td>${f(df, 4)}</td><td>${f(Math.abs(df), 4)}</td><td>${f(df*df, 4)}</td><td>${f(dw, 4)}</td><td>${f(Math.abs(dw), 4)}</td><td>${f(dw*dw, 4)}</td></tr>`; }
+  inc.innerHTML = h;
+}
+
+// ---- state
+function update(){
+  const a = num('va-a'), b = num('va-b'), n = num('va-n'), sig = num('va-sig'), seed = num('va-seed');
+  if (!(a >= 0 && b <= 1 && b - a >= 0.005)){ setErr('va-rerr', 'Need 0 ≤ a < b ≤ 1 with b − a at least 0.005.'); return; }
+  setErr('va-rerr', '');
+  if (!Number.isInteger(n) || n < 1 || n > NMAX){ $('va-n').classList.add('bad'); return; }
+  $('va-n').classList.remove('bad');
+  if (!(sig > 0 && sig <= 10) || !Number.isInteger(seed)){ setErr('va-perr', 'σ must be positive and at most 10, and the seed a whole number.'); return; }
+  setErr('va-perr', '');
+  const reW = !st.W || seed !== st.seed;
+  Object.assign(st, {a, b, n, sig, seed, fn: $('va-f').value, rand: $('va-rand').checked, zoom: $('va-zoom').checked});
+  if (reW) genW();
+  if (document.activeElement !== $('va-ns')) $('va-ns').value = Math.log2(n);
+  st.P = partition(); lims = limits(st.P); ladderData = ladder(st.P);
+  if (st.hov >= st.P.n) st.hov = -1;
+  drawPath('f'); drawPath('w'); drawLadder(); renderText();
+}
+['va-a','va-b','va-n','va-sig','va-seed'].forEach(id => $(id).addEventListener('input', update));
+['va-f','va-rand','va-zoom'].forEach(id => $(id).addEventListener('change', update));
+$('va-ns').addEventListener('input', e => { $('va-n').value = Math.max(1, Math.round(2**+e.target.value)); update(); });
+$('va-half').addEventListener('click', () => { $('va-n').value = Math.max(1, Math.round(st.n/2)); update(); });
+$('va-dbl').addEventListener('click', () => { $('va-n').value = Math.min(NMAX, st.n*2); update(); });
+$('va-full').addEventListener('click', () => { $('va-a').value = 0; $('va-b').value = 1; update(); });
+$('va-new').addEventListener('click', () => { $('va-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
+pathEvents('f'); pathEvents('w'); ladderEvents();
+for (const id of ['va-c1','va-c2','va-c3']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } }).observe($(id));
+const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } };
+new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+update();
 })();
 </script>
 </body>
