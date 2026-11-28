@@ -226,13 +226,13 @@ td.pqc{text-align:left}
 .legend i.bar{background:var(--c);border:0;opacity:.8}
 .rw-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .rw-lower{grid-template-columns:minmax(0,1fr)} .rw-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
-.va-chart{height:250px}
+.rw-chart.va-chart{height:420px}
 .va-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline;font-size:13.5px;margin-top:6px}
 .va-lab{color:var(--ink-2)} .va-lab b{color:var(--ink);font-weight:600;margin-right:4px}
 .va-sum{font:13px var(--f-mono);color:var(--ink-2)} .va-sum b{color:var(--ink);font-weight:600}
 .va-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .va-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:720px){ .va-chart{height:210px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:720px){ .rw-chart.va-chart{height:370px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:720px){ .rw-chart{height:270px} .rw-theory .cols{grid-template-columns:minmax(0,1fr)} .rw-shared .field{width:calc(50% - 9px)} }
 </style>
 </head>
@@ -661,12 +661,12 @@ td.pqc{text-align:left}
       <div class="main">
         <section class="panel">
           <div class="head"><h3>Measuring the distances |<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>)|</h3><span class="eyebrow" id="va-cap"></span></div>
-          <p class="sub">Each orange arrow is one increment. It rises or falls by the move across its subinterval. The blue polyline joins the partition points. Hover a subinterval to read its numbers on both charts.</p>
+          <p class="sub">Each orange arrow is one increment. It rises or falls by the move across its subinterval. The blue polyline joins the partition points. The two strips under each chart add up the increments from <i>a</i>: each arrow is one jump in the running first variation, and its square is one jump in the running quadratic variation. Hover a subinterval to read its numbers on both charts.</p>
           <div class="va-row"><span class="va-lab"><b>Smooth</b> <span id="va-fname"></span></span><span class="va-sum" id="va-fsum"></span></div>
           <div class="rw-chart va-chart" id="va-c1"><canvas></canvas><canvas class="ov" role="img" aria-label="Smooth function with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
           <div class="va-row" style="margin-top:12px"><span class="va-lab"><b>Brownian</b> σ<i>W</i>(<i>t</i>)</span><span class="va-sum" id="va-wsum"></span></div>
           <div class="rw-chart va-chart" id="va-c2"><canvas></canvas><canvas class="ov" role="img" aria-label="Brownian path with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
-          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>the path</span><span><i class="ln" style="--c:var(--accent)"></i>polyline through partition points</span><span><i class="ln" style="--c:var(--path)"></i>increment |Δ<sub><em>j</em></sub>|</span><span><i style="--c:var(--rule);--b:var(--sunk)"></i>outside [<em>a</em>, <em>b</em>]</span></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>the path</span><span><i class="ln" style="--c:var(--accent)"></i>polyline through partition points</span><span><i class="ln" style="--c:var(--path)"></i>increment |Δ<sub><em>j</em></sub>|</span><span><i class="ln" style="--c:var(--path)"></i>running FV</span><span><i class="ln" style="--c:var(--accent)"></i>running QV</span><span><i class="dash" style="--c:var(--ink-2)"></i>limit as ‖Π‖ → 0</span><span><i style="--c:var(--rule);--b:var(--sunk)"></i>outside [<em>a</em>, <em>b</em>]</span></div>
         </section>
       </div>
     </div>
@@ -1680,7 +1680,9 @@ function partition(){
     while (s.size < n-1) s.add(ia + 1 + Math.floor(u()*(span-1)));
     idx = [ia, ...[...s].sort((x, y) => x - y), ib]; }
   const F = FN[st.fn].f, x = idx.map(i => i/G), fv = x.map(F), wv = idx.map(i => st.sig*st.W[i]);
-  const sums = v => { let fv1 = 0, qv = 0, mx = 0; for (let j = 0; j < v.length-1; j++){ const d = Math.abs(v[j+1]-v[j]); fv1 += d; qv += d*d; if (d > mx) mx = d; } return {fv: fv1, qv, mx}; };
+  const sums = v => { let fv1 = 0, qv = 0, mx = 0; const cf = [0], cq = [0];
+    for (let j = 0; j < v.length-1; j++){ const d = Math.abs(v[j+1]-v[j]); fv1 += d; qv += d*d; if (d > mx) mx = d; cf.push(fv1); cq.push(qv); }
+    return {fv: fv1, qv, mx, cf, cq}; };
   let mesh = 0; for (let j = 0; j < n; j++) mesh = Math.max(mesh, x[j+1]-x[j]);
   return {ia, ib, n, idx, x, fv, wv, sf: sums(fv), sw: sums(wv), mesh, capped: st.n > span};
 }
@@ -1722,7 +1724,9 @@ const maps = {};
 function drawPath(which){
   const box = $(which === 'f' ? 'va-c1' : 'va-c2'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight;
   if (W < 50 || !st.P) return;
-  const c = sizeCanvas(cv, W, H), col = css(), P = st.P, lay = {L:48, R:W - 12, T:10, B:H - 24};
+  const SH = H < 380 ? 58 : 70, SG = 16, full = H - 24;
+  const c = sizeCanvas(cv, W, H), col = css(), P = st.P, lay = {L:48, R:W - 12, T:10, B:full - 2*(SH + SG), full};
+  const s1 = {T: lay.B + SG, B: lay.B + SG + SH}, s2 = {T: lay.B + 2*SG + SH, B: full};
   const [x0, x1] = view(), F = FN[st.fn].f, vals = which === 'f' ? P.fv : P.wv;
   const X = t => lay.L + (t - x0)/(x1 - x0)*(lay.R - lay.L);
   // the underlying curve, sampled per pixel column (min and max for the Brownian path)
@@ -1744,14 +1748,15 @@ function drawPath(which){
   for (const v of ticks(lo, hi, 4)){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.6;
     c.beginPath(); c.moveTo(lay.L, y); c.lineTo(lay.R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), lay.L - 6, y); }
   c.textAlign = 'center'; c.textBaseline = 'top';
-  for (const t of ticks(x0, x1, Math.max(3, Math.floor((lay.R-lay.L)/80)))){ const x = X(t); c.fillStyle = col.ink3; c.fillText(f(t, 3), x, lay.B + 7);
-    c.strokeStyle = col.rule; c.beginPath(); c.moveTo(x, lay.B); c.lineTo(x, lay.B + 4); c.stroke(); }
-  // shade outside [a, b]
+  for (const t of ticks(x0, x1, Math.max(3, Math.floor((lay.R-lay.L)/80)))){ const x = X(t); c.fillStyle = col.ink3; c.fillText(f(t, 3), x, full + 7);
+    c.strokeStyle = col.rule; c.beginPath(); c.moveTo(x, full); c.lineTo(x, full + 4); c.stroke(); }
+  // shade outside [a, b], in the chart and both strips
   c.fillStyle = col.sunk;
-  if (X(st.a) > lay.L) c.fillRect(lay.L, lay.T, X(st.a) - lay.L, lay.B - lay.T);
-  if (X(st.b) < lay.R) c.fillRect(X(st.b), lay.T, lay.R - X(st.b), lay.B - lay.T);
+  for (const [t0, b0] of [[lay.T, lay.B], [s1.T, s1.B], [s2.T, s2.B]]){
+    if (X(st.a) > lay.L) c.fillRect(lay.L, t0, X(st.a) - lay.L, b0 - t0);
+    if (X(st.b) < lay.R) c.fillRect(X(st.b), t0, lay.R - X(st.b), b0 - t0); }
   // hovered subinterval
-  if (st.hov >= 0 && st.hov < P.n){ c.fillStyle = col.soft; c.fillRect(X(P.x[st.hov]), lay.T, X(P.x[st.hov+1]) - X(P.x[st.hov]), lay.B - lay.T); }
+  if (st.hov >= 0 && st.hov < P.n){ c.fillStyle = col.soft; c.fillRect(X(P.x[st.hov]), lay.T, X(P.x[st.hov+1]) - X(P.x[st.hov]), full - lay.T); }
   // curve
   c.strokeStyle = col.ink3; c.lineWidth = which === 'f' ? 1.5 : 1;
   c.beginPath();
@@ -1777,6 +1782,37 @@ function drawPath(which){
   if (!verticals){ c.fillStyle = col.ink3; c.font = `12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top';
     c.fillText(`${n} increments are too narrow to draw one by one; the sums still use all of them.`, lay.L + 8, lay.T + 4); }
   c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(lay.L - 0.5, lay.T); c.lineTo(lay.L - 0.5, lay.B); c.lineTo(lay.R, lay.B); c.stroke();
+  // running sums: FV and QV accumulated from a to each x_j, each on its own axis
+  const sm = which === 'f' ? P.sf : P.sw;
+  let thFV = null, thQV = null;
+  if (which === 'f'){ thFV = []; let acc = 0, prev = F(st.a); const xa = Math.max(X(st.a), lay.L), xb = Math.min(X(st.b), lay.R);
+    thFV.push([X(st.a), 0]);
+    for (let px = Math.ceil(xa); px <= xb; px++){ const t = x0 + (px - lay.L)/(lay.R - lay.L)*(x1 - x0);
+      for (let k = 1; k <= 6; k++){ const tt = Math.max(st.a, Math.min(st.b, t - (6-k)/6*(x1-x0)/(lay.R-lay.L))), v = F(tt); acc += Math.abs(v - prev); prev = v; }
+      thFV.push([px, acc]); } }
+  else thQV = [[X(st.a), 0], [X(st.b), st.sig**2*(st.b - st.a)]];
+  strip(c, col, s1, X, P.x, sm.cf, thFV, col.path, 'running FV  Σ|Δ|', which === 'f' ? 'limit ∫|f′|' : 'limit ∞: keeps growing with n');
+  strip(c, col, s2, X, P.x, sm.cq, thQV, col.accent, 'running QV  ΣΔ²', which === 'w' ? 'limit σ²(t − a)' : 'limit 0');
+  function strip(c, col, s, X, xs, cum, th, color, label, thLab){
+    const top = Math.max(cum[cum.length-1], th ? Math.max(...th.map(p => p[1])) : 0, 1e-12)*1.15;
+    const Ys = v => s.B - v/top*(s.B - s.T);
+    c.font = `11px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
+    for (const v of ticks(0, top, 2)){ const y = Math.round(Ys(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.6;
+      c.beginPath(); c.moveTo(lay.L, y); c.lineTo(lay.R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), lay.L - 6, y); }
+    if (th){ c.strokeStyle = col.ink2; c.lineWidth = 1.25; c.setLineDash([2, 3]); c.beginPath(); th.forEach(([x, v], i) => i ? c.lineTo(x, Ys(v)) : c.moveTo(x, Ys(v))); c.stroke(); c.setLineDash([]); }
+    c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+    cum.forEach((v, j) => { if (!j) c.moveTo(X(xs[0]), Ys(v)); else { c.lineTo(X(xs[j]), Ys(cum[j-1])); c.lineTo(X(xs[j]), Ys(v)); } }); c.stroke();
+    const n = cum.length - 1;
+    if (st.hov >= 0 && st.hov < n){ const j = st.hov, x = X(xs[j+1]); c.lineWidth = 3; c.beginPath(); c.moveTo(x, Ys(cum[j])); c.lineTo(x, Ys(cum[j+1])); c.stroke();
+      c.fillStyle = color; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(x, Ys(cum[j+1]), 4, 0, 2*Math.PI); c.fill(); c.stroke(); }
+    const xe = X(xs[n]), ye = Ys(cum[n]);
+    c.fillStyle = color; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(xe, ye, 3.5, 0, 2*Math.PI); c.fill(); c.stroke();
+    c.font = `500 11px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillStyle = col.ink;
+    const lx = Math.max(lay.L + 6, Math.min(X(st.a) + 6, lay.R - 300));
+    c.fillText(`${label} = ${f(cum[n], 5)} at b`, lx, s.T + 2);
+    c.font = `11px ${col.body}`; c.fillStyle = col.ink3; c.fillText(`· · ${thLab}`, lx, s.T + 16);
+    c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(lay.L - 0.5, s.T); c.lineTo(lay.L - 0.5, s.B); c.stroke();
+  }
 }
 
 // ---- convergence chart, log-log
@@ -1837,7 +1873,7 @@ function hoverTips(which, px, py){
   for (const w of ['f', 'w']){ const box = $(w === 'f' ? 'va-c1' : 'va-c2');
     if (j < 0 || w !== which){ tipAt(box, 0, 0, null); continue; }
     const v = w === 'f' ? P.fv : P.wv, d = v[j+1] - v[j];
-    tipAt(box, px, py, `<small>subinterval</small> j = ${j}<br><small>[x<sub>j</sub>, x<sub>j+1</sub>]</small> [${f(P.x[j], 5)}, ${f(P.x[j+1], 5)}]<br><small>Δ</small> ${f(d, 4)}<br><small>|Δ|</small> ${f(Math.abs(d), 4)} <small>· Δ²</small> ${f(d*d, 4)}`); }
+    tipAt(box, px, py, `<small>subinterval</small> j = ${j}<br><small>[x<sub>j</sub>, x<sub>j+1</sub>]</small> [${f(P.x[j], 5)}, ${f(P.x[j+1], 5)}]<br><small>Δ</small> ${f(d, 4)}<br><small>|Δ|</small> ${f(Math.abs(d), 4)} <small>· Δ²</small> ${f(d*d, 4)}<br><small>running FV</small> ${f((w === 'f' ? P.sf : P.sw).cf[j+1], 4)} <small>· QV</small> ${f((w === 'f' ? P.sf : P.sw).cq[j+1], 4)}`); }
 }
 function pathEvents(which){
   const box = $(which === 'f' ? 'va-c1' : 'va-c2'), ov = box.querySelectorAll('canvas')[1];
@@ -1850,7 +1886,7 @@ function pathEvents(which){
     if (drag && Math.abs(p.px - drag.start.px) > 4){ drag.moved = true;
       const a = Math.min(drag.start.t, p.t), b = Math.max(drag.start.t, p.t);
       const c = sizeCanvas(ov, box.clientWidth, box.clientHeight), m = maps[which], col = css();
-      c.fillStyle = col.accent; c.globalAlpha = 0.15; c.fillRect(m.X(a), m.lay.T, m.X(b) - m.X(a), m.lay.B - m.lay.T); c.globalAlpha = 1;
+      c.fillStyle = col.accent; c.globalAlpha = 0.15; c.fillRect(m.X(a), m.lay.T, m.X(b) - m.X(a), m.lay.full - m.lay.T); c.globalAlpha = 1;
       tipAt(box, p.px, p.py, `[${f(a, 3)}, ${f(b, 3)}]<br><small>release to partition this range</small>`); return; }
     const j = intervalAt(p.t); if (j !== st.hov){ st.hov = j; drawPath('f'); drawPath('w'); }
     hoverTips(which, p.px, p.py);
