@@ -235,6 +235,21 @@ td.pqc{text-align:left}
 .va-lab{color:var(--ink-2)} .va-lab b{color:var(--ink);font-weight:600;margin-right:4px}
 .va-sum{font:13px var(--f-mono);color:var(--ink-2)} .va-sum b{color:var(--ink);font-weight:600}
 .va-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mtab{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--surface)}
+.mtab>div{padding:12px 16px;border-top:1px solid var(--rule);border-left:1px solid var(--rule);min-width:0}
+.mtab>div:nth-child(-n+3){border-top:0}
+.mtab>div:nth-child(3n+1){border-left:0}
+.mtab .mh{background:var(--sunk);font:600 16px var(--f-display);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:8px 16px}
+.mtab .mh i{font-style:italic}
+.mc .ml{font:13px var(--f-mono);color:var(--ink-2)}
+.mc .mv{font:500 20px var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums;margin:2px 0}
+.mc .mr{font-size:13px;color:var(--ink-2)}
+.mc .mr b{font-family:var(--f-display);font-size:15px;color:var(--ink);font-weight:600}
+.mc .mo{font-size:12px;color:var(--ink-3);margin-top:4px}
+.mc.dup{display:flex;align-items:center;color:var(--ink-3);font-size:13px}
+.mc .rate{position:relative;height:150px;margin-top:8px}
+.mc .rate canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:720px){ .mtab>div{padding:10px} .mc .mv{font-size:17px} }
 @media (max-width:980px){ .va-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:720px){ .rw-chart.va-chart{height:220px} .va-on .rw-chart.va-chart{height:370px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:720px){ .rw-chart{height:270px} .rw-theory .cols{grid-template-columns:minmax(0,1fr)} .rw-shared .field{width:calc(50% - 9px)} }
@@ -683,6 +698,13 @@ td.pqc{text-align:left}
           <tbody id="va-tab"></tbody></table>
       </div>
       <p class="note">Every squared increment is at most the largest increment times itself, so QV ≤ max|Δ<sub>j</sub>| · FV. For a continuous path the largest increment shrinks to 0 as the mesh does. So whenever the first variation stays finite, the quadratic variation has to vanish.</p>
+    </section>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>Where d<i>W</i> d<i>W</i> = d<i>t</i> comes from</h3><span class="eyebrow" id="va-mcap"></span></div>
+      <p class="lead">Replace each differential by its increment on the partition above. Over each subinterval, draw the product as a bar of width Δ<i>t</i> and height product/Δ<i>t</i>. The bars' area is then exactly the sum of the products. The dashed line at height 1 is d<i>t</i> itself. A product equals d<i>t</i> in the limit when its bars average out to that line, and it vanishes when its bars sink to 0. This uses the same path with σ = 1, and all three charts share one scale.</p>
+      <div class="row" style="margin:-4px 0 12px"><button class="btn" id="va-grow" type="button">▶ Watch <i>n</i> grow</button><span class="hint" style="margin:0">Doubles <i>n</i> from 1 to 4096 on an even partition.</span></div>
+      <div class="mtab" id="va-mtab"></div>
     </section>
 
     <section class="panel c2-sec">
@@ -1699,11 +1721,13 @@ function limits(P){
 function ladder(P){
   const out = [], span = P.ib - P.ia, F = FN[st.fn].f;
   for (let k = 0; k <= KMAX && 2**k <= span; k++){
-    const n = 2**k; let a1 = 0, a2 = 0, b1 = 0, b2 = 0;
-    let pf = F(P.ia/G), pw = st.sig*st.W[P.ia];
+    const n = 2**k; let a1 = 0, a2 = 0, b1 = 0, b2 = 0, ww = 0, wt = 0, tt = 0;
+    let pf = F(P.ia/G), pw = st.sig*st.W[P.ia], pi = P.ia;
     for (let j = 1; j <= n; j++){ const i = P.ia + Math.round(j*span/n), vf = F(i/G), vw = st.sig*st.W[i];
-      const df = Math.abs(vf - pf), dw = Math.abs(vw - pw); a1 += df; a2 += df*df; b1 += dw; b2 += dw*dw; pf = vf; pw = vw; }
-    out.push({n, fFV: a1, fQV: a2, wFV: b1, wQV: b2});
+      const df = Math.abs(vf - pf), dw = Math.abs(vw - pw); a1 += df; a2 += df*df; b1 += dw; b2 += dw*dw;
+      const du = Math.abs(st.W[i] - st.W[pi]), dt = (i - pi)/G; ww += du*du; wt += du*dt; tt += dt*dt;
+      pf = vf; pw = vw; pi = i; }
+    out.push({n, fFV: a1, fQV: a2, wFV: b1, wQV: b2, ww, wt, tt});
   }
   return out;
 }
@@ -1943,12 +1967,64 @@ function renderText(){
     <p><b>Smooth <i>f</i>.</b> At <i>n</i> = ${P.n} the first variation is ${f(sf.fv, 5)}, ${Math.abs(sf.fv - L.fFV) < 1e-6*Math.max(1, L.fFV) ? 'already equal to' : 'below'} its limit ∫|<i>f</i>′| = ${f(L.fFV, 5)}. ${Math.abs(sf.fv - L.fFV) < 1e-6*Math.max(1, L.fFV) ? 'The partition already catches every turning point, so refining cannot add distance.' : 'The polyline cuts corners at turning points. Refining only ever adds distance, up to the limit.'} The quadratic variation ${f(sf.qv, 3)} roughly halves each time <i>n</i> doubles: it shrinks like the mesh.</p>
     <p><b>Brownian <i>W</i>.</b> The first variation keeps growing, about √2 ≈ 1.41 times per doubling${isFinite(gr) ? ` (here ${f(Math.sqrt(gr), 3)})` : ''}, because a typical increment is √Δ<i>t</i> in size and there are 1/Δ<i>t</i> of them. The quadratic variation ${f(sw.qv, 4)} settles near σ²(<i>b</i> − <i>a</i>) = ${f(L.wQV, 4)} instead, on this one path. The largest increment also shrinks, but not fast enough to tame the first variation.</p>
     <p><b>Why it matters.</b> A Taylor expansion of <i>F</i>(<i>W</i>) keeps a ½<i>F</i>″ (Δ<i>W</i>)² term per step. The sum of those squares is not zero. It is <i>t</i>, and that is Itô's correction.</p>`;
+  renderMult();
   const inc = $('va-inc');
   if (P.n > 1024){ inc.innerHTML = `<tr><td colspan="9" style="text-align:left;font-family:var(--f-body);color:var(--ink-3)">${P.n} rows are too many to list. Lower <i>n</i> to 1024 or fewer.</td></tr>`; return; }
   let h = '';
   for (let j = 0; j < P.n; j++){ const df = P.fv[j+1] - P.fv[j], dw = P.wv[j+1] - P.wv[j];
     h += `<tr><td>${j}</td><td>${f(P.x[j], 5)}</td><td>${f(P.x[j+1], 5)}</td><td>${f(df, 4)}</td><td>${f(Math.abs(df), 4)}</td><td>${f(df*df, 4)}</td><td>${f(dw, 4)}</td><td>${f(Math.abs(dw), 4)}</td><td>${f(dw*dw, 4)}</td></tr>`; }
   inc.innerHTML = h;
+}
+
+// ---- Ito's multiplication table, drawn as rates: bar width Δt, height product/Δt, area = the sum
+const RATE_TOP = 4;
+function drawRate(cv, heights, P, lim){
+  const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (W < 40) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 30, R = W - 4, T = 6, B = H - 18;
+  const X = t => L + (t - st.a)/(st.b - st.a)*(R - L), Y = v => B - Math.min(v, RATE_TOP)/RATE_TOP*(B - T);
+  c.font = `10.5px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
+  for (const v of [0, 1, 2, 3, 4]){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v ? 0.5 : 1;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; if (v % 2 === 0 || v === 1) { c.fillStyle = col.ink3; c.fillText(String(v), L - 5, y); } }
+  c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3;
+  c.fillText(f(st.a, 3), L + 8, B + 4); c.fillText(f(st.b, 3), R - 10, B + 4);
+  // bars, merged per pixel column (area-weighted) once they get thinner than 2 px
+  const n = P.n, cols = Math.max(1, Math.floor((R - L)/2));
+  c.fillStyle = col.sq; c.globalAlpha = 0.75;
+  if (n <= cols){
+    for (let j = 0; j < n; j++){ const x0 = X(P.x[j]), x1 = X(P.x[j+1]), y = Y(heights[j]);
+      c.fillRect(x0 + (x1 - x0 > 4 ? 0.75 : 0), y, Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1.5 : 0)), B - y); }
+  } else {
+    const area = new Float64Array(cols), w = new Float64Array(cols);
+    for (let j = 0; j < n; j++){ const dt = P.x[j+1] - P.x[j], k = Math.min(cols-1, Math.floor((P.x[j] + dt/2 - st.a)/(st.b - st.a)*cols)); area[k] += heights[j]*dt; w[k] += dt; }
+    for (let k = 0; k < cols; k++) if (w[k] > 0){ const y = Y(area[k]/w[k]), x0 = L + k*(R - L)/cols; c.fillRect(x0, y, (R - L)/cols, B - y); }
+  }
+  c.globalAlpha = 1;
+  // reference dt (height 1) and the average height = sum/(b − a)
+  c.strokeStyle = col.ink2; c.lineWidth = 1.25; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(1)); c.lineTo(R, Y(1)); c.stroke(); c.setLineDash([]);
+  let tot = 0; for (let j = 0; j < n; j++) tot += heights[j]*(P.x[j+1] - P.x[j]);
+  const avg = tot/(st.b - st.a), ya = Y(avg);
+  c.strokeStyle = col.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(L, ya); c.lineTo(R, ya); c.stroke();
+  c.font = `500 11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'middle';
+  const lab = `average height ${f(avg, 3)}`, tw = c.measureText(lab).width, ly = avg > 3.2 ? ya + 10 : ya - 10;
+  c.fillStyle = col.surface; c.globalAlpha = 0.88; c.fillRect(R - tw - 8, ly - 8, tw + 8, 16); c.globalAlpha = 1;
+  c.fillStyle = col.ink; c.fillText(lab, R - 4, ly);
+  c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillStyle = col.ink3; c.font = `11px ${col.body}`;
+  if (Math.abs(avg - 1) > 0.25) c.fillText('dt: height 1', L + 4, Y(1) - 3);
+}
+function renderMult(){
+  const P = st.P, L = st.b - st.a, hw = [], hm = [], ht = []; let ww = 0, wt = 0, tt = 0;
+  for (let j = 0; j < P.n; j++){ const du = st.W[P.idx[j+1]] - st.W[P.idx[j]], dt = P.x[j+1] - P.x[j];
+    ww += du*du; wt += Math.abs(du)*dt; tt += dt*dt; hw.push(du*du/dt); hm.push(Math.abs(du)); ht.push(dt); }
+  $('va-mcap').textContent = `n = ${P.n}, Δt ≈ ${f(L/P.n, 3)}`;
+  const cell = (id, lab, v, res, ord) => `<div class="mc"><div class="ml">${lab}</div><div class="mv">${f(v, 5)}</div><div class="mr">${res}</div><div class="rate"><canvas id="${id}" role="img" aria-label="${lab} drawn as bars of width Δt"></canvas></div><div class="mo">${ord}</div></div>`;
+  $('va-mtab').innerHTML = `<div class="mh">×</div><div class="mh">d<i>W</i></div><div class="mh">d<i>t</i></div>
+    <div class="mh">d<i>W</i></div>
+    ${cell('va-r1', 'area Σ (ΔW)²', ww, `→ <i>b</i> − <i>a</i> = ${f(L, 4)}, &nbsp;so <b>d<i>W</i> d<i>W</i> = d<i>t</i></b>`, 'Bar height (ΔW)²/Δt is random, but its average is 1 at every n. The bars scatter around the dashed line, and their area converges to the area under it, b − a.')}
+    ${cell('va-r2', 'area Σ |ΔW| Δt', wt, `→ 0, &nbsp;so <b>d<i>W</i> d<i>t</i> = 0</b>`, 'Bar height |ΔW| is about √Δt. The bars sink toward 0 as n grows, and their area shrinks like 1/√n.')}
+    <div class="mh">d<i>t</i></div>
+    <div class="mc dup">Same as d<i>W</i> d<i>t</i>: products commute.</div>
+    ${cell('va-r3', 'area Σ (Δt)²', tt, `→ 0, &nbsp;so <b>d<i>t</i> d<i>t</i> = 0</b>`, `Bar height is Δt itself, a flat row that sinks to 0. The area is ${st.rand ? 'about' : 'exactly'} (b − a)²/n.`)}`;
+  drawRate($('va-r1'), hw, P); drawRate($('va-r2'), hm, P); drawRate($('va-r3'), ht, P);
 }
 
 // ---- state
@@ -1976,6 +2052,16 @@ $('va-dbl').addEventListener('click', () => { $('va-n').value = Math.min(NMAX, s
 $('va-full').addEventListener('click', () => { $('va-a').value = 0; $('va-b').value = 1; update(); });
 $('va-new').addEventListener('click', () => { $('va-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
 pathEvents('f'); pathEvents('w'); ladderEvents();
+let grow = null;
+const growBtn = $('va-grow'), growStop = () => { clearTimeout(grow); grow = null; growBtn.innerHTML = '▶ Watch <i>n</i> grow'; };
+growBtn.addEventListener('click', () => {
+  if (grow !== null){ growStop(); return; }
+  $('va-rand').checked = false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches){ $('va-n').value = NMAX; update(); return; }
+  let k = 0; growBtn.innerHTML = '❚❚ Stop';
+  const stepN = () => { $('va-n').value = 2**k; update(); k++; if (k <= KMAX) grow = setTimeout(stepN, k < 4 ? 650 : 900); else growStop(); };
+  stepN();
+});
 $('va-strips').addEventListener('click', e => {
   st.strips = !st.strips; const b = e.currentTarget;
   b.setAttribute('aria-pressed', st.strips); b.innerHTML = `<span class="ic" aria-hidden="true">${st.strips ? '−' : '+'}</span> ${st.strips ? 'Hide' : 'Show'} running FV and QV`;
@@ -1988,8 +2074,8 @@ $('va-sq').addEventListener('click', e => {
   b.closest('.panel').classList.toggle('va-sqon', st.sq);
   if (st.P){ drawPath('f'); drawPath('w'); }
 });
-for (const id of ['va-c1','va-c2','va-c3']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } }).observe($(id));
-const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } };
+for (const id of ['va-c1','va-c2','va-c3','va-mtab']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); if (id === 'va-mtab') renderMult(); } }).observe($(id));
+const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); renderMult(); } };
 new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 update();
