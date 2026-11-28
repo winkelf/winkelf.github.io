@@ -247,7 +247,11 @@ td.pqc{text-align:left}
 .mc .mr b{font-family:var(--f-display);font-size:15px;color:var(--ink);font-weight:600}
 .mc .mo{font-size:12px;color:var(--ink-3);margin-top:4px}
 .mc.dup{display:flex;align-items:center;color:var(--ink-3);font-size:13px}
-.mc .rate{position:relative;height:150px;margin-top:8px}
+.mc .rate{position:relative;height:150px;margin-top:8px;cursor:crosshair}
+.va-el{margin-bottom:14px}
+.kdw{color:var(--path);font-weight:600} .kdt{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.mc .mx{font:12.5px/1.5 var(--f-mono);color:var(--ink-2);margin-top:6px;min-height:2.9em}
+.mc .mx b{color:var(--ink);font-weight:600}
 .mc .rate canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:720px){ .mtab>div{padding:10px} .mc .mv{font-size:17px} }
 @media (max-width:980px){ .va-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -704,6 +708,11 @@ td.pqc{text-align:left}
       <div class="head"><h3>Where d<i>W</i> d<i>W</i> = d<i>t</i> comes from</h3><span class="eyebrow" id="va-mcap"></span></div>
       <p class="lead">Replace each differential by its increment on the partition above. Over each subinterval, draw the product as a bar of width Δ<i>t</i> and height product/Δ<i>t</i>. The bars' area is then exactly the sum of the products. The dashed line at height 1 is d<i>t</i> itself. A product equals d<i>t</i> in the limit when its bars average out to that line, and it vanishes when its bars sink to 0. This uses the same path with σ = 1, and all three charts share one scale.</p>
       <div class="row" style="margin:-4px 0 12px"><button class="btn" id="va-grow" type="button">▶ Watch <i>n</i> grow</button><span class="hint" style="margin:0">Doubles <i>n</i> from 1 to 4096 on an even partition.</span></div>
+      <div class="va-el">
+        <div class="va-row"><span class="va-lab"><b>The elements</b> <i>W</i>(<i>t</i>) on [<i>a</i>, <i>b</i>], σ = 1: each subinterval is a right triangle with legs <span class="kdt">Δ<i>t</i></span> and <span class="kdw">Δ<i>W</i></span></span><span class="va-sum" id="va-elsel"></span></div>
+        <div class="rw-chart" id="va-el" style="height:190px"><canvas></canvas></div>
+        <p class="hint" style="margin-top:4px">Hover or click a subinterval here, a bar below, or the charts at the top. The same subinterval lights up everywhere.</p>
+      </div>
       <div class="mtab" id="va-mtab"></div>
     </section>
 
@@ -1685,7 +1694,7 @@ const FN = {
   damp: {f: t => Math.exp(-2*t)*Math.cos(6*Math.PI*t), name: 'f(t) = e<sup>−2t</sup> cos 6πt'},
   tent: {f: t => 1 - Math.abs(4*t - 2), name: 'f(t) = 1 − |4t − 2|'},
   sq:   {f: t => (2*t - 1)**2, name: 'f(t) = (2t − 1)²'}};
-const st = {strips:false, sq:false, fn:'sin', a:0.2, b:0.8, n:8, rand:false, zoom:false, sig:1, seed:3, W:null, hov:-1, P:null};
+const st = {strips:false, sq:false, msel:0, mkey:'', M:null, fn:'sin', a:0.2, b:0.8, n:8, rand:false, zoom:false, sig:1, seed:3, W:null, hov:-1, P:null};
 
 function rng(seed){ let a = (Math.imul(seed|0, 0x9E3779B1) ^ 0x5bd1e995) >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1926,7 +1935,7 @@ function pathEvents(which){
       const c = sizeCanvas(ov, box.clientWidth, box.clientHeight), m = maps[which], col = css();
       c.fillStyle = col.accent; c.globalAlpha = 0.15; c.fillRect(m.X(a), m.lay.T, m.X(b) - m.X(a), m.lay.full - m.lay.T); c.globalAlpha = 1;
       tipAt(box, p.px, p.py, `[${f(a, 3)}, ${f(b, 3)}]<br><small>release to partition this range</small>`); return; }
-    const j = intervalAt(p.t); if (j !== st.hov){ st.hov = j; drawPath('f'); drawPath('w'); }
+    const j = intervalAt(p.t); if (j !== st.hov){ st.hov = j; drawPath('f'); drawPath('w'); drawMult(); }
     hoverTips(which, p.px, p.py);
   });
   ov.addEventListener('pointerup', e => {
@@ -1934,7 +1943,7 @@ function pathEvents(which){
     if (d.moved){ const p = tAt(e), a = Math.min(d.start.t, p.t), b = Math.max(d.start.t, p.t);
       if (b - a >= 0.005){ $('va-a').value = +a.toFixed(3); $('va-b').value = +b.toFixed(3); st.hov = -1; update(); } }
   });
-  ov.addEventListener('pointerleave', () => { if (drag) return; st.hov = -1; tipAt(box, 0, 0, null); drawPath('f'); drawPath('w'); });
+  ov.addEventListener('pointerleave', () => { if (drag) return; st.hov = -1; tipAt(box, 0, 0, null); drawPath('f'); drawPath('w'); drawMult(); });
 }
 function ladderEvents(){
   const box = $('va-c3'), ov = box.querySelectorAll('canvas')[1];
@@ -1978,30 +1987,37 @@ function renderText(){
 
 // ---- Ito's multiplication table, drawn as rates: bar width Δt, height product/Δt, area = the sum
 const RATE_TOP = 4;
-function drawRate(cv, heights, P, lim){
+function selJ(){ const M = st.M; if (!M) return 0; const j = st.hov >= 0 ? st.hov : st.msel; return Math.max(0, Math.min(M.n - 1, j)); }
+function drawRate(cv, heights, P, j){
   const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (W < 40) return;
   const c = sizeCanvas(cv, W, H), col = css(), L = 30, R = W - 4, T = 6, B = H - 18;
   const X = t => L + (t - st.a)/(st.b - st.a)*(R - L), Y = v => B - Math.min(v, RATE_TOP)/RATE_TOP*(B - T);
+  cv._map = {L, R};
   c.font = `10.5px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
   for (const v of [0, 1, 2, 3, 4]){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v ? 0.5 : 1;
     c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; if (v % 2 === 0 || v === 1) { c.fillStyle = col.ink3; c.fillText(String(v), L - 5, y); } }
   c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3;
   c.fillText(f(st.a, 3), L + 8, B + 4); c.fillText(f(st.b, 3), R - 10, B + 4);
-  // bars, merged per pixel column (area-weighted) once they get thinner than 2 px
+  // selected subinterval: a band behind everything
+  const sx0 = X(P.x[j]), sx1 = Math.max(X(P.x[j+1]), sx0 + 2);
+  c.fillStyle = col.soft; c.fillRect(sx0, T, sx1 - sx0, B - T);
   const n = P.n, cols = Math.max(1, Math.floor((R - L)/2));
-  c.fillStyle = col.sq; c.globalAlpha = 0.75;
+  c.fillStyle = col.sq;
   if (n <= cols){
-    for (let j = 0; j < n; j++){ const x0 = X(P.x[j]), x1 = X(P.x[j+1]), y = Y(heights[j]);
-      c.fillRect(x0 + (x1 - x0 > 4 ? 0.75 : 0), y, Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1.5 : 0)), B - y); }
+    for (let k = 0; k < n; k++){ const x0 = X(P.x[k]), x1 = X(P.x[k+1]), y = Y(heights[k]), gap = x1 - x0 > 4 ? 0.75 : 0;
+      c.globalAlpha = k === j ? 1 : 0.4; c.fillRect(x0 + gap, y, Math.max(1, x1 - x0 - 2*gap), B - y); }
+    c.globalAlpha = 1;
+    const y = Y(heights[j]); c.strokeStyle = col.ink; c.lineWidth = 1.5; c.strokeRect(sx0 + 0.75, y, Math.max(1, sx1 - sx0 - 1.5), B - y);
   } else {
     const area = new Float64Array(cols), w = new Float64Array(cols);
-    for (let j = 0; j < n; j++){ const dt = P.x[j+1] - P.x[j], k = Math.min(cols-1, Math.floor((P.x[j] + dt/2 - st.a)/(st.b - st.a)*cols)); area[k] += heights[j]*dt; w[k] += dt; }
-    for (let k = 0; k < cols; k++) if (w[k] > 0){ const y = Y(area[k]/w[k]), x0 = L + k*(R - L)/cols; c.fillRect(x0, y, (R - L)/cols, B - y); }
+    for (let k = 0; k < n; k++){ const dt = P.x[k+1] - P.x[k], q = Math.min(cols-1, Math.floor((P.x[k] + dt/2 - st.a)/(st.b - st.a)*cols)); area[q] += heights[k]*dt; w[q] += dt; }
+    c.globalAlpha = 0.6;
+    for (let q = 0; q < cols; q++) if (w[q] > 0){ const y = Y(area[q]/w[q]), x0 = L + q*(R - L)/cols; c.fillRect(x0, y, (R - L)/cols, B - y); }
+    c.globalAlpha = 1; const y = Y(heights[j]); c.fillStyle = col.ink; c.fillRect(sx0, y, Math.max(2, sx1 - sx0), B - y);
   }
-  c.globalAlpha = 1;
-  // reference dt (height 1) and the average height = sum/(b − a)
+  if (heights[j] > RATE_TOP){ c.fillStyle = col.ink; c.font = `600 10.5px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('↑', (sx0 + sx1)/2, T + 1); }
   c.strokeStyle = col.ink2; c.lineWidth = 1.25; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Y(1)); c.lineTo(R, Y(1)); c.stroke(); c.setLineDash([]);
-  let tot = 0; for (let j = 0; j < n; j++) tot += heights[j]*(P.x[j+1] - P.x[j]);
+  let tot = 0; for (let k = 0; k < n; k++) tot += heights[k]*(P.x[k+1] - P.x[k]);
   const avg = tot/(st.b - st.a), ya = Y(avg);
   c.strokeStyle = col.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(L, ya); c.lineTo(R, ya); c.stroke();
   c.font = `500 11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'middle';
@@ -2011,21 +2027,94 @@ function drawRate(cv, heights, P, lim){
   c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillStyle = col.ink3; c.font = `11px ${col.body}`;
   if (Math.abs(avg - 1) > 0.25) c.fillText('dt: height 1', L + 4, Y(1) - 3);
 }
+// the element view: the standard path on [a, b], each subinterval a right triangle (legs Δt and ΔW)
+function drawElements(j){
+  const box = $('va-el'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 50 || !st.M) return;
+  const c = sizeCanvas(cv, W, H), col = css(), P = st.P, M = st.M, L = 48, R = W - 12, T = 10, B = H - 22;
+  const X = t => L + (t - st.a)/(st.b - st.a)*(R - L);
+  const cols = Math.max(2, Math.round(R - L)), seg = []; let lo = Infinity, hi = -Infinity;
+  for (let p = 0; p <= cols; p++){ const ia = Math.round(P.ia + (P.ib - P.ia)*p/cols), ib = Math.round(P.ia + (P.ib - P.ia)*(p+1)/cols);
+    let mn = Infinity, mx = -Infinity; for (let i = ia; i <= Math.min(ib, P.ib); i++){ const v = st.W[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    seg.push([mn, mx]); lo = Math.min(lo, mn); hi = Math.max(hi, mx); }
+  const pad = (hi - lo)*0.12 || 0.5; lo -= pad; hi += pad;
+  const Y = v => B - (v - lo)/(hi - lo)*(B - T);
+  box._map = {L, R};
+  c.font = `11px ${col.mono}`; c.textAlign = 'right'; c.textBaseline = 'middle'; c.lineWidth = 1;
+  for (const v of ticks(lo, hi, 3)){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const t of ticks(st.a, st.b, Math.max(3, Math.floor((R - L)/90)))){ c.fillStyle = col.ink3; c.fillText(f(t, 3), X(t), B + 6); }
+  const x0 = X(P.x[j]), x1 = X(P.x[j+1]);
+  c.fillStyle = col.soft; c.fillRect(x0, T, Math.max(2, x1 - x0), B - T);
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); seg.forEach(([mn, mx], p) => { c.moveTo(L + p, Y(mn)); c.lineTo(L + p, Y(mx) - (mx === mn ? 0.5 : 0)); }); c.stroke();
+  const n = P.n, w = P.idx.map(i => st.W[i]), pxPer = (R - L)/n;
+  if (pxPer >= 3){
+    c.lineWidth = 1;
+    for (let k = 0; k < n; k++){ const xa = X(P.x[k]), xb = X(P.x[k+1]);
+      c.strokeStyle = col.ink2; c.globalAlpha = 0.45; c.beginPath(); c.moveTo(xa, Y(w[k])); c.lineTo(xb, Y(w[k])); c.stroke();
+      c.strokeStyle = col.path; c.globalAlpha = 0.55; c.beginPath(); c.moveTo(xb, Y(w[k])); c.lineTo(xb, Y(w[k+1])); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  if (n <= 1024){ c.strokeStyle = col.accent; c.lineWidth = 1.25; c.beginPath(); w.forEach((v, k) => k ? c.lineTo(X(P.x[k]), Y(v)) : c.moveTo(X(P.x[k]), Y(v))); c.stroke(); }
+  // the selected triangle, legs labelled
+  const ya = Y(w[j]), yb = Y(w[j+1]);
+  c.fillStyle = col.path; c.globalAlpha = 0.12; c.beginPath(); c.moveTo(x0, ya); c.lineTo(x1, ya); c.lineTo(x1, yb); c.closePath(); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = col.ink; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0, ya); c.lineTo(x1, ya); c.stroke();
+  c.strokeStyle = col.path; c.fillStyle = col.path; c.lineWidth = 3; arrow(c, x1, ya, yb, Math.abs(yb - ya) >= 9);
+  c.fillStyle = col.accent; c.strokeStyle = col.surface; c.lineWidth = 1.5;
+  for (const [x, y] of [[x0, ya], [x1, yb]]){ c.beginPath(); c.arc(x, y, 3.5, 0, 2*Math.PI); c.fill(); c.stroke(); }
+  const label = (txt, x, y, color, align) => { c.font = `600 11.5px ${col.mono}`; const tw = c.measureText(txt).width, lx = align === 'left' ? x : x - tw/2;
+    c.fillStyle = col.surface; c.globalAlpha = 0.9; c.fillRect(lx - 3, y - 8, tw + 6, 16); c.globalAlpha = 1; c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, lx, y); };
+  const below = ya < yb ? ya - 11 : ya + 12;
+  label(`Δt = ${f(M.dt[j], 3)}`, Math.max(L + 40, Math.min(R - 40, (x0 + x1)/2)), Math.max(T + 8, Math.min(B - 8, below)), col.ink, 'center');
+  const rx = x1 + 6 + 110 > R ? x1 - 118 : x1 + 6;
+  label(`ΔW = ${f(M.du[j], 3)}`, rx, Math.max(T + 8, Math.min(B - 8, (ya + yb)/2)), col.path, 'left');
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.lineTo(R, B); c.stroke();
+  $('va-elsel').innerHTML = `subinterval j = ${j} of ${n}: [${f(P.x[j], 4)}, ${f(P.x[j+1], 4)}]`;
+}
+function drawMult(){
+  if (!st.M) return; const j = selJ(), M = st.M, P = st.P;
+  drawElements(j);
+  drawRate($('va-r1'), M.hw, P, j); drawRate($('va-r2'), M.hm, P, j); drawRate($('va-r3'), M.ht, P, j);
+  const du = M.du[j], dt = M.dt[j], W_ = `<span class="kdw">ΔW<sub>${j}</sub></span>`, T_ = `<span class="kdt">Δt<sub>${j}</sub></span>`;
+  $('va-x1').innerHTML = `(${W_})² = (${f(du, 3)})² = <b>${f(du*du, 3)}</b><br>height ÷ ${T_}: ${f(du*du, 3)} / ${f(dt, 3)} = ${f(M.hw[j], 3)}`;
+  $('va-x2').innerHTML = `|${W_}| · ${T_} = ${f(Math.abs(du), 3)} · ${f(dt, 3)} = <b>${f(Math.abs(du)*dt, 3)}</b><br>height ÷ ${T_}: |ΔW| = ${f(Math.abs(du), 3)}`;
+  $('va-x3').innerHTML = `(${T_})² = ${f(dt, 3)}² = <b>${f(dt*dt, 3)}</b><br>height ÷ ${T_}: Δt = ${f(dt, 3)}`;
+}
 function renderMult(){
-  const P = st.P, L = st.b - st.a, hw = [], hm = [], ht = []; let ww = 0, wt = 0, tt = 0;
+  const P = st.P, L = st.b - st.a, M = {n: P.n, hw: [], hm: [], ht: [], du: [], dt: []}; let ww = 0, wt = 0, tt = 0;
   for (let j = 0; j < P.n; j++){ const du = st.W[P.idx[j+1]] - st.W[P.idx[j]], dt = P.x[j+1] - P.x[j];
-    ww += du*du; wt += Math.abs(du)*dt; tt += dt*dt; hw.push(du*du/dt); hm.push(Math.abs(du)); ht.push(dt); }
+    ww += du*du; wt += Math.abs(du)*dt; tt += dt*dt; M.hw.push(du*du/dt); M.hm.push(Math.abs(du)); M.ht.push(dt); M.du.push(du); M.dt.push(dt); }
+  // default selection: the tallest (ΔW)²/Δt bar, re-chosen whenever the partition changes
+  const key = `${P.n}|${st.a}|${st.b}|${st.rand}|${st.seed}`;
+  if (st.mkey !== key){ st.mkey = key; st.msel = M.hw.reduce((bi, v, k, a) => v > a[bi] ? k : bi, 0); }
+  st.M = M;
   $('va-mcap').textContent = `n = ${P.n}, Δt ≈ ${f(L/P.n, 3)}`;
-  const cell = (id, lab, v, res, ord) => `<div class="mc"><div class="ml">${lab}</div><div class="mv">${f(v, 5)}</div><div class="mr">${res}</div><div class="rate"><canvas id="${id}" role="img" aria-label="${lab} drawn as bars of width Δt"></canvas></div><div class="mo">${ord}</div></div>`;
+  const cell = (id, lab, v, res, ord) => `<div class="mc"><div class="ml">${lab}</div><div class="mv">${f(v, 5)}</div><div class="mr">${res}</div><div class="rate" data-r="${id}"><canvas id="va-r${id}" role="img" aria-label="${lab} drawn as bars of width Δt"></canvas></div><div class="mx" id="va-x${id}" aria-live="polite"></div><div class="mo">${ord}</div></div>`;
   $('va-mtab').innerHTML = `<div class="mh">×</div><div class="mh">d<i>W</i></div><div class="mh">d<i>t</i></div>
     <div class="mh">d<i>W</i></div>
-    ${cell('va-r1', 'area Σ (ΔW)²', ww, `→ <i>b</i> − <i>a</i> = ${f(L, 4)}, &nbsp;so <b>d<i>W</i> d<i>W</i> = d<i>t</i></b>`, 'Bar height (ΔW)²/Δt is random, but its average is 1 at every n. The bars scatter around the dashed line, and their area converges to the area under it, b − a.')}
-    ${cell('va-r2', 'area Σ |ΔW| Δt', wt, `→ 0, &nbsp;so <b>d<i>W</i> d<i>t</i> = 0</b>`, 'Bar height |ΔW| is about √Δt. The bars sink toward 0 as n grows, and their area shrinks like 1/√n.')}
+    ${cell(1, 'area Σ (ΔW)²', ww, `→ <i>b</i> − <i>a</i> = ${f(L, 4)}, &nbsp;so <b>d<i>W</i> d<i>W</i> = d<i>t</i></b>`, 'Bar height (ΔW)²/Δt is random, but its average is 1 at every n. The bars scatter around the dashed line, and their area converges to the area under it, b − a.')}
+    ${cell(2, 'area Σ |ΔW| Δt', wt, `→ 0, &nbsp;so <b>d<i>W</i> d<i>t</i> = 0</b>`, 'Bar height |ΔW| is about √Δt. The bars sink toward 0 as n grows, and their area shrinks like 1/√n.')}
     <div class="mh">d<i>t</i></div>
     <div class="mc dup">Same as d<i>W</i> d<i>t</i>: products commute.</div>
-    ${cell('va-r3', 'area Σ (Δt)²', tt, `→ 0, &nbsp;so <b>d<i>t</i> d<i>t</i> = 0</b>`, `Bar height is Δt itself, a flat row that sinks to 0. The area is ${st.rand ? 'about' : 'exactly'} (b − a)²/n.`)}`;
-  drawRate($('va-r1'), hw, P); drawRate($('va-r2'), hm, P); drawRate($('va-r3'), ht, P);
+    ${cell(3, 'area Σ (Δt)²', tt, `→ 0, &nbsp;so <b>d<i>t</i> d<i>t</i> = 0</b>`, `Bar height is Δt itself, a flat row that sinks to 0. The area is ${st.rand ? 'about' : 'exactly'} (b − a)²/n.`)}`;
+  drawMult();
 }
+// pick a subinterval from the element view or a bar chart; click pins it
+function multPick(el, e, pin){
+  const m = el._map || el.querySelector('canvas')?._map; if (!m || !st.P) return;
+  const r = el.getBoundingClientRect(), t = st.a + (e.clientX - r.left - m.L)/(m.R - m.L)*(st.b - st.a), j = intervalAt(t);
+  if (j < 0) return;
+  if (pin) st.msel = j;
+  if (st.hov !== j){ st.hov = j; drawPath('f'); drawPath('w'); }
+  drawMult();
+}
+function multLeave(){ st.hov = -1; drawPath('f'); drawPath('w'); drawMult(); }
+$('va-el').addEventListener('pointermove', e => multPick($('va-el'), e, false));
+$('va-el').addEventListener('click', e => multPick($('va-el'), e, true));
+$('va-el').addEventListener('pointerleave', multLeave);
+$('va-mtab').addEventListener('pointermove', e => { const r = e.target.closest('.rate'); if (r) multPick(r, e, false); });
+$('va-mtab').addEventListener('click', e => { const r = e.target.closest('.rate'); if (r) multPick(r, e, true); });
+$('va-mtab').addEventListener('pointerout', e => { const r = e.target.closest('.rate'); if (r && !r.contains(e.relatedTarget)) multLeave(); });
 
 // ---- state
 function update(){
@@ -2074,7 +2163,7 @@ $('va-sq').addEventListener('click', e => {
   b.closest('.panel').classList.toggle('va-sqon', st.sq);
   if (st.P){ drawPath('f'); drawPath('w'); }
 });
-for (const id of ['va-c1','va-c2','va-c3','va-mtab']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); if (id === 'va-mtab') renderMult(); } }).observe($(id));
+for (const id of ['va-c1','va-c2','va-c3','va-mtab','va-el']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); if (id === 'va-mtab' || id === 'va-el') drawMult(); } }).observe($(id));
 const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); renderMult(); } };
 new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
