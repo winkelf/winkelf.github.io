@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stochastic Calculus</title>
-<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, and first-order versus quadratic variation.">
+<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, first-order versus quadratic variation, and the Itô integral of a simple process.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -235,6 +235,11 @@ td.pqc{text-align:left}
 .va-lab{color:var(--ink-2)} .va-lab b{color:var(--ink);font-weight:600;margin-right:4px}
 .va-sum{font:13px var(--f-mono);color:var(--ink-2)} .va-sum b{color:var(--ink);font-weight:600}
 .va-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rw-chart.it-chart{height:520px}
+.it-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
+.it-theory .eq{white-space:normal;font-size:15px}
+@media (max-width:980px){ .it-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){ .rw-chart.it-chart{height:440px} .it-theory .cols{grid-template-columns:minmax(0,1fr)} }
 .mtab{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--surface)}
 .mtab>div{padding:12px 16px;border-top:1px solid var(--rule);border-left:1px solid var(--rule);min-width:0}
 .mtab>div:nth-child(-n+3){border-top:0}
@@ -273,6 +278,7 @@ td.pqc{text-align:left}
         <button role="tab" id="tab-prob" aria-controls="panel-prob" aria-selected="false">Probability &amp; martingales</button>
         <button role="tab" id="tab-rw" aria-controls="panel-rw" aria-selected="false">Random walks</button>
         <button role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="false">Variation</button>
+        <button role="tab" id="tab-ito" aria-controls="panel-ito" aria-selected="false">Itô integral</button>
       </nav>
       <button id="theme-btn" type="button" aria-label="Switch background"></button>
     </div>
@@ -748,6 +754,87 @@ td.pqc{text-align:left}
       </div>
     </section>
   </main>
+
+  <main id="panel-ito" role="tabpanel" aria-labelledby="tab-ito" hidden>
+    <section class="intro">
+      <div class="eyebrow">Chapter 5 · Itô's integral · Section 4.2.1</div>
+      <h2>The integral of a simple process</h2>
+      <p>Ordinary calculus defines ∫ Δ d<i>W</i> path by path, but a Brownian path has infinite first variation, so that route is closed. Itô's way in is to start with integrands that only change at finitely many times <i>t</i>₀ = 0 &lt; <i>t</i>₁ &lt; … &lt; <i>t<sub>n</sub></i> = <i>T</i>. Read Δ(<i>t</i>) as the number of shares held and <i>W</i>(<i>t</i>) as the share price. You can only rebalance at the dates <i>t<sub>j</sub></i>, and only using what you know at that date. The integral is then simply your trading gain.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="rail">
+        <div class="panel">
+          <h3>Trading dates</h3>
+          <p class="sub">An even partition of [0, <i>T</i>] with <i>T</i> = 1.</p>
+          <div class="field"><label for="it-n">Number of periods <i>n</i></label>
+            <div class="tline"><input id="it-ns" type="range" min="1" max="32" step="1" value="6" aria-label="Number of periods"><input id="it-n" type="number" min="1" max="64" step="1" value="6" style="width:72px;flex:none"></div></div>
+          <div class="fields" style="margin-top:10px">
+            <div class="field"><label for="it-seed">Seed</label><input id="it-seed" type="number" step="1" value="11"></div>
+            <div class="field" style="justify-content:flex-end"><button class="btn" id="it-new" type="button">New path</button></div>
+          </div>
+          <p class="err" id="it-err" role="alert" hidden></p>
+        </div>
+
+        <div class="panel">
+          <h3>The simple process Δ</h3>
+          <p class="sub">Δ(<i>t</i>) = Δ(<i>t<sub>j</sub></i>) for <i>t<sub>j</sub></i> ≤ <i>t</i> &lt; <i>t</i><sub><i>j</i>+1</sub>. How is each level chosen?</p>
+          <div class="field"><label for="it-rule">Trading rule</label>
+            <select id="it-rule">
+              <option value="const">Hold one share: Δ = 1</option>
+              <option value="sign" selected>Long if W(t_j) ≥ 0, short if not</option>
+              <option value="level">Hold W(t_j) shares</option>
+              <option value="custom">Custom: click the Δ plot</option>
+              <option value="peek">Peek at the next move (not allowed)</option>
+            </select></div>
+          <p class="hint" id="it-rtxt"></p>
+          <div class="verdict" id="it-adapt" style="margin-top:8px"></div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <dl class="stats">
+          <div><dt>Gain at maturity <i>I</i>(<i>T</i>)</dt><dd id="it-s1"></dd></div>
+          <div><dt>Price move <i>W</i>(<i>T</i>)</dt><dd id="it-s2"></dd></div>
+          <div><dt>Rebalancing dates</dt><dd id="it-s3"></dd></div>
+          <div><dt>Largest position |Δ|</dt><dd id="it-s4"></dd></div>
+        </dl>
+
+        <section class="panel">
+          <div class="head"><h3>Price, position and gain</h3><span class="eyebrow">hover any time <i>t</i></span></div>
+          <p class="sub">Top: the price path <i>W</i>. Middle: the shares held, Δ. Bottom: the gain <i>I</i>(<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>) d<i>W</i>(<i>u</i>). Between dates the gain moves exactly like the price, scaled by the position held. With Δ &lt; 0 it moves the opposite way.</p>
+          <div class="rw-chart it-chart" id="it-c"><canvas></canvas><canvas class="ov" role="img" aria-label="Brownian path, simple process and the resulting Ito integral on a shared time axis"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>price <em>W</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>position Δ(<em>t</em>)</span><span><i class="ln" style="--c:var(--path)"></i>gain <em>I</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>current period [<em>t<sub>k</sub></em>, <em>t</em><sub><em>k</em>+1</sub>)</span></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>Reading the formula at time <i>t</i></h3><span class="eyebrow" id="it-fcap"></span></div>
+      <div class="c2-split">
+        <div class="idea" id="it-form" aria-live="polite" style="background:none;border:1px dashed var(--rule)"></div>
+        <div class="idea" id="it-idea"></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>One term per period</h3><span class="eyebrow">gain of period <i>j</i> = shares × price change</span></div>
+      <div class="tablewrap mkwrap" style="margin-top:8px">
+        <table><thead><tr><th>j</th><th>[t<sub>j</sub>, t<sub>j+1</sub>)</th><th>W(t<sub>j</sub>)</th><th>Shares Δ(t<sub>j</sub>)</th><th>Price change W(t<sub>j+1</sub>) − W(t<sub>j</sub>)</th><th>Gain Δ(t<sub>j</sub>)·[ … ]</th><th>Running gain I(t<sub>j+1</sub>)</th></tr></thead>
+          <tbody id="it-tab"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel theory it-theory">
+      <h3>The four definitions behind the page</h3>
+      <div class="cols">
+        <div><h4>Simple process</h4><div class="eq">Δ(<i>t</i>) = Δ(<i>t<sub>j</sub></i>), &nbsp;<i>t<sub>j</sub></i> ≤ <i>t</i> &lt; <i>t</i><sub><i>j</i>+1</sub></div><p>Constant between the dates of a partition Π = {<i>t</i>₀, …, <i>t<sub>n</sub></i>} of [0, <i>T</i>]. The levels may be random.</p></div>
+        <div><h4>Adapted</h4><div class="eq">Δ(<i>t<sub>j</sub></i>) is ℱ(<i>t<sub>j</sub></i>)-measurable</div><p>The position for period <i>j</i> may use the path up to <i>t<sub>j</sub></i>, never later. Shreve's filtration ℱ(<i>t</i>) is exactly "what is known at time <i>t</i>".</p></div>
+        <div><h4>Itô integral</h4><div class="eq"><i>I</i>(<i>t</i>) = Σ<sub><i>j</i>=0</sub><sup><i>k</i>−1</sup> Δ(<i>t<sub>j</sub></i>)[<i>W</i>(<i>t</i><sub><i>j</i>+1</sub>) − <i>W</i>(<i>t<sub>j</sub></i>)] + Δ(<i>t<sub>k</sub></i>)[<i>W</i>(<i>t</i>) − <i>W</i>(<i>t<sub>k</sub></i>)]</div><p>For <i>t<sub>k</sub></i> ≤ <i>t</i> ≤ <i>t</i><sub><i>k</i>+1</sub>. Equation (4.2.4) in Shreve.</p></div>
+        <div><h4>Trading gain</h4><div class="eq"><i>I</i>(<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>) d<i>W</i>(<i>u</i>)</div><p>Shares held times the price change, summed over periods. Each increment is evaluated at the left end <i>t<sub>j</sub></i>, which is what makes the integral Itô's.</p></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script>
@@ -1027,12 +1114,12 @@ $('cp-txt').addEventListener('click', () => st.model && copy(report(), 'Report')
 // ---- tabs (hash routing, ready for more chapters)
 function route(){
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc'};
+  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc', 'ito':'tab-ito'};
   const id = map[want] || 'tab-binomial';
   tabs.forEach(b => { const on = b.id === id; b.setAttribute('aria-selected', on); $(b.getAttribute('aria-controls')).hidden = !on; });
 }
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
-  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
+  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation', 'tab-ito':'ito'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
 }));
 addEventListener('hashchange', route);
 route();
@@ -2167,6 +2254,211 @@ for (const id of ['va-c1','va-c2','va-c3','va-mtab','va-el']) new ResizeObserver
 const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); renderMult(); } };
 new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+update();
+})();
+</script>
+<script>
+// ---- Chapter 5: Ito's integral for a simple process (Shreve II, 4.2.1)
+(() => {
+const $ = id => document.getElementById(id);
+function g(x, p = 6){
+  if (!isFinite(x)) return String(x);
+  if (x === 0) return '0';
+  const ex = Number(x.toExponential(p-1).split('e')[1]);
+  const trim = s => s.includes('.') ? s.replace(/0+$/,'').replace(/\.$/,'') : s;
+  if (ex < -4 || ex >= p){ const [m, e] = x.toExponential(p-1).split('e'); return trim(m) + 'e' + e; }
+  return trim(x.toFixed(Math.max(0, p-1-ex)));
+}
+const f = (x, p = 4) => g(x, p).replace(/-/g, '−');
+const fs = (x, p = 4) => (x >= 0 ? '+' : '') + f(x, p);
+const fp = (x, p = 4) => x < 0 ? `(${f(x, p)})` : f(x, p);
+const G = 4096;
+const RULES = {
+  const: 'Δ = 1 throughout, so I(t) = W(t): holding one share earns exactly the price move.',
+  sign: 'At each date, look at today\'s price: hold +1 share if W(t_j) ≥ 0, −1 if not. Uses only the present, so it is adapted.',
+  level: 'Hold W(t_j) shares, today\'s price. Adapted, and a preview of ∫ W dW, which Itô\'s formula will evaluate.',
+  custom: 'Click or drag in the middle plot to set the level of any period. Any levels you choose in advance are adapted.',
+  peek: 'Hold +1 if the price will rise over the coming period, −1 if it will fall. This uses W(t_{j+1}), which is not known at t_j.'};
+const st = {n:6, seed:11, rule:'sign', W:null, d:[], custom:[], hov:null};
+
+function rng(seed){ let a = (Math.imul(seed|0, 0x9E3779B1) ^ 0x27d4eb2f) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function genW(){ const u = rng(st.seed), W = new Float64Array(G+1), s = Math.sqrt(1/G);
+  for (let i = 1; i <= G; i += 2){ let a = u(); while (a <= 1e-300) a = u(); const b = u(), r = Math.sqrt(-2*Math.log(a));
+    W[i] = W[i-1] + s*r*Math.cos(2*Math.PI*b); if (i+1 <= G) W[i+1] = W[i] + s*r*Math.sin(2*Math.PI*b); }
+  st.W = W; }
+const idx = j => Math.round(j*G/st.n);
+function positions(){
+  const n = st.n, W = st.W, d = [];
+  for (let j = 0; j < n; j++){ const w = W[idx(j)], wn = W[idx(j+1)];
+    d.push(st.rule === 'const' ? 1 : st.rule === 'sign' ? (w >= 0 ? 1 : -1) : st.rule === 'level' ? w :
+           st.rule === 'peek' ? (wn >= w ? 1 : -1) : (st.custom[j] ?? 1)); }
+  st.d = d;
+  // running gain at the dates
+  st.I = [0]; for (let j = 0; j < n; j++) st.I.push(st.I[j] + d[j]*(W[idx(j+1)] - W[idx(j)]));
+}
+const Iat = i => { const k = period(i); return st.I[k] + st.d[k]*(st.W[i] - st.W[idx(k)]); };
+function period(i){ let k = Math.min(st.n - 1, Math.floor(i*st.n/G)); while (k > 0 && idx(k) > i) k--; while (k < st.n - 1 && idx(k+1) <= i) k++; return k; }
+
+// ---- drawing
+function css(){ const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  return {ink:v('--ink'), ink2:v('--ink-2'), ink3:v('--ink-3'), rule:v('--rule'), sunk:v('--sunk'), accent:v('--accent'), soft:v('--accent-soft'), path:v('--path'), surface:v('--surface'), neg:v('--neg'), mono:v('--f-mono') || 'monospace', body:v('--f-body') || 'sans-serif'}; }
+function niceStep(raw){ const e = 10**Math.floor(Math.log10(raw)), r = raw/e; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*e; }
+function ticks(a, b, n){ const s = niceStep((b-a)/n), out = []; for (let v = Math.ceil(a/s)*s; v <= b + s*1e-9; v += s) out.push(Math.abs(v) < s*1e-9 ? 0 : v); return out; }
+function sizeCanvas(cv, W, H){ const r = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W*r) || cv.height !== Math.round(H*r)){ cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); return c; }
+function arrow(c, x, y0, y1){ c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke();
+  if (Math.abs(y1 - y0) < 9) return; const s = Math.sign(y1 - y0), h = 6;
+  c.beginPath(); c.moveTo(x, y1); c.lineTo(x - 4, y1 - s*h); c.lineTo(x + 4, y1 - s*h); c.closePath(); c.fill(); }
+
+let map = null;
+function draw(){
+  const box = $('it-c'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 60 || !st.W) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 52, R = W - 14, gap = 22, axis = 22;
+  const hTot = H - axis - 2*gap - 8, hW = Math.round(hTot*0.36), hD = Math.round(hTot*0.26), hI = hTot - hW - hD;
+  const bands = {w: {T: 8, B: 8 + hW}, d: {T: 8 + hW + gap, B: 8 + hW + gap + hD}, i: {T: 8 + hW + 2*gap + hD, B: H - axis}};
+  const X = t => L + t*(R - L), n = st.n, Wp = st.W, cols = Math.round(R - L);
+  // value ranges
+  let wl = 0, wh = 0; for (let i = 0; i <= G; i++){ if (Wp[i] < wl) wl = Wp[i]; if (Wp[i] > wh) wh = Wp[i]; }
+  let il = 0, ih = 0; const Ival = new Float64Array(cols + 1);
+  const imm = []; for (let p = 0; p < cols; p++){ const ia = Math.floor(p/cols*G), ib = Math.ceil((p+1)/cols*G); let mn = Infinity, mx = -Infinity, wmn = Infinity, wmx = -Infinity;
+    for (let i = ia; i <= ib; i++){ const v = Iat(i); if (v < mn) mn = v; if (v > mx) mx = v; if (Wp[i] < wmn) wmn = Wp[i]; if (Wp[i] > wmx) wmx = Wp[i]; }
+    imm.push([mn, mx, wmn, wmx]); il = Math.min(il, mn); ih = Math.max(ih, mx); }
+  const dl = Math.min(-1.2, ...st.d), dh = Math.max(1.2, ...st.d);
+  const scale = (lo, hi, b) => { const p = (hi - lo)*0.08 || 0.5; lo -= p; hi += p; return v => b.B - (v - lo)/(hi - lo)*(b.B - b.T); };
+  const Yw = scale(wl, wh, bands.w), Yd = scale(dl, dh, bands.d), Yi = scale(il, ih, bands.i);
+  map = {X, L, R, bands, Yd, dl, dh};
+  const hov = st.hov, k = hov === null ? null : period(hov);
+  // band frames, grids, labels
+  c.font = `11px ${col.mono}`; c.lineWidth = 1;
+  for (const [b, Y, lo, hi, name] of [[bands.w, Yw, wl, wh, 'W(t)'], [bands.d, Yd, dl, dh, 'Δ(t)'], [bands.i, Yi, il, ih, 'I(t)']]){
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of ticks(lo, hi, 3)){ const y = Math.round(Y(v)) + 0.5; if (y < b.T || y > b.B) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+      c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+    c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, b.T); c.lineTo(L - 0.5, b.B); c.stroke();
+    c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, b.T); c.font = `11px ${col.mono}`;
+  }
+  // current period band across all three plots
+  if (k !== null){ c.fillStyle = col.soft; c.globalAlpha = 0.8; c.fillRect(X(idx(k)/G), bands.w.T, X(idx(k+1)/G) - X(idx(k)/G), bands.i.B - bands.w.T); c.globalAlpha = 1; }
+  // trading dates
+  c.strokeStyle = col.ink3; c.setLineDash([2, 3]); c.globalAlpha = 0.5;
+  for (let j = 0; j <= n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, bands.w.T); c.lineTo(x, bands.i.B); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3;
+  const every = Math.ceil(n/Math.max(1, Math.floor((R - L)/42)));
+  for (let j = 0; j <= n; j += every) c.fillText(n <= 12 ? 't' + String(j).replace(/\d/g, q => '₀₁₂₃₄₅₆₇₈₉'[q]) : f(idx(j)/G, 3), X(idx(j)/G), H - axis + 6);
+  // W path (per-pixel min/max) with dots at the dates
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath();
+  imm.forEach(([, , mn, mx], p) => { c.moveTo(L + p + 0.5, Yw(mn)); c.lineTo(L + p + 0.5, Yw(mx) - (mx === mn ? 0.5 : 0)); }); c.stroke();
+  // Δ step function, area to zero
+  for (let j = 0; j < n; j++){ const x0 = X(idx(j)/G), x1 = X(idx(j+1)/G), y = Yd(st.d[j]), y0 = Yd(0);
+    c.fillStyle = col.soft; c.fillRect(x0, Math.min(y, y0), x1 - x0, Math.abs(y - y0));
+    c.strokeStyle = col.accent; c.lineWidth = j === k ? 3.5 : 2; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+    c.fillStyle = col.accent; c.beginPath(); c.arc(x0, y, 3, 0, 2*Math.PI); c.fill();
+    c.strokeStyle = col.accent; c.fillStyle = col.surface; c.lineWidth = 1.5; c.beginPath(); c.arc(x1, y, 3, 0, 2*Math.PI); c.fill(); c.stroke();
+    if (n <= 16 && x1 - x0 > 34){ c.fillStyle = col.ink; c.font = `500 11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = st.d[j] >= 0 ? 'bottom' : 'top';
+      c.fillText(f(st.d[j], 3), (x0 + x1)/2, st.d[j] >= 0 ? y - 3 : y + 3); c.font = `11px ${col.mono}`; }
+  }
+  if (st.rule === 'peek'){ c.fillStyle = col.neg; c.font = `600 11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText('not adapted: each level looks ahead', R - 4, bands.d.T); }
+  if (st.rule === 'custom'){ c.fillStyle = col.ink3; c.font = `11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText('click or drag to set a level', R - 4, bands.d.T); }
+  // I path
+  c.strokeStyle = col.path; c.lineWidth = 1.5; c.beginPath();
+  imm.forEach(([mn, mx], p) => { c.moveTo(L + p + 0.5, Yi(mn)); c.lineTo(L + p + 0.5, Yi(mx) - (mx === mn ? 0.5 : 0)); }); c.stroke();
+  // dots at the dates on W and I
+  for (let j = 0; j <= n; j++){ const x = X(idx(j)/G);
+    for (const [y, cl] of [[Yw(Wp[idx(j)]), col.ink2], [Yi(st.I[j]), col.path]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, n <= 32 ? 3.5 : 2.5, 0, 2*Math.PI); c.fill(); c.stroke(); } }
+  // hovered time: arrows for the price change and the gain since t_k
+  if (hov !== null){
+    const x = X(hov/G), xk = X(idx(k)/G), wk = Wp[idx(k)], wt = Wp[hov], ik = st.I[k], it = Iat(hov);
+    c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(x) + 0.5, bands.w.T); c.lineTo(Math.round(x) + 0.5, bands.i.B); c.stroke();
+    c.setLineDash([3, 3]); c.strokeStyle = col.ink2; c.beginPath(); c.moveTo(xk, Yw(wk)); c.lineTo(x, Yw(wk)); c.moveTo(xk, Yi(ik)); c.lineTo(x, Yi(ik)); c.stroke(); c.setLineDash([]);
+    c.lineWidth = 2.5; c.strokeStyle = col.ink; c.fillStyle = col.ink; arrow(c, x, Yw(wk), Yw(wt));
+    c.strokeStyle = col.path; c.fillStyle = col.path; arrow(c, x, Yi(ik), Yi(it));
+    c.fillStyle = col.ink; c.strokeStyle = col.surface; c.lineWidth = 2;
+    for (const y of [Yw(wt), Yi(it)]){ c.beginPath(); c.arc(x, y, 4, 0, 2*Math.PI); c.fill(); c.stroke(); }
+  }
+}
+
+// ---- formula, stats, table
+function renderText(){
+  const n = st.n, Wp = st.W, i = st.hov === null ? G : st.hov, k = i === G ? n - 1 : period(i), t = i/G, Wt = Wp[i];
+  const sub = j => `<sub>${j}</sub>`, adapted = st.rule !== 'peek';
+  $('it-s1').innerHTML = `<span class="${st.I[n] > 0 ? 'pos' : st.I[n] < 0 ? 'neg' : ''}">${f(st.I[n], 5)}</span>`;
+  $('it-s2').textContent = f(Wp[G], 5); $('it-s3').textContent = `${n}`; $('it-s4').textContent = f(Math.max(...st.d.map(Math.abs)), 4);
+  $('it-rtxt').textContent = RULES[st.rule];
+  $('it-adapt').innerHTML = adapted ? `<span class="pill yes">ADAPTED</span><span style="font-size:13px">Δ(t<sub>j</sub>) uses only the path up to t<sub>j</sub></span>`
+    : `<span class="pill no">NOT ADAPTED</span><span style="font-size:13px">Δ(t<sub>j</sub>) uses W(t<sub>j+1</sub>), the future</span>`;
+  $('it-fcap').textContent = st.hov === null ? 'at t = T; hover the chart to move t' : `at t = ${f(t, 3)}`;
+  // the formula with live numbers
+  const terms = []; for (let j = 0; j < k; j++) terms.push({j, d: st.d[j], dw: Wp[idx(j+1)] - Wp[idx(j)]});
+  const last = {d: st.d[k], dw: Wt - Wp[idx(k)]}, done = st.I[k], tot = done + last.d*last.dw;
+  const show = terms.length > 5 ? [...terms.slice(0, 2), null, ...terms.slice(-2)] : terms;
+  const tstr = show.map(r => r === null ? '…' : `${f(r.d, 3)}·(${f(r.dw, 3)})`).join(' + ');
+  $('it-form').innerHTML = `<h4>t = ${f(t, 3)} lies in period k = ${k}: [t${sub(k)}, t${sub(k+1)}) = [${f(idx(k)/G, 3)}, ${f(idx(k+1)/G, 3)})</h4>
+    <div class="eq">I(t) = <span style="color:var(--ink-2)">Σ<sub>j&lt;${k}</sub> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</span> + Δ(t<sub>${k}</sub>)[W(t) − W(t<sub>${k}</sub>)]</div>
+    <p><b>Completed periods</b> (${k} term${k === 1 ? '' : 's'}): ${k ? `${tstr} = <b>${f(done, 4)}</b>` : 'none yet, so this part is 0.'}</p>
+    <p><b>Current period</b>: you hold Δ(t${sub(k)}) = ${f(last.d, 4)} shares and the price has moved W(t) − W(t${sub(k)}) = ${f(Wt, 4)} − ${fp(Wp[idx(k)], 4)} = ${f(last.dw, 4)}, so this period has earned ${f(last.d, 4)} × ${fp(last.dw, 4)} = <b>${f(last.d*last.dw, 4)}</b>.</p>
+    <div class="eq">I(${f(t, 3)}) = ${f(done, 4)} ${fs(last.d*last.dw, 4).replace(/^([+−])/, '$1 ')} = <b>${f(tot, 5)}</b></div>`;
+  const ruleIdea = {
+    const: 'With Δ ≡ 1 every period pays exactly its price change, and the sum telescopes: I(t) = W(t). The orange and grey curves coincide.',
+    sign: 'The gain curve is the price curve, flipped wherever the position is short. Rebalancing only at the dates means the strategy reacts late: a sign change of W inside a period is only acted on at the next date.',
+    level: 'The position grows with the price, so big moves late in a rising path pay more. Itô\'s formula will show that ∫₀ᵀ W dW = ½W(T)² − ½T for this integrand in the limit: the −½T is the quadratic variation of the previous tab at work.',
+    custom: 'Levels you fix before the path is drawn are deterministic, and therefore adapted. Try a large position in one period: the gain curve copies that period\'s price move, scaled up.',
+    peek: 'Knowing each next move, this "strategy" never loses: every term Δ(t_j)[W(t_{j+1}) − W(t_j)] = |W(t_{j+1}) − W(t_j)| is non-negative, and I(T) is the first variation along the partition. Refine the partition and it grows without bound. The adaptedness requirement rules this out: the Itô integral is a fair game, not a crystal ball.'}[st.rule];
+  $('it-idea').innerHTML = `<h4>What to look for</h4><p>${ruleIdea}</p>
+    <p><b>Left endpoints.</b> Each period's position is fixed at its start t<sub>j</sub> and multiplied by the change to its end. Taking Δ at the right end instead would mean trading on the future, the "peek" rule.</p>
+    <p><b>Next.</b> Section 4.2.2 shows this integral is a martingale with E[I(t)] = 0 and E[I²(t)] = E∫₀ᵗ Δ² du (the Itô isometry). Section 4.3 then passes to general integrands by letting the partition get finer.</p>`;
+  $('it-tab').innerHTML = st.d.map((d, j) => { const dw = Wp[idx(j+1)] - Wp[idx(j)], gn = d*dw;
+    return `<tr${j === k && st.hov !== null ? ' class="sel"' : ''}><td>${j}</td><td>[${f(idx(j)/G, 3)}, ${f(idx(j+1)/G, 3)})</td><td>${f(Wp[idx(j)], 4)}</td><td>${f(d, 4)}</td><td>${f(dw, 4)}</td><td class="${gn > 0 ? 'pos' : gn < 0 ? 'neg' : ''}">${f(gn, 4)}</td><td>${f(st.I[j+1], 5)}</td></tr>`; }).join('');
+}
+
+function update(regen){
+  const n = Number($('it-n').value), seed = Number($('it-seed').value);
+  if (!Number.isInteger(n) || n < 1 || n > 64 || !Number.isInteger(seed)){ $('it-err').hidden = false; $('it-err').textContent = 'n must be a whole number from 1 to 64, and the seed a whole number.'; return; }
+  $('it-err').hidden = true;
+  if (n !== st.n && st.rule === 'custom'){ const old = st.d, on = st.n; st.custom = Array.from({length: n}, (_, j) => old[Math.min(on - 1, Math.floor(j*on/n))] ?? 1); }
+  const re = !st.W || seed !== st.seed || regen;
+  Object.assign(st, {n, seed, rule: $('it-rule').value});
+  if (document.activeElement !== $('it-ns')) $('it-ns').value = Math.min(32, n);
+  if (re) genW();
+  positions(); draw(); renderText();
+}
+
+// ---- events
+const box = $('it-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
+let dragging = false;
+function at(e){ const r = ov.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  return {px, py, i: map ? Math.max(0, Math.min(G, Math.round((px - map.L)/(map.R - map.L)*G))) : null}; }
+function setLevel(p){
+  const b = map.bands.d; if (p.py < b.T - 8 || p.py > b.B + 8) return false;
+  const lo = map.dl - (map.dh - map.dl)*0.08, hi = map.dh + (map.dh - map.dl)*0.08;
+  let v = lo + (b.B - p.py)/(b.B - b.T)*(hi - lo); v = Math.max(-3, Math.min(3, Math.round(v*4)/4));
+  if (st.rule !== 'custom'){ st.custom = st.d.slice(); $('it-rule').value = 'custom'; st.rule = 'custom'; }
+  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); return true;
+}
+ov.addEventListener('pointerdown', e => { if (!map) return; const p = at(e); if (setLevel(p)){ dragging = true; ov.setPointerCapture(e.pointerId); } });
+ov.addEventListener('pointerup', () => { dragging = false; });
+ov.addEventListener('pointermove', e => {
+  if (!map) return; const p = at(e);
+  if (dragging){ setLevel(p); }
+  if (p.px < map.L || p.px > map.R){ if (st.hov !== null){ st.hov = null; draw(); renderText(); } tip.hidden = true; return; }
+  st.hov = p.i; draw(); renderText();
+  const k = period(p.i), b = map.bands.d;
+  ov.style.cursor = p.py >= b.T - 8 && p.py <= b.B + 8 ? 'ns-resize' : 'crosshair';
+  tip.innerHTML = `t = ${f(p.i/G, 3)} <small>· period ${k}</small><br><small>W(t)</small> ${f(st.W[p.i], 4)}<br><small>Δ(t)</small> ${f(st.d[k], 4)}<br><small>I(t)</small> ${f(Iat(p.i), 4)}`;
+  tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = (p.px + 14 + tw > box.clientWidth ? p.px - tw - 14 : p.px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(box.clientHeight - th, p.py - th/2)) + 'px';
+});
+ov.addEventListener('pointerleave', () => { if (dragging) return; st.hov = null; tip.hidden = true; draw(); renderText(); });
+$('it-n').addEventListener('input', () => update());
+$('it-ns').addEventListener('input', e => { $('it-n').value = e.target.value; update(); });
+$('it-seed').addEventListener('input', () => update());
+$('it-rule').addEventListener('change', () => { if ($('it-rule').value === 'custom' && st.rule !== 'custom') st.custom = st.d.slice(); update(); });
+$('it-new').addEventListener('click', () => { $('it-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
+new ResizeObserver(() => draw()).observe(box);
+new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 update();
 })();
 </script>
