@@ -226,13 +226,17 @@ td.pqc{text-align:left}
 .legend i.bar{background:var(--c);border:0;opacity:.8}
 .rw-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .rw-lower{grid-template-columns:minmax(0,1fr)} .rw-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
-.rw-chart.va-chart{height:420px}
+.rw-chart.va-chart{height:260px}
+.va-on .rw-chart.va-chart{height:420px}
+.va-sl{display:none} .va-on .va-sl{display:inline} .va-on .legend .va-sl{display:inline-flex}
+.btn.va-tog[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.btn.va-tog .ic{display:inline-block;width:1em;font-family:var(--f-mono);font-weight:600;color:var(--accent)}
 .va-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;align-items:baseline;font-size:13.5px;margin-top:6px}
 .va-lab{color:var(--ink-2)} .va-lab b{color:var(--ink);font-weight:600;margin-right:4px}
 .va-sum{font:13px var(--f-mono);color:var(--ink-2)} .va-sum b{color:var(--ink);font-weight:600}
 .va-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .va-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:720px){ .rw-chart.va-chart{height:370px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:720px){ .rw-chart.va-chart{height:220px} .va-on .rw-chart.va-chart{height:370px} .va-theory .cols{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:720px){ .rw-chart{height:270px} .rw-theory .cols{grid-template-columns:minmax(0,1fr)} .rw-shared .field{width:calc(50% - 9px)} }
 </style>
 </head>
@@ -661,12 +665,13 @@ td.pqc{text-align:left}
       <div class="main">
         <section class="panel">
           <div class="head"><h3>Measuring the distances |<i>f</i>(<i>x</i><sub><i>j</i>+1</sub>) − <i>f</i>(<i>x<sub>j</sub></i>)|</h3><span class="eyebrow" id="va-cap"></span></div>
-          <p class="sub">Each orange arrow is one increment. It rises or falls by the move across its subinterval. The blue polyline joins the partition points. The two strips under each chart add up the increments from <i>a</i>: each arrow is one jump in the running first variation, and its square is one jump in the running quadratic variation. Hover a subinterval to read its numbers on both charts.</p>
+          <div class="row" style="margin:6px 0 8px"><button class="btn va-tog" id="va-strips" type="button" aria-pressed="false" aria-controls="va-c1 va-c2"><span class="ic" aria-hidden="true">+</span> Show running FV and QV</button></div>
+          <p class="sub">Each orange arrow is one increment. It rises or falls by the move across its subinterval. The blue polyline joins the partition points. <span class="va-sl">The two strips under each chart add up the increments from <i>a</i>: each arrow is one jump in the running first variation, and its square is one jump in the running quadratic variation. </span>Hover a subinterval to read its numbers on both charts.</p>
           <div class="va-row"><span class="va-lab"><b>Smooth</b> <span id="va-fname"></span></span><span class="va-sum" id="va-fsum"></span></div>
           <div class="rw-chart va-chart" id="va-c1"><canvas></canvas><canvas class="ov" role="img" aria-label="Smooth function with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
           <div class="va-row" style="margin-top:12px"><span class="va-lab"><b>Brownian</b> σ<i>W</i>(<i>t</i>)</span><span class="va-sum" id="va-wsum"></span></div>
           <div class="rw-chart va-chart" id="va-c2"><canvas></canvas><canvas class="ov" role="img" aria-label="Brownian path with the partition increments drawn as arrows"></canvas><div class="rw-tip" hidden></div></div>
-          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>the path</span><span><i class="ln" style="--c:var(--accent)"></i>polyline through partition points</span><span><i class="ln" style="--c:var(--path)"></i>increment |Δ<sub><em>j</em></sub>|</span><span><i class="ln" style="--c:var(--path)"></i>running FV</span><span><i class="ln" style="--c:var(--accent)"></i>running QV</span><span><i class="dash" style="--c:var(--ink-2)"></i>limit as ‖Π‖ → 0</span><span><i style="--c:var(--rule);--b:var(--sunk)"></i>outside [<em>a</em>, <em>b</em>]</span></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>the path</span><span><i class="ln" style="--c:var(--accent)"></i>polyline through partition points</span><span><i class="ln" style="--c:var(--path)"></i>increment |Δ<sub><em>j</em></sub>|</span><span class="va-sl"><i class="ln" style="--c:var(--path)"></i>running FV</span><span class="va-sl"><i class="ln" style="--c:var(--accent)"></i>running QV</span><span class="va-sl"><i class="dash" style="--c:var(--ink-2)"></i>limit as ‖Π‖ → 0</span><span><i style="--c:var(--rule);--b:var(--sunk)"></i>outside [<em>a</em>, <em>b</em>]</span></div>
         </section>
       </div>
     </div>
@@ -1658,7 +1663,7 @@ const FN = {
   damp: {f: t => Math.exp(-2*t)*Math.cos(6*Math.PI*t), name: 'f(t) = e<sup>−2t</sup> cos 6πt'},
   tent: {f: t => 1 - Math.abs(4*t - 2), name: 'f(t) = 1 − |4t − 2|'},
   sq:   {f: t => (2*t - 1)**2, name: 'f(t) = (2t − 1)²'}};
-const st = {fn:'sin', a:0.2, b:0.8, n:8, rand:false, zoom:false, sig:1, seed:3, W:null, hov:-1, P:null};
+const st = {strips:false, fn:'sin', a:0.2, b:0.8, n:8, rand:false, zoom:false, sig:1, seed:3, W:null, hov:-1, P:null};
 
 function rng(seed){ let a = (Math.imul(seed|0, 0x9E3779B1) ^ 0x5bd1e995) >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1724,7 +1729,7 @@ const maps = {};
 function drawPath(which){
   const box = $(which === 'f' ? 'va-c1' : 'va-c2'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight;
   if (W < 50 || !st.P) return;
-  const SH = H < 380 ? 58 : 70, SG = 16, full = H - 24;
+  const on = st.strips, SH = on ? (H < 380 ? 58 : 70) : 0, SG = on ? 16 : 0, full = H - 24;
   const c = sizeCanvas(cv, W, H), col = css(), P = st.P, lay = {L:48, R:W - 12, T:10, B:full - 2*(SH + SG), full};
   const s1 = {T: lay.B + SG, B: lay.B + SG + SH}, s2 = {T: lay.B + 2*SG + SH, B: full};
   const [x0, x1] = view(), F = FN[st.fn].f, vals = which === 'f' ? P.fv : P.wv;
@@ -1752,7 +1757,7 @@ function drawPath(which){
     c.strokeStyle = col.rule; c.beginPath(); c.moveTo(x, full); c.lineTo(x, full + 4); c.stroke(); }
   // shade outside [a, b], in the chart and both strips
   c.fillStyle = col.sunk;
-  for (const [t0, b0] of [[lay.T, lay.B], [s1.T, s1.B], [s2.T, s2.B]]){
+  for (const [t0, b0] of on ? [[lay.T, lay.B], [s1.T, s1.B], [s2.T, s2.B]] : [[lay.T, lay.B]]){
     if (X(st.a) > lay.L) c.fillRect(lay.L, t0, X(st.a) - lay.L, b0 - t0);
     if (X(st.b) < lay.R) c.fillRect(X(st.b), t0, lay.R - X(st.b), b0 - t0); }
   // hovered subinterval
@@ -1783,6 +1788,7 @@ function drawPath(which){
     c.fillText(`${n} increments are too narrow to draw one by one; the sums still use all of them.`, lay.L + 8, lay.T + 4); }
   c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(lay.L - 0.5, lay.T); c.lineTo(lay.L - 0.5, lay.B); c.lineTo(lay.R, lay.B); c.stroke();
   // running sums: FV and QV accumulated from a to each x_j, each on its own axis
+  if (!on) return;
   const sm = which === 'f' ? P.sf : P.sw;
   let thFV = null, thQV = null;
   if (which === 'f'){ thFV = []; let acc = 0, prev = F(st.a); const xa = Math.max(X(st.a), lay.L), xb = Math.min(X(st.b), lay.R);
@@ -1962,6 +1968,12 @@ $('va-dbl').addEventListener('click', () => { $('va-n').value = Math.min(NMAX, s
 $('va-full').addEventListener('click', () => { $('va-a').value = 0; $('va-b').value = 1; update(); });
 $('va-new').addEventListener('click', () => { $('va-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
 pathEvents('f'); pathEvents('w'); ladderEvents();
+$('va-strips').addEventListener('click', e => {
+  st.strips = !st.strips; const b = e.currentTarget;
+  b.setAttribute('aria-pressed', st.strips); b.innerHTML = `<span class="ic" aria-hidden="true">${st.strips ? '−' : '+'}</span> ${st.strips ? 'Hide' : 'Show'} running FV and QV`;
+  b.closest('.panel').classList.toggle('va-on', st.strips);
+  // the ResizeObserver redraws once the charts change height
+});
 for (const id of ['va-c1','va-c2','va-c3']) new ResizeObserver(() => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } }).observe($(id));
 const redraw = () => { if (st.P){ drawPath('f'); drawPath('w'); drawLadder(); } };
 new MutationObserver(redraw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
