@@ -852,6 +852,22 @@ td.pqc{text-align:left}
       </div>
     </section>
 
+    <section class="panel c2-sec" id="ito-martingale">
+      <div class="head"><h3>A fair game: freeze the past, average the futures</h3><span class="eyebrow" style="text-transform:none">E[<i>I</i>(<i>t</i>) | ℱ(<i>s</i>)] = <i>I</i>(<i>s</i>), &nbsp;<i>s</i> ≤ <i>t</i></span></div>
+      <p class="sub">Keep the path above up to the present time <i>s</i>. That is everything ℱ(<i>s</i>) knows. From <i>W</i>(<i>s</i>), draw 300 possible futures and trade each one with the same rule and the same dates. If <i>I</i> is a martingale, the average gain over the futures stays at <i>I</i>(<i>s</i>) at every later time, however much the individual futures spread out. Click or drag in the chart to move <i>s</i>. Then switch the trading rule to "Peek" to see what breaks it.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <div class="field"><label for="it-ms">Present time <i>s</i></label><div class="tline"><input id="it-ms" type="range" min="0" max="0.98" step="0.005" value="0.4"><output id="it-mso">0.4</output></div></div>
+        <button class="btn" id="it-mnew" type="button">New futures</button>
+      </div>
+      <div class="c2-split" style="margin-top:10px">
+        <div style="min-width:0">
+          <div class="rw-chart" id="it-mc" style="height:400px"><canvas></canvas><canvas class="ov" role="img" aria-label="The path frozen up to time s, a fan of simulated futures for W and for the Ito integral, their averages, and a histogram of I(T)"></canvas></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-2)"></i>known past, up to <em>s</em></span><span><i class="ln" style="--c:var(--ink-3)"></i>simulated futures</span><span><i class="ln" style="--c:var(--accent)"></i>average over futures</span><span><i style="--c:var(--accent-soft);--b:var(--accent-soft)"></i>average ± 1 sd</span><span><i class="dash" style="--c:var(--ink)"></i>today's value at <em>s</em></span><span><i class="bar" style="--c:var(--path)"></i>histogram of <em>I</em>(<em>T</em>)</span></div>
+        </div>
+        <div class="idea" id="it-midea" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section class="panel theory it-theory">
       <h3>The four definitions behind the page</h3>
       <div class="cols">
@@ -2466,8 +2482,126 @@ function update(regen){
   Object.assign(st, {n, seed, rule: $('it-rule').value});
   if (document.activeElement !== $('it-ns')) $('it-ns').value = Math.min(32, n);
   if (re) genW();
-  positions(); draw(); renderText();
+  positions(); draw(); renderText(); schedM();
 }
+
+// ---- martingale check: freeze the path up to s, simulate futures with common random numbers
+const MN = 300, SAMP = 16; let mZ = null, mSeed = 1, mRes = null, mPend = false;
+function genZ(){ const u = rng(9001 + mSeed*7919), Z = new Float32Array(MN*G);
+  for (let i = 0; i < Z.length; i += 2){ let a = u(); while (a <= 1e-300) a = u(); const b = u(), r = Math.sqrt(-2*Math.log(a));
+    Z[i] = r*Math.cos(2*Math.PI*b); if (i+1 < Z.length) Z[i+1] = r*Math.sin(2*Math.PI*b); }
+  mZ = Z; }
+function simM(){
+  if (!mZ) genZ();
+  const n = st.n, Wp = st.W, sd = Math.sqrt(1/G), si = Math.min(G - 1, Math.round(Number($('it-ms').value)*G));
+  const ts = []; for (let i = si; i <= G; i += SAMP) ts.push(i); if (ts[ts.length-1] !== G) ts.push(G);
+  const m = ts.length, Is = new Float32Array(MN*m), Ws = new Float32Array(MN*m), IT = new Float64Array(MN), I0 = Iat(si);
+  const w = new Float64Array(G+1); for (let i = 0; i <= si; i++) w[i] = Wp[i];
+  const lev = k => st.rule === 'const' ? 1 : st.rule === 'sign' ? (w[idx(k)] >= 0 ? 1 : -1) : st.rule === 'level' ? w[idx(k)] :
+                   st.rule === 'peek' ? (w[idx(k+1)] >= w[idx(k)] ? 1 : -1) : st.d[k];
+  for (let fi = 0; fi < MN; fi++){
+    const o = fi*G; for (let i = si; i < G; i++) w[i+1] = w[i] + sd*mZ[o + i];
+    let k = period(si), d = lev(k), I = I0, p = 0;
+    Is[fi*m] = I; Ws[fi*m] = w[si]; p = 1;
+    for (let i = si; i < G; i++){
+      while (k + 1 < n && idx(k+1) <= i){ k++; d = lev(k); }
+      I += d*(w[i+1] - w[i]);
+      if ((i + 1 - si) % SAMP === 0 || i + 1 === G){ Is[fi*m + p] = I; Ws[fi*m + p] = w[i+1]; p++; }
+    }
+    IT[fi] = I;
+  }
+  const stat = A => { const mu = new Float64Array(m), sg = new Float64Array(m);
+    for (let q = 0; q < m; q++){ let s1 = 0, s2 = 0; for (let fi = 0; fi < MN; fi++){ const v = A[fi*m + q]; s1 += v; s2 += v*v; }
+      mu[q] = s1/MN; sg[q] = Math.sqrt(Math.max(0, s2/MN - mu[q]**2)); } return [mu, sg]; };
+  const [mI, sI] = stat(Is), [mW] = stat(Ws);
+  mRes = {si, ts, m, Is, Ws, IT, I0, W0: Wp[si], mI, sI, mW};
+}
+function drawM(){
+  const box = $('it-mc'), cv = box.querySelector('canvas'), Wd = box.clientWidth, H = box.clientHeight; if (Wd < 60 || !mRes) return;
+  const c = sizeCanvas(cv, Wd, H), col = css(), L = 52, HW = Math.min(90, Math.max(40, Wd*0.14)), R = Wd - HW - 14, gap = 22, axis = 22;
+  const hTot = H - axis - gap - 8, hW = Math.round(hTot*0.38);
+  const bw = {T: 8, B: 8 + hW}, bi = {T: 8 + hW + gap, B: H - axis};
+  const X = t => L + t*(R - L), {si, ts, m, Is, Ws, IT, I0, W0, mI, sI, mW} = mRes, Wp = st.W, n = st.n;
+  let wl = Infinity, wh = -Infinity, il = Infinity, ih = -Infinity;
+  for (let i = 0; i <= si; i++){ wl = Math.min(wl, Wp[i]); wh = Math.max(wh, Wp[i]); const v = Iat(i); il = Math.min(il, v); ih = Math.max(ih, v); }
+  for (let q = 0; q < MN*m; q++){ const a = Ws[q], b = Is[q]; if (a < wl) wl = a; if (a > wh) wh = a; if (b < il) il = b; if (b > ih) ih = b; }
+  const scale = (lo, hi, b) => { const p = (hi - lo)*0.06 || 0.5; lo -= p; hi += p; return v => b.B - (v - lo)/(hi - lo)*(b.B - b.T); };
+  const Yw = scale(wl, wh, bw), Yi = scale(il, ih, bi), xs = X(si/G);
+  c.font = `11px ${col.mono}`; c.lineWidth = 1;
+  for (const [b, Y, lo, hi, name] of [[bw, Yw, wl, wh, 'W(t)'], [bi, Yi, il, ih, 'I(t)']]){
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of ticks(lo, hi, 3)){ const y = Math.round(Y(v)) + 0.5; if (y < b.T || y > b.B) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+      c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+    c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, b.T); c.lineTo(L - 0.5, b.B); c.stroke();
+    c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, b.T); c.font = `11px ${col.mono}`;
+  }
+  // the future, shaded; trading dates
+  c.fillStyle = col.sunk; c.fillRect(xs, bw.T, R - xs, bi.B - bw.T);
+  c.strokeStyle = col.ink3; c.setLineDash([2, 3]); c.globalAlpha = 0.5;
+  for (let j = 0; j <= n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, bw.T); c.lineTo(x, bi.B); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  // ±1 sd band of I
+  c.fillStyle = col.soft; c.globalAlpha = 0.9; c.beginPath();
+  for (let q = 0; q < m; q++) c.lineTo(X(ts[q]/G), Yi(mI[q] + sI[q]));
+  for (let q = m - 1; q >= 0; q--) c.lineTo(X(ts[q]/G), Yi(mI[q] - sI[q]));
+  c.closePath(); c.fill(); c.globalAlpha = 1;
+  // fans
+  for (const [A, Y, cl] of [[Ws, Yw, col.ink3], [Is, Yi, col.path]]){
+    c.strokeStyle = cl; c.globalAlpha = 0.07; c.lineWidth = 1;
+    for (let fi = 0; fi < MN; fi++){ c.beginPath(); for (let q = 0; q < m; q++) c.lineTo(X(ts[q]/G), Y(A[fi*m + q])); c.stroke(); }
+    c.globalAlpha = 1; }
+  // known past
+  const step = Math.max(1, Math.floor(si/(R - L)/2) || 1);
+  for (const [Y, fn, cl] of [[Yw, i => Wp[i], col.ink2], [Yi, Iat, col.path]]){
+    c.strokeStyle = cl; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i <= si; i += step) c.lineTo(X(i/G), Y(fn(i))); c.lineTo(xs, Y(fn(si))); c.stroke(); }
+  // today's values, held flat, and the averages
+  c.setLineDash([5, 4]); c.strokeStyle = col.ink; c.lineWidth = 1.2; c.beginPath();
+  c.moveTo(xs, Yw(W0)); c.lineTo(R + HW, Yw(W0)); c.moveTo(xs, Yi(I0)); c.lineTo(R + HW, Yi(I0)); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = col.accent; c.lineWidth = 2.5;
+  for (const [mu, Y] of [[mW, Yw], [mI, Yi]]){ c.beginPath(); for (let q = 0; q < m; q++) c.lineTo(X(ts[q]/G), Y(mu[q])); c.stroke(); }
+  // present time marker
+  c.strokeStyle = col.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Math.round(xs) + 0.5, bw.T); c.lineTo(Math.round(xs) + 0.5, bi.B); c.stroke();
+  c.fillStyle = col.ink; c.font = `600 12px ${col.body}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('s', xs, H - axis + 5);
+  c.font = `11px ${col.mono}`; c.fillStyle = col.ink3; c.fillText('0', X(0), H - axis + 6); c.fillText('T', X(1), H - axis + 6);
+  for (const [y, cl] of [[Yw(W0), col.ink], [Yi(I0), col.ink]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(xs, y, 4.5, 0, 2*Math.PI); c.fill(); c.stroke(); }
+  // histogram of I(T) at the right edge
+  const NB = 26, lo = il - (ih - il)*0.06, hi = ih + (ih - il)*0.06, bins = new Array(NB).fill(0);
+  for (const v of IT) bins[Math.max(0, Math.min(NB - 1, Math.floor((v - lo)/(hi - lo)*NB)))]++;
+  const mx = Math.max(...bins), x0 = R + 8, bh = (bi.B - bi.T)/NB;
+  c.fillStyle = col.path; c.globalAlpha = 0.75;
+  bins.forEach((b, q) => { if (b) c.fillRect(x0, Yi(lo + (q + 1)*(hi - lo)/NB), b/mx*(HW - 6), Math.max(1, bh - 1)); });
+  c.globalAlpha = 1; c.strokeStyle = col.accent; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0 - 4, Yi(mI[m-1])); c.lineTo(R + HW, Yi(mI[m-1])); c.stroke();
+  c.fillStyle = col.ink3; c.font = `11px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText('I(T)', x0, bi.T - 2);
+}
+function textM(){
+  if (!mRes) return;
+  const {si, I0, IT, W0, mW, m} = mRes, mu = IT.reduce((a, b) => a + b, 0)/MN;
+  const sdv = Math.sqrt(IT.reduce((a, b) => a + (b - mu)**2, 0)/(MN - 1)), se = sdv/Math.sqrt(MN), diff = mu - I0, z = se > 0 ? diff/se : 0, peek = st.rule === 'peek';
+  $('it-mso').textContent = f(si/G, 3);
+  const verdict = peek ? `<span class="pill no">NOT FAIR</span><span style="font-size:13px">the average drifts up by ${f(diff, 3)}, about ${f(z, 2)} standard errors</span>`
+    : Math.abs(z) <= 3 ? `<span class="pill yes">FAIR GAME</span><span style="font-size:13px">the gap is ${f(Math.abs(z), 2)} standard errors: Monte Carlo noise</span>`
+    : `<span class="pill warn">RARE DRAW</span><span style="font-size:13px">a ${f(Math.abs(z), 2)} SE gap; press "New futures"</span>`;
+  $('it-midea').innerHTML = `<div class="verdict">${verdict}</div>
+    <dl class="kv"><dt>Today's gain I(s)</dt><dd>${f(I0, 4)}</dd>
+      <dt>Average I(T) over ${MN} futures</dt><dd>${f(mu, 4)}</dd>
+      <dt>Average − I(s)</dt><dd class="${peek ? 'neg' : ''}">${fs(diff, 3)} ± ${f(2*se, 2)}</dd>
+      <dt>Spread of I(T), 1 sd</dt><dd>${f(sdv, 3)}</dd>
+      <dt>Average W(T) − W(s)</dt><dd>${fs(mW[m-1] - W0, 3)}</dd></dl>
+    <h4 style="margin-top:12px">Why the average cannot move, for an adapted rule</h4>
+    <p>Each remaining period adds Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]. The position is fixed at t<sub>j</sub>, and the price change after t<sub>j</sub> has mean 0 whatever happened before, so E[ Δ(t<sub>j</sub>)(W(t<sub>j+1</sub>) − W(t<sub>j</sub>)) | ℱ(t<sub>j</sub>) ] = Δ(t<sub>j</sub>) · 0 = 0. The period in progress at s works the same way from W(s). Adding zeros gives E[I(t) | ℱ(s)] = I(s), Shreve's Theorem 4.2.1.</p>
+    <p>${peek ? 'The "peek" rule picks the sign of Δ(t<sub>j</sub>) after seeing the move, so each term is |W(t<sub>j+1</sub>) − W(t<sub>j</sub>)| ≥ 0 and the zero mean is lost. More periods mean more drift.' : 'The fan widens, since the variance grows like E∫ Δ² du (the Itô isometry), but its centre stays flat. The W fan above does the same: W itself is a martingale.'}</p>`;
+}
+function runM(){ simM(); drawM(); textM(); }
+function schedM(){ if (mPend) return; mPend = true; requestAnimationFrame(() => { mPend = false; runM(); }); }
+{ const mb = $('it-mc'), mo = mb.querySelectorAll('canvas')[1]; let md = false;
+  const setS = e => { const r = mo.getBoundingClientRect(), Wd = mb.clientWidth, HW = Math.min(90, Math.max(40, Wd*0.14)), R = Wd - HW - 14;
+    const t = Math.max(0, Math.min(0.98, (e.clientX - r.left - 52)/(R - 52))); $('it-ms').value = Math.round(t*200)/200; schedM(); };
+  mo.addEventListener('pointerdown', e => { md = true; mo.setPointerCapture(e.pointerId); setS(e); });
+  mo.addEventListener('pointermove', e => { if (md) setS(e); });
+  mo.addEventListener('pointerup', () => { md = false; });
+  $('it-ms').addEventListener('input', schedM);
+  $('it-mnew').addEventListener('click', () => { mSeed++; mZ = null; schedM(); });
+  new ResizeObserver(() => drawM()).observe(mb); }
 
 // ---- events
 const box = $('it-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
@@ -2479,7 +2613,7 @@ function setLevel(p){
   const lo = map.dl - (map.dh - map.dl)*0.08, hi = map.dh + (map.dh - map.dl)*0.08;
   let v = lo + (b.B - p.py)/(b.B - b.T)*(hi - lo); v = Math.max(-3, Math.min(3, Math.round(v*4)/4));
   if (st.rule !== 'custom'){ st.custom = st.d.slice(); $('it-rule').value = 'custom'; st.rule = 'custom'; }
-  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); return true;
+  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); schedM(); return true;
 }
 ov.addEventListener('pointerdown', e => { if (!map) return; const p = at(e); if (setLevel(p)){ dragging = true; ov.setPointerCapture(e.pointerId); } });
 ov.addEventListener('pointerup', () => { dragging = false; });
@@ -2501,8 +2635,8 @@ $('it-seed').addEventListener('input', () => update());
 $('it-rule').addEventListener('change', () => { if ($('it-rule').value === 'custom' && st.rule !== 'custom') st.custom = st.d.slice(); update(); });
 $('it-new').addEventListener('click', () => { $('it-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
 new ResizeObserver(() => draw()).observe(box);
-new MutationObserver(draw).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+new MutationObserver(() => { draw(); drawM(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawM(); });
 update();
 })();
 addEventListener('load', () => { if (!window.katex) return;
