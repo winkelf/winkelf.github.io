@@ -889,6 +889,22 @@ td.pqc{text-align:left}
       </div>
     </section>
 
+    <section class="panel c2-sec" id="ito-qv">
+      <div class="head"><h3>Quadratic variation: path by path, no averaging</h3><span class="tex" data-inline data-tex="[I,I](t) = \int_0^t \Delta(u)^2\,du" style="color:var(--ink-2)">[<i>I</i>, <i>I</i>](<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
+      <p class="sub">This section uses only the single path at the top of the page, with no simulation. Split every trading period into <i>m</i> sub-steps, then add up the squared increments of <i>I</i> along the way. As <i>m</i> grows, the sum settles on ∫₀<sup><i>t</i></sup> Δ² d<i>u</i> for <em>this</em> path, a broken line whose slope in period <i>j</i> is Δ(<i>t<sub>j</sub></i>)². The isometry above needed an average over many paths. Theorem 4.2.3 holds on each one.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <div class="field"><label for="it-qm">Sub-steps per period <i>m</i></label><div class="tline"><input id="it-qm" type="range" min="0" max="9" step="1" value="2"><output id="it-qmo">4</output></div></div>
+        <button class="btn" id="it-qgrow" type="button">▶ Watch <i>m</i> grow</button>
+      </div>
+      <div class="c2-split" style="margin-top:10px">
+        <div style="min-width:0">
+          <div class="rw-chart" id="it-qc" style="height:320px"><canvas></canvas></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink)"></i>measured Σ (Δ<em>I</em>)² with <em>m</em> sub-steps per period</span><span><i class="qs"></i>∫₀ᵗ Δ² du, slope Δ(<em>t<sub>j</sub></em>)² in period <em>j</em></span></div>
+        </div>
+        <div class="idea" id="it-qidea" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section class="panel theory it-theory">
       <h3>The four definitions behind the page</h3>
       <div class="cols">
@@ -2503,7 +2519,7 @@ function update(regen){
   Object.assign(st, {n, seed, rule: $('it-rule').value});
   if (document.activeElement !== $('it-ns')) $('it-ns').value = Math.min(32, n);
   if (re) genW();
-  positions(); draw(); renderText(); schedM(); schedI();
+  positions(); draw(); renderText(); schedM(); schedI(); runQ();
 }
 
 // ---- martingale check: freeze the path up to s, simulate futures with common random numbers
@@ -2715,6 +2731,63 @@ function schedI(){ if (iPend) return; iPend = true; requestAnimationFrame(() => 
   gc.addEventListener('pointerleave', () => drawG());
   new ResizeObserver(() => drawI()).observe($('it-ic')); new ResizeObserver(() => drawG()).observe(gb); }
 
+// ---- Theorem 4.2.3: quadratic variation of I on the displayed path
+let qRes = null, qGrow = null;
+function calcQ(){
+  const n = st.n, mx = Math.max(0, Math.floor(Math.log2(Math.max(1, Math.floor(G/n))))), sl = $('it-qm');
+  sl.max = mx; if (Number(sl.value) > mx) sl.value = mx;
+  const m = 2**Number(sl.value), pts = [0], qv = [0], th = [0];
+  let acc = 0;
+  for (let j = 0; j < n; j++){ const a = idx(j), b = idx(j+1);
+    for (let r = 1; r <= m; r++){ const p0 = a + Math.round((r - 1)*(b - a)/m), p1 = a + Math.round(r*(b - a)/m), dI = Iat(p1) - Iat(p0); acc += dI*dI; pts.push(p1); qv.push(acc); } }
+  for (let j = 0; j < n; j++) th.push(th[j] + st.d[j]**2*(idx(j+1) - idx(j))/G);
+  qRes = {m, pts, qv, th};
+}
+function drawQ(){
+  const box = $('it-qc'), cv = box.querySelector('canvas'), Wd = box.clientWidth, H = box.clientHeight; if (Wd < 60 || !qRes) return;
+  const c = sizeCanvas(cv, Wd, H), col = css(), L = 52, R = Wd - 14, T = 10, B = H - 24, {pts, qv, th} = qRes, n = st.n;
+  const X = t => L + t*(R - L), hi = Math.max(qv[qv.length-1], th[n], 1e-9)*1.16, Y = v => B - v/hi*(B - T);
+  c.font = `11px ${col.mono}`; c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ticks(0, hi, 4)){ const y = Math.round(Y(v)) + 0.5; if (y < T) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.stroke();
+  c.setLineDash([2, 3]); c.globalAlpha = 0.5;
+  for (let j = 0; j <= n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3;
+  const every = Math.ceil(n/Math.max(1, Math.floor((R - L)/42)));
+  for (let j = 0; j <= n; j += every) c.fillText(n <= 12 ? 't' + String(j).replace(/\d/g, q => '₀₁₂₃₄₅₆₇₈₉'[q]) : f(idx(j)/G, 3), X(idx(j)/G), B + 6);
+  // theorem: broken line, one colour per period
+  for (let j = 0; j < n; j++){ const x0 = X(idx(j)/G), x1 = X(idx(j+1)/G);
+    c.strokeStyle = col.q[j % NQ]; c.lineWidth = 4; c.globalAlpha = 0.7; c.beginPath(); c.moveTo(x0, Y(th[j])); c.lineTo(x1, Y(th[j+1])); c.stroke(); c.globalAlpha = 1;
+    if (n <= 12 && x1 - x0 > 44){ c.fillStyle = col.q[j % NQ]; c.font = `600 11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.fillText('Δ²=' + f(st.d[j]**2, 2), (x0 + x1)/2, T + 2); c.font = `11px ${col.mono}`; } }
+  // measured: staircase, constant between sub-steps
+  c.strokeStyle = col.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), Y(0));
+  for (let r = 1; r < pts.length; r++){ c.lineTo(X(pts[r]/G), Y(qv[r-1])); c.lineTo(X(pts[r]/G), Y(qv[r])); } c.stroke();
+}
+function textQ(){
+  if (!qRes) return;
+  const {m, qv, th} = qRes, n = st.n, meas = qv[qv.length-1], thv = th[n], peek = st.rule === 'peek';
+  $('it-qmo').textContent = String(m);
+  $('it-qidea').innerHTML = `<dl class="kv"><dt>Sub-steps in total</dt><dd>${m*n}</dd><dt>Measured Σ (ΔI)² up to T</dt><dd>${f(meas, 4)}</dd><dt>∫₀ᵀ Δ² du on this path</dt><dd>${f(thv, 4)}</dd><dt>Gap</dt><dd>${fs(meas - thv, 3)} (${f(thv ? 100*Math.abs(meas - thv)/thv : 0, 2)}%)</dd></dl>
+    <h4 style="margin-top:12px">Why, one period at a time</h4>
+    <p>Inside period j the position is a constant Δ(t<sub>j</sub>), so each small increment of I is Δ(t<sub>j</sub>) times the matching increment of W. Squaring and adding gives Δ(t<sub>j</sub>)² Σ (ΔW)², and Σ (ΔW)² → t<sub>j+1</sub> − t<sub>j</sub> by [W, W](t) = t from the Variation tab. In differentials: dI dI = Δ² dW dW = Δ² dt.</p>
+    <p>${peek ? '<b>Peek still obeys it.</b> The martingale property and the isometry failed for Peek, but here the curves still meet. Peek holds a constant ±1 within each period, so [I, I](t) = t on every path. Theorem 4.2.3 is about the roughness of one path, not about averages, so it does not need adaptedness.'
+      : '<b>Same right-hand side as the isometry.</b> Average this path\'s ∫ Δ² du over many paths and you get the blue curve of the isometry section. The isometry is about E[I(t)²], a statistic over paths. The quadratic variation is measured on a single path. They agree in expectation, but only the second holds path by path.'} Try Peek, and press "New path" at the top: the measured sum follows each new path's own broken line.</p>`;
+}
+function runQ(){ calcQ(); drawQ(); textQ(); }
+{ const btn = $('it-qgrow'), stop = () => { clearTimeout(qGrow); qGrow = null; btn.innerHTML = '▶ Watch <i>m</i> grow'; };
+  $('it-qm').addEventListener('input', () => { if (qGrow !== null) stop(); runQ(); });
+  btn.addEventListener('click', () => {
+    if (qGrow !== null){ stop(); return; }
+    const sl = $('it-qm'), mx = Number(sl.max);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ sl.value = mx; runQ(); return; }
+    let k = 0; btn.innerHTML = '❚❚ Stop';
+    const step = () => { sl.value = k; runQ(); k++; if (k <= mx) qGrow = setTimeout(step, 750); else stop(); };
+    step(); });
+  new ResizeObserver(() => drawQ()).observe($('it-qc')); }
+
 // ---- events
 const box = $('it-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
 let dragging = false;
@@ -2725,7 +2798,7 @@ function setLevel(p){
   const lo = map.dl - (map.dh - map.dl)*0.08, hi = map.dh + (map.dh - map.dl)*0.08;
   let v = lo + (b.B - p.py)/(b.B - b.T)*(hi - lo); v = Math.max(-3, Math.min(3, Math.round(v*4)/4));
   if (st.rule !== 'custom'){ st.custom = st.d.slice(); $('it-rule').value = 'custom'; st.rule = 'custom'; }
-  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); schedM(); schedI(); return true;
+  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); schedM(); schedI(); runQ(); return true;
 }
 ov.addEventListener('pointerdown', e => { if (!map) return; const p = at(e); if (setLevel(p)){ dragging = true; ov.setPointerCapture(e.pointerId); } });
 ov.addEventListener('pointerup', () => { dragging = false; });
@@ -2747,8 +2820,8 @@ $('it-seed').addEventListener('input', () => update());
 $('it-rule').addEventListener('change', () => { if ($('it-rule').value === 'custom' && st.rule !== 'custom') st.custom = st.d.slice(); update(); });
 $('it-new').addEventListener('click', () => { $('it-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
 new ResizeObserver(() => draw()).observe(box);
-new MutationObserver(() => { draw(); drawM(); drawI(); drawG(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawM(); drawI(); drawG(); });
+new MutationObserver(() => { draw(); drawM(); drawI(); drawG(); drawQ(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawM(); drawI(); drawG(); drawQ(); });
 update();
 })();
 addEventListener('load', () => { if (!window.katex) return;
