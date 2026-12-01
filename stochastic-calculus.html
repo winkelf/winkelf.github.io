@@ -18,6 +18,7 @@
   --accent:#1d5bc0; --accent-soft:#e3ecfb;
   --path:#bf540c; --path-soft:#fbebdf; --sq:#7b3fc4;
   --pos:#1a7348; --neg:#b3261e;
+  --q0:#0f7c8a; --q1:#b0307a; --q2:#8a6a00; --q3:#6a4fc4; --q4:#2e7d32;
   --f-display:"Spectral",Georgia,"Times New Roman",serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
@@ -27,13 +28,15 @@
   --ink:#e5e9ef; --ink-2:#a8b1be; --ink-3:#7b8596; --rule:#2a313d;
   --accent:#74a3f2; --accent-soft:#1d2b44;
   --path:#f08b45; --path-soft:#3a2617; --sq:#b993f5;
-  --pos:#4fc48d; --neg:#f27d72; color-scheme:dark }}
+  --pos:#4fc48d; --neg:#f27d72; color-scheme:dark;
+  --q0:#4cc3cf; --q1:#ec74b5; --q2:#d9b43a; --q3:#a995f5; --q4:#6cc970 }}
 :root[data-theme="dark"]{
   --paper:#0e1218; --surface:#161b23; --sunk:#1c222c;
   --ink:#e5e9ef; --ink-2:#a8b1be; --ink-3:#7b8596; --rule:#2a313d;
   --accent:#74a3f2; --accent-soft:#1d2b44;
   --path:#f08b45; --path-soft:#3a2617; --sq:#b993f5;
-  --pos:#4fc48d; --neg:#f27d72; color-scheme:dark }
+  --pos:#4fc48d; --neg:#f27d72; color-scheme:dark;
+  --q0:#4cc3cf; --q1:#ec74b5; --q2:#d9b43a; --q3:#a995f5; --q4:#6cc970 }
 
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font:15px/1.55 var(--f-body);
@@ -224,6 +227,11 @@ td.pqc{text-align:left}
 .legend em{font-family:var(--f-display);font-size:14px}
 .legend i.dash{height:0;border-width:1.5px 0 0;border-style:dashed;border-radius:0}
 .legend i.bar{background:var(--c);border:0;opacity:.8}
+.it-dsum .eq{white-space:normal;line-height:2}
+.it-dsum .tm{padding:1px 3px;border-radius:4px}
+.it-dsum .tm.cur{background:var(--sunk);box-shadow:inset 0 -2px 0 var(--ink-3)}
+.it-dsum .wj{font-weight:600}
+.legend i.qs{border:0;background:linear-gradient(90deg,var(--q0) 0 20%,var(--q1) 0 40%,var(--q2) 0 60%,var(--q3) 0 80%,var(--q4) 0)}
 .rw-theory .cols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:980px){ .rw-lower{grid-template-columns:minmax(0,1fr)} .rw-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .rw-chart.va-chart{height:260px}
@@ -804,7 +812,7 @@ td.pqc{text-align:left}
           <div class="head"><h3>Price, position and gain</h3><span class="eyebrow">hover any time <i>t</i></span></div>
           <p class="sub">Top: the price path <i>W</i>. Middle: the shares held, Δ. Bottom: the gain <i>I</i>(<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>) d<i>W</i>(<i>u</i>). Between dates the gain moves exactly like the price, scaled by the position held. With Δ &lt; 0 it moves the opposite way.</p>
           <div class="rw-chart it-chart" id="it-c"><canvas></canvas><canvas class="ov" role="img" aria-label="Brownian path, simple process and the resulting Ito integral on a shared time axis"></canvas><div class="rw-tip" hidden></div></div>
-          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>price <em>W</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>position Δ(<em>t</em>)</span><span><i class="ln" style="--c:var(--path)"></i>gain <em>I</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>current period [<em>t<sub>k</sub></em>, <em>t</em><sub><em>k</em>+1</sub>)</span></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>price <em>W</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>position Δ(<em>t</em>)</span><span><i class="ln" style="--c:var(--path)"></i>gain <em>I</em>(<em>t</em>)</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>current period [<em>t<sub>k</sub></em>, <em>t</em><sub><em>k</em>+1</sub>)</span><span><i class="qs"></i><em>W</em>(<em>t<sub>j</sub></em>), held as the base for period <em>j</em></span></div>
         </section>
       </div>
     </div>
@@ -815,6 +823,13 @@ td.pqc{text-align:left}
         <div class="idea" id="it-form" aria-live="polite" style="background:none;border:1px dashed var(--rule)"></div>
         <div class="idea" id="it-idea"></div>
       </div>
+    </section>
+
+    <section class="panel c2-sec" id="ito-discrete">
+      <div class="head"><h3>The discrete formula, one colour per period</h3><span class="eyebrow" id="it-dcap"></span></div>
+      <p class="sub">In period <i>j</i> the position is fixed at the left end <i>t<sub>j</sub></i>, so the term for [<i>t<sub>j</sub></i>, <i>t</i><sub><i>j</i>+1</sub>) uses Δ(<i>t<sub>j</sub></i>) and the price change measured from <i>W</i>(<i>t<sub>j</sub></i>). Each <i>W</i>(<i>t<sub>j</sub></i>) gets the colour of the period that starts there, in the formula, in the chart above (the dot at <i>t<sub>j</sub></i> and the dashed level carried across its period) and in the table below. <i>W</i>(<i>t<sub>n</sub></i>) = <i>W</i>(<i>T</i>) starts no period and is never an evaluation point, so it stays grey. Hover the chart to underline the current period's term.</p>
+      <div class="eq">I(T) = Σ<sub>j=0</sub><sup>n−1</sup> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</div>
+      <div class="it-dsum" id="it-dsum" aria-live="polite"></div>
     </section>
 
     <section class="panel c2-sec">
@@ -2272,7 +2287,8 @@ function g(x, p = 6){
 const f = (x, p = 4) => g(x, p).replace(/-/g, '−');
 const fs = (x, p = 4) => (x >= 0 ? '+' : '') + f(x, p);
 const fp = (x, p = 4) => x < 0 ? `(${f(x, p)})` : f(x, p);
-const G = 4096;
+const G = 4096, NQ = 5;
+const qv = j => `var(--q${j % NQ})`, qs = (j, h) => `<span style="color:${qv(j)}">${h}</span>`;
 const RULES = {
   const: 'Δ = 1 throughout, so I(t) = W(t): holding one share earns exactly the price move.',
   sign: 'At each date, look at today\'s price: hold +1 share if W(t_j) ≥ 0, −1 if not. Uses only the present, so it is adapted.',
@@ -2302,7 +2318,7 @@ function period(i){ let k = Math.min(st.n - 1, Math.floor(i*st.n/G)); while (k >
 
 // ---- drawing
 function css(){ const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
-  return {ink:v('--ink'), ink2:v('--ink-2'), ink3:v('--ink-3'), rule:v('--rule'), sunk:v('--sunk'), accent:v('--accent'), soft:v('--accent-soft'), path:v('--path'), surface:v('--surface'), neg:v('--neg'), mono:v('--f-mono') || 'monospace', body:v('--f-body') || 'sans-serif'}; }
+  return {ink:v('--ink'), ink2:v('--ink-2'), ink3:v('--ink-3'), rule:v('--rule'), sunk:v('--sunk'), accent:v('--accent'), soft:v('--accent-soft'), path:v('--path'), surface:v('--surface'), neg:v('--neg'), q:[0,1,2,3,4].map(j => v('--q' + j)), mono:v('--f-mono') || 'monospace', body:v('--f-body') || 'sans-serif'}; }
 function niceStep(raw){ const e = 10**Math.floor(Math.log10(raw)), r = raw/e; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*e; }
 function ticks(a, b, n){ const s = niceStep((b-a)/n), out = []; for (let v = Math.ceil(a/s)*s; v <= b + s*1e-9; v += s) out.push(Math.abs(v) < s*1e-9 ? 0 : v); return out; }
 function sizeCanvas(cv, W, H){ const r = devicePixelRatio || 1;
@@ -2365,9 +2381,14 @@ function draw(){
   // I path
   c.strokeStyle = col.path; c.lineWidth = 1.5; c.beginPath();
   imm.forEach(([mn, mx], p) => { c.moveTo(L + p + 0.5, Yi(mn)); c.lineTo(L + p + 0.5, Yi(mx) - (mx === mn ? 0.5 : 0)); }); c.stroke();
+  // W(t_j): the base of period j, carried across [t_j, t_{j+1}) and closed by the move to W(t_{j+1})
+  for (let j = 0; j < n; j++){ const x0 = X(idx(j)/G), x1 = X(idx(j+1)/G), y0 = Yw(Wp[idx(j)]), y1 = Yw(Wp[idx(j+1)]), q = col.q[j % NQ];
+    c.strokeStyle = q; c.lineWidth = 1.5; c.globalAlpha = 0.9; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.setLineDash([]);
+    if (n <= 32){ c.globalAlpha = 0.55; c.lineWidth = 2; c.beginPath(); c.moveTo(x1 - 1.5, y0); c.lineTo(x1 - 1.5, y1); c.stroke(); }
+    c.globalAlpha = 1; }
   // dots at the dates on W and I
   for (let j = 0; j <= n; j++){ const x = X(idx(j)/G);
-    for (const [y, cl] of [[Yw(Wp[idx(j)]), col.ink2], [Yi(st.I[j]), col.path]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, n <= 32 ? 3.5 : 2.5, 0, 2*Math.PI); c.fill(); c.stroke(); } }
+    for (const [y, cl] of [[Yw(Wp[idx(j)]), j < n ? col.q[j % NQ] : col.ink2], [Yi(st.I[j]), col.path]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, n <= 32 ? 3.5 : 2.5, 0, 2*Math.PI); c.fill(); c.stroke(); } }
   // hovered time: arrows for the price change and the gain since t_k
   if (hov !== null){
     const x = X(hov/G), xk = X(idx(k)/G), wk = Wp[idx(k)], wt = Wp[hov], ik = st.I[k], it = Iat(hov);
@@ -2396,7 +2417,7 @@ function renderText(){
   const show = terms.length > 5 ? [...terms.slice(0, 2), null, ...terms.slice(-2)] : terms;
   const tstr = show.map(r => r === null ? '…' : `${f(r.d, 3)}·(${f(r.dw, 3)})`).join(' + ');
   $('it-form').innerHTML = `<h4>t = ${f(t, 3)} lies in period k = ${k}: [t${sub(k)}, t${sub(k+1)}) = [${f(idx(k)/G, 3)}, ${f(idx(k+1)/G, 3)})</h4>
-    <div class="eq">I(t) = <span style="color:var(--ink-2)">Σ<sub>j&lt;${k}</sub> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</span> + Δ(t<sub>${k}</sub>)[W(t) − W(t<sub>${k}</sub>)]</div>
+    <div class="eq">I(t) = <span style="color:var(--ink-2)">Σ<sub>j&lt;${k}</sub> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</span> + ${qs(k, `Δ(t<sub>${k}</sub>)`)}[W(t) − ${qs(k, `W(t<sub>${k}</sub>)`)}]</div>
     <p><b>Completed periods</b> (${k} term${k === 1 ? '' : 's'}): ${k ? `${tstr} = <b>${f(done, 4)}</b>` : 'none yet, so this part is 0.'}</p>
     <p><b>Current period</b>: you hold Δ(t${sub(k)}) = ${f(last.d, 4)} shares and the price has moved W(t) − W(t${sub(k)}) = ${f(Wt, 4)} − ${fp(Wp[idx(k)], 4)} = ${f(last.dw, 4)}, so this period has earned ${f(last.d, 4)} × ${fp(last.dw, 4)} = <b>${f(last.d*last.dw, 4)}</b>.</p>
     <div class="eq">I(${f(t, 3)}) = ${f(done, 4)} ${fs(last.d*last.dw, 4).replace(/^([+−])/, '$1 ')} = <b>${f(tot, 5)}</b></div>`;
@@ -2409,8 +2430,19 @@ function renderText(){
   $('it-idea').innerHTML = `<h4>What to look for</h4><p>${ruleIdea}</p>
     <p><b>Left endpoints.</b> Each period's position is fixed at its start t<sub>j</sub> and multiplied by the change to its end. Taking Δ at the right end instead would mean trading on the future, the "peek" rule.</p>
     <p><b>Next.</b> Section 4.2.2 shows this integral is a martingale with E[I(t)] = 0 and E[I²(t)] = E∫₀ᵗ Δ² du (the Itô isometry). Section 4.3 then passes to general integrands by letting the partition get finer.</p>`;
+  // full discrete sum at T, one colour per period: W(t_j) is coloured by the period it starts
+  const cur = st.hov === null ? -1 : k;
+  const wsym = j => j < n ? qs(j, `<span class="wj">W(t<sub>${j}</sub>)</span>`) : `<span style="color:var(--ink-3)">W(t<sub>${j}</sub>)</span>`;
+  const wnum = j => j < n ? qs(j, `<span class="wj">${f(Wp[idx(j)], 3)}</span>`) : `<span style="color:var(--ink-3)">${f(Wp[idx(j)], 3)}</span>`;
+  const pick = n > 8 ? [0, 1, 2, null, n - 2, n - 1] : [...Array(n).keys()];
+  const join = fn => pick.map(j => j === null ? '…' : `<span class="tm${j === cur ? ' cur' : ''}">${fn(j)}</span>`).join(' + ');
+  $('it-dcap').textContent = n > 8 ? `n = ${n}: first three and last two terms shown` : `n = ${n}`;
+  $('it-dsum').innerHTML = `<div class="eq">I(T) = ${join(j => `${qs(j, `Δ(t<sub>${j}</sub>)`)}[${wsym(j+1)} − ${wsym(j)}]`)}</div>
+    <div class="eq">&nbsp; &nbsp; &nbsp; = ${join(j => `${qs(j, f(st.d[j], 3))}·(${wnum(j+1)} − ${wnum(j) .replace(/>(−[^<]*)</, '>($1)<')})`)}</div>
+    <div class="eq">&nbsp; &nbsp; &nbsp; = <b>${f(st.I[n], 5)}</b></div>
+    <p class="hint" style="margin-top:6px">Every <i>W</i>(<i>t<sub>j</sub></i>) except the first and last appears twice: as the end of period <i>j</i> − 1 and as the base of period <i>j</i>. Only in the second role is it an evaluation point, which is the colour it wears. With Δ ≡ 1 the sum telescopes to <i>W</i>(<i>T</i>) − <i>W</i>(<i>t</i>₀) = <i>W</i>(<i>T</i>).</p>`;
   $('it-tab').innerHTML = st.d.map((d, j) => { const dw = Wp[idx(j+1)] - Wp[idx(j)], gn = d*dw;
-    return `<tr${j === k && st.hov !== null ? ' class="sel"' : ''}><td>${j}</td><td>[${f(idx(j)/G, 3)}, ${f(idx(j+1)/G, 3)})</td><td>${f(Wp[idx(j)], 4)}</td><td>${f(d, 4)}</td><td>${f(dw, 4)}</td><td class="${gn > 0 ? 'pos' : gn < 0 ? 'neg' : ''}">${f(gn, 4)}</td><td>${f(st.I[j+1], 5)}</td></tr>`; }).join('');
+    return `<tr${j === k && st.hov !== null ? ' class="sel"' : ''}><td>${qs(j, '■')} ${j}</td><td>[${f(idx(j)/G, 3)}, ${f(idx(j+1)/G, 3)})</td><td>${qs(j, `<b>${f(Wp[idx(j)], 4)}</b>`)}</td><td>${f(d, 4)}</td><td>${f(dw, 4)}</td><td class="${gn > 0 ? 'pos' : gn < 0 ? 'neg' : ''}">${f(gn, 4)}</td><td>${f(st.I[j+1], 5)}</td></tr>`; }).join('');
 }
 
 function update(regen){
