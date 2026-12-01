@@ -868,6 +868,27 @@ td.pqc{text-align:left}
       </div>
     </section>
 
+    <section class="panel c2-sec" id="ito-isometry">
+      <div class="head"><h3>The Itô isometry: variance is the time integral of Δ²</h3><span class="eyebrow" style="text-transform:none">E[<i>I</i>(<i>t</i>)²] = E ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
+      <p class="sub">Simulate 300 fresh paths from time 0 and trade each with the current rule and dates. On one path, <i>I</i>(<i>t</i>)² is jagged and ∫ Δ² d<i>u</i> is a smooth broken line. Faint traces show three paths, and the two rarely agree. Averaged over paths, they coincide. The grid on the right shows why: square the sum and every cross term averages to zero.</p>
+      <div class="c2-split">
+        <div style="min-width:0">
+          <div class="rw-chart" id="it-ic" style="height:330px"><canvas></canvas></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--path)"></i>average of I(t)²</span><span><i class="ln" style="--c:var(--accent)"></i>average of ∫₀ᵗ Δ² du</span><span><i class="ln" style="--c:var(--ink-3)"></i>three single paths, same colours</span></div>
+          <div class="verdict" id="it-iv" style="margin-top:12px"></div>
+          <dl class="kv" id="it-ikv" style="max-width:520px"></dl>
+        </div>
+        <div class="idea">
+          <h4>Squaring the sum: n × n terms</h4>
+          <p>With <i>D<sub>j</sub></i> = <i>W</i>(<i>t</i><sub><i>j</i>+1</sub>) − <i>W</i>(<i>t<sub>j</sub></i>), cell (<i>i</i>, <i>j</i>) is the average of Δ(<i>t<sub>i</sub></i>)Δ(<i>t<sub>j</sub></i>) <i>D<sub>i</sub> D<sub>j</sub></i>. The cells add up to E[<i>I</i>(<i>T</i>)²].</p>
+          <div id="it-ig" style="position:relative;width:100%;aspect-ratio:1;margin:8px 0 4px;touch-action:pan-y"><canvas style="position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair"></canvas></div>
+          <p class="hint" id="it-gcell" style="margin:0 0 8px">Hover a cell to read it. Diagonal cells use the period colours. Off the diagonal, orange is positive and blue negative.</p>
+          <dl class="kv" id="it-gkv"></dl>
+          <p id="it-gtxt" style="margin-top:10px"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="panel theory it-theory">
       <h3>The four definitions behind the page</h3>
       <div class="cols">
@@ -2482,7 +2503,7 @@ function update(regen){
   Object.assign(st, {n, seed, rule: $('it-rule').value});
   if (document.activeElement !== $('it-ns')) $('it-ns').value = Math.min(32, n);
   if (re) genW();
-  positions(); draw(); renderText(); schedM();
+  positions(); draw(); renderText(); schedM(); schedI();
 }
 
 // ---- martingale check: freeze the path up to s, simulate futures with common random numbers
@@ -2600,8 +2621,99 @@ function schedM(){ if (mPend) return; mPend = true; requestAnimationFrame(() => 
   mo.addEventListener('pointermove', e => { if (md) setS(e); });
   mo.addEventListener('pointerup', () => { md = false; });
   $('it-ms').addEventListener('input', schedM);
-  $('it-mnew').addEventListener('click', () => { mSeed++; mZ = null; schedM(); });
+  $('it-mnew').addEventListener('click', () => { mSeed++; mZ = null; schedM(); schedI(); });
   new ResizeObserver(() => drawM()).observe(mb); }
+
+// ---- Ito isometry: fresh paths from 0, reusing the random numbers of the martingale check
+let iRes = null, iPend = false;
+const levOn = (w, k) => st.rule === 'const' ? 1 : st.rule === 'sign' ? (w[idx(k)] >= 0 ? 1 : -1) : st.rule === 'level' ? w[idx(k)] :
+                        st.rule === 'peek' ? (w[idx(k+1)] >= w[idx(k)] ? 1 : -1) : st.d[k];
+function simI(){
+  if (!mZ) genZ();
+  const n = st.n, sd = Math.sqrt(1/G), m = G/SAMP + 1, NT = 3;
+  const sI2 = new Float64Array(m), sQ = new Float64Array(m), tI = [], tQ = [], IT2 = new Float64Array(MN), QT = new Float64Array(MN), Mx = new Float64Array(n*n);
+  const w = new Float64Array(G+1), a = new Float64Array(n);
+  for (let fi = 0; fi < MN; fi++){
+    const o = fi*G; w[0] = 0; for (let i = 0; i < G; i++) w[i+1] = w[i] + sd*mZ[o + i];
+    const keep = fi < NT, ti = keep ? new Float64Array(m) : null, tq = keep ? new Float64Array(m) : null;
+    let k = 0, d = levOn(w, 0), I = 0, Q = 0;
+    for (let i = 0; i < G; i++){
+      while (k + 1 < n && idx(k+1) <= i){ k++; d = levOn(w, k); }
+      I += d*(w[i+1] - w[i]); Q += d*d/G;
+      if ((i + 1) % SAMP === 0){ const q = (i + 1)/SAMP; sI2[q] += I*I; sQ[q] += Q; if (keep){ ti[q] = I*I; tq[q] = Q; } }
+    }
+    if (keep){ tI.push(ti); tQ.push(tq); }
+    IT2[fi] = I*I; QT[fi] = Q;
+    for (let j = 0; j < n; j++) a[j] = levOn(w, j)*(w[idx(j+1)] - w[idx(j)]);
+    for (let i = 0; i < n; i++){ const ai = a[i]; for (let j = 0; j < n; j++) Mx[i*n + j] += ai*a[j]; }
+  }
+  for (let q = 0; q < m; q++){ sI2[q] /= MN; sQ[q] /= MN; }
+  for (let q = 0; q < n*n; q++) Mx[q] /= MN;
+  iRes = {m, mI2: sI2, mQ: sQ, tI, tQ, IT2, QT, Mx, n};
+}
+function drawI(){
+  const box = $('it-ic'), cv = box.querySelector('canvas'), Wd = box.clientWidth, H = box.clientHeight; if (Wd < 60 || !iRes) return;
+  const c = sizeCanvas(cv, Wd, H), col = css(), L = 52, R = Wd - 14, T = 10, B = H - 24, {m, mI2, mQ, tI, tQ} = iRes;
+  const X = t => L + t*(R - L);
+  let hi = 0; for (let q = 0; q < m; q++) hi = Math.max(hi, mI2[q], mQ[q]);
+  let th = 0; for (const tr of [...tI, ...tQ]) for (const v of tr) th = Math.max(th, v);
+  hi = Math.max(hi*1.12, Math.min(th, hi*2.2)) || 1;
+  const Y = v => B - v/hi*(B - T);
+  c.font = `11px ${col.mono}`; c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ticks(0, hi, 4)){ const y = Math.round(Y(v)) + 0.5; if (y < T) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.stroke();
+  c.setLineDash([2, 3]); c.globalAlpha = 0.5;
+  for (let j = 0; j <= st.n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha = 1;
+  c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3; c.fillText('0', X(0), B + 6); c.fillText('T', X(1), B + 6);
+  c.save(); c.beginPath(); c.rect(L, T, R - L, B - T); c.clip();
+  const line = (arr, cl, lw, al) => { c.strokeStyle = cl; c.lineWidth = lw; c.globalAlpha = al; c.beginPath(); for (let q = 0; q < m; q++) c.lineTo(X(q*SAMP/G), Y(arr[q])); c.stroke(); c.globalAlpha = 1; };
+  tI.forEach(tr => line(tr, col.path, 1, 0.3)); tQ.forEach(tr => line(tr, col.accent, 1.2, 0.35));
+  line(mQ, col.accent, 4, 0.55); line(mI2, col.path, 2, 1);
+  c.restore();
+}
+function drawG(hc){
+  const box = $('it-ig'), cv = box.querySelector('canvas'), S = box.clientWidth; if (S < 40 || !iRes) return;
+  const c = sizeCanvas(cv, S, S), col = css(), n = iRes.n, Mx = iRes.Mx, lab = n <= 12 ? 16 : 4, cs = (S - lab - 2)/n, gp = cs > 7 ? 1 : 0;
+  let vmax = 0; for (const v of Mx) vmax = Math.max(vmax, Math.abs(v)); vmax = vmax || 1;
+  c.fillStyle = col.sunk; c.fillRect(lab, lab, S - lab - 2, S - lab - 2);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    const v = Mx[i*n + j], x = lab + j*cs, y = lab + i*cs;
+    if (i === j){ c.fillStyle = col.q[j % NQ]; c.globalAlpha = 0.15 + 0.85*Math.abs(v)/vmax; }
+    else { c.fillStyle = v >= 0 ? col.path : col.accent; c.globalAlpha = Math.min(1, Math.abs(v)/vmax); }
+    c.fillRect(x + gp/2, y + gp/2, cs - gp, cs - gp); c.globalAlpha = 1;
+  }
+  if (hc){ c.strokeStyle = col.ink; c.lineWidth = 2; c.strokeRect(lab + hc[1]*cs + 1, lab + hc[0]*cs + 1, cs - 2, cs - 2); }
+  if (n <= 12){ c.font = `600 10.5px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let j = 0; j < n; j++){ c.fillStyle = col.q[j % NQ]; c.fillText(String(j), lab + (j + 0.5)*cs, lab/2); c.fillText(String(j), lab/2, lab + (j + 0.5)*cs); } }
+}
+function textI(){
+  if (!iRes) return;
+  const {IT2, QT, Mx, n} = iRes, mean = A => A.reduce((p, q) => p + q, 0)/A.length;
+  const e2 = mean(IT2), eq = mean(QT), dif = Array.from(IT2, (v, q) => v - QT[q]), md = mean(dif);
+  const se = Math.sqrt(dif.reduce((p, q) => p + (q - md)**2, 0)/(MN - 1)/MN), z = se > 0 ? md/se : 0, peek = st.rule === 'peek';
+  let dg = 0, od = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) (i === j ? (dg += Mx[i*n + j]) : (od += Mx[i*n + j]));
+  $('it-iv').innerHTML = peek ? `<span class="pill no">ISOMETRY FAILS</span><span style="font-size:13px">E[I(T)²] exceeds E∫Δ² by ${f(md, 3)}, about ${f(z, 2)} standard errors</span>`
+    : Math.abs(z) <= 3 ? `<span class="pill yes">ISOMETRY HOLDS</span><span style="font-size:13px">the gap is ${f(Math.abs(z), 2)} standard errors: Monte Carlo noise</span>`
+    : `<span class="pill warn">RARE DRAW</span><span style="font-size:13px">a ${f(Math.abs(z), 2)} SE gap; press "New futures" above</span>`;
+  $('it-ikv').innerHTML = `<dt>Average I(T)²</dt><dd>${f(e2, 4)}</dd><dt>Average ∫₀ᵀ Δ² du</dt><dd>${f(eq, 4)}</dd><dt>Difference</dt><dd class="${peek ? 'neg' : ''}">${fs(md, 3)} ± ${f(2*se, 2)}</dd>`;
+  $('it-gkv').innerHTML = `<dt>Diagonal, Σ Δ<sub>j</sub>² D<sub>j</sub>²</dt><dd>${f(dg, 4)}</dd><dt>Off-diagonal, 2Σ<sub>i&lt;j</sub></dt><dd class="${peek ? 'neg' : ''}">${fs(od, 3)}</dd><dt>Total = average I(T)²</dt><dd>${f(dg + od, 4)}</dd>`;
+  $('it-gtxt').innerHTML = peek
+    ? 'Peek chooses each sign after seeing the move, so Δ(t<sub>i</sub>)D<sub>i</sub> = |D<sub>i</sub>| and every cross term is E|D<sub>i</sub>||D<sub>j</sub>| &gt; 0. The off-diagonal lights up and E[I(T)²] runs far above E∫Δ² = T. The same lack of adaptedness broke the martingale property above.'
+    : 'For i &lt; j, everything in Δ(t<sub>i</sub>)Δ(t<sub>j</sub>)D<sub>i</sub> is known at t<sub>j</sub>, and D<sub>j</sub> has mean 0 given that, so the cross term averages to 0. On the diagonal, E[D<sub>j</sub>² | ℱ(t<sub>j</sub>)] = t<sub>j+1</sub> − t<sub>j</sub>, so the diagonal adds up to E Σ Δ(t<sub>j</sub>)²(t<sub>j+1</sub> − t<sub>j</sub>) = E∫₀ᵀ Δ² du. That is the proof of Shreve\'s Theorem 4.2.2.';
+}
+function runI(){ simI(); drawI(); drawG(); textI(); }
+function schedI(){ if (iPend) return; iPend = true; requestAnimationFrame(() => { iPend = false; runI(); }); }
+{ const gb = $('it-ig'), gc = gb.querySelector('canvas');
+  gc.addEventListener('pointermove', e => { if (!iRes) return; const n = iRes.n, S = gb.clientWidth, lab = n <= 12 ? 16 : 4, cs = (S - lab - 2)/n, r = gc.getBoundingClientRect();
+    const j = Math.floor((e.clientX - r.left - lab)/cs), i = Math.floor((e.clientY - r.top - lab)/cs);
+    if (i < 0 || j < 0 || i >= n || j >= n){ drawG(); return; }
+    const v = iRes.Mx[i*n + j]; drawG([i, j]);
+    $('it-gcell').innerHTML = i === j ? `Cell (${i}, ${i}): E[Δ(t<sub>${i}</sub>)² D<sub>${i}</sub>²] ≈ <b>${f(v, 3)}</b>, the variance added by period ${i}.`
+      : `Cell (${i}, ${j}): E[Δ(t<sub>${i}</sub>)Δ(t<sub>${j}</sub>) D<sub>${i}</sub> D<sub>${j}</sub>] ≈ <b>${f(v, 3)}</b>${st.rule === 'peek' ? '' : ', zero up to noise'}.`; });
+  gc.addEventListener('pointerleave', () => drawG());
+  new ResizeObserver(() => drawI()).observe($('it-ic')); new ResizeObserver(() => drawG()).observe(gb); }
 
 // ---- events
 const box = $('it-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
@@ -2613,7 +2725,7 @@ function setLevel(p){
   const lo = map.dl - (map.dh - map.dl)*0.08, hi = map.dh + (map.dh - map.dl)*0.08;
   let v = lo + (b.B - p.py)/(b.B - b.T)*(hi - lo); v = Math.max(-3, Math.min(3, Math.round(v*4)/4));
   if (st.rule !== 'custom'){ st.custom = st.d.slice(); $('it-rule').value = 'custom'; st.rule = 'custom'; }
-  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); schedM(); return true;
+  st.custom[Math.min(st.n - 1, period(Math.min(G - 1, p.i)))] = v; positions(); draw(); renderText(); schedM(); schedI(); return true;
 }
 ov.addEventListener('pointerdown', e => { if (!map) return; const p = at(e); if (setLevel(p)){ dragging = true; ov.setPointerCapture(e.pointerId); } });
 ov.addEventListener('pointerup', () => { dragging = false; });
@@ -2635,8 +2747,8 @@ $('it-seed').addEventListener('input', () => update());
 $('it-rule').addEventListener('change', () => { if ($('it-rule').value === 'custom' && st.rule !== 'custom') st.custom = st.d.slice(); update(); });
 $('it-new').addEventListener('click', () => { $('it-seed').value = 1 + Math.floor(Math.random()*99999); update(); });
 new ResizeObserver(() => draw()).observe(box);
-new MutationObserver(() => { draw(); drawM(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawM(); });
+new MutationObserver(() => { draw(); drawM(); drawI(); drawG(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawM(); drawI(); drawG(); });
 update();
 })();
 addEventListener('load', () => { if (!window.katex) return;
