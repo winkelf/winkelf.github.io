@@ -869,7 +869,7 @@ td.pqc{text-align:left}
     </section>
 
     <section class="panel c2-sec" id="ito-isometry">
-      <div class="head"><h3>The Itô isometry: variance is the time integral of Δ²</h3><span class="eyebrow" style="text-transform:none">E[<i>I</i>(<i>t</i>)²] = E ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
+      <div class="head"><h3>The Itô isometry: variance is the time integral of Δ²</h3><span class="tex" data-inline data-tex="\mathbb{E}\big[I(t)^2\big] = \mathbb{E}\int_0^t \Delta(u)^2\,du" style="color:var(--ink-2)">E[<i>I</i>(<i>t</i>)²] = E ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
       <p class="sub">Simulate 300 fresh paths from time 0 and trade each with the current rule and dates. On one path, <i>I</i>(<i>t</i>)² is jagged and ∫ Δ² d<i>u</i> is a smooth broken line. Faint traces show three paths, and the two rarely agree. Averaged over paths, they coincide. The grid on the right shows why: square the sum and every cross term averages to zero.</p>
       <div class="c2-split">
         <div style="min-width:0">
@@ -2752,7 +2752,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { dr
 update();
 })();
 addEventListener('load', () => { if (!window.katex) return;
-  for (const el of document.querySelectorAll('.tex[data-tex]')){ try { katex.render(el.dataset.tex, el, {displayMode: true, throwOnError: true}); } catch (e) { /* keep the plain-text fallback */ } } });
+  for (const el of document.querySelectorAll('.tex[data-tex]')){ try { katex.render(el.dataset.tex, el, {displayMode: !el.hasAttribute('data-inline'), throwOnError: true}); } catch (e) { /* keep the plain-text fallback */ } } });
 </script>
 </body>
 </html>
