@@ -9,6 +9,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: course-notebook header with chapter tabs; each tab = controls rail beside a live tree, detail tables below. */
@@ -228,6 +230,11 @@ td.pqc{text-align:left}
 .legend i.dash{height:0;border-width:1.5px 0 0;border-style:dashed;border-radius:0}
 .legend i.bar{background:var(--c);border:0;opacity:.8}
 .it-dsum .eq{white-space:normal;line-height:2}
+.it-limit{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.it-limit h4{margin:0 0 4px;font:600 13px var(--f-body);color:var(--ink)}
+.it-limit p{margin:6px 0 0;font-size:13.5px;color:var(--ink-2)}
+.tex{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.tex .katex{font-size:1.15em}
 .it-dsum .tm{padding:1px 3px;border-radius:4px}
 .it-dsum .tm.cur{background:var(--sunk);box-shadow:inset 0 -2px 0 var(--ink-3)}
 .it-dsum .wj{font-weight:600}
@@ -830,6 +837,11 @@ td.pqc{text-align:left}
       <p class="sub">In period <i>j</i> the position is fixed at the left end <i>t<sub>j</sub></i>, so the term for [<i>t<sub>j</sub></i>, <i>t</i><sub><i>j</i>+1</sub>) uses Δ(<i>t<sub>j</sub></i>) and the price change measured from <i>W</i>(<i>t<sub>j</sub></i>). Each <i>W</i>(<i>t<sub>j</sub></i>) gets the colour of the period that starts there, in the formula, in the chart above (the dot at <i>t<sub>j</sub></i> and the dashed level carried across its period) and in the table below. <i>W</i>(<i>t<sub>n</sub></i>) = <i>W</i>(<i>T</i>) starts no period and is never an evaluation point, so it stays grey. Hover the chart to underline the current period's term.</p>
       <div class="eq">I(T) = Σ<sub>j=0</sub><sup>n−1</sup> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</div>
       <div class="it-dsum" id="it-dsum" aria-live="polite"></div>
+      <div class="it-limit">
+        <h4>From sums to the integral: letting the partition get infinitely fine</h4>
+        <div class="tex" data-tex="\int_0^T \Delta(t)\,dW(t) \;=\; \lim_{\|\Pi\|\to 0}\; \sum_{j=0}^{n-1} \Delta(t_j)\,\bigl[W(t_{j+1}) - W(t_j)\bigr], \qquad \|\Pi\| = \max_{j}\,(t_{j+1}-t_j)"><div class="eq">∫₀<sup>T</sup> Δ(t) dW(t) = lim<sub>‖Π‖→0</sub> Σ<sub>j=0</sub><sup>n−1</sup> Δ(t<sub>j</sub>)[W(t<sub>j+1</sub>) − W(t<sub>j</sub>)]</div></div>
+        <p>For the simple process on this page the sum already <em>is</em> the integral, for any partition that contains the trading dates. For a general adapted integrand, refine the partition so that its mesh ‖Π‖ goes to 0 (<i>n</i> → ∞). The sums then converge in mean square, and the limit is the Itô integral ∫₀<sup><i>T</i></sup> Δ d<i>W</i> (Shreve, Section 4.3). The left endpoint <i>t<sub>j</sub></i>, the coloured point above, survives in the limit and matters. Evaluating Δ = <i>W</i> at the right endpoint <i>t</i><sub><i>j</i>+1</sub> adds Σ (Δ<i>W<sub>j</sub></i>)² → <i>T</i>, and gives ½<i>W</i>(<i>T</i>)² + ½<i>T</i> instead of Itô's ½<i>W</i>(<i>T</i>)² − ½<i>T</i>.</p>
+      </div>
     </section>
 
     <section class="panel c2-sec">
@@ -2493,6 +2505,8 @@ new MutationObserver(draw).observe(document.documentElement, {attributes:true, a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 update();
 })();
+addEventListener('load', () => { if (!window.katex) return;
+  for (const el of document.querySelectorAll('.tex[data-tex]')){ try { katex.render(el.dataset.tex, el, {displayMode: true, throwOnError: true}); } catch (e) { /* keep the plain-text fallback */ } } });
 </script>
 </body>
 </html>
