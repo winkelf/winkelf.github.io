@@ -3,7 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}/* Chapter 6: BSM and the Greeks */
+.rw-chart.bs-chart{height:440px}
+.rw-chart.bs-pchart{height:560px}
+.bs-sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bs-col{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;min-width:0}
+.bs-col h4{margin:0 0 8px;font:600 13px var(--f-body);letter-spacing:.04em;text-transform:uppercase}
+.bs-col.own h4{color:var(--pos)} .bs-col.owe h4{color:var(--neg)}
+.bs-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:8px 0;font-size:13.5px;color:var(--ink-2)}
+.bs-row b{color:var(--ink);font-weight:600}
+.bs-row .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bs-bar{grid-column:1/-1;height:10px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.bs-bar i{display:block;height:100%;border-radius:3px}
+.bs-tot{border-top:1px solid var(--rule);margin-top:10px;padding-top:8px;display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink-2)}
+.bs-tot .v{font-family:var(--f-mono);color:var(--ink)}
+@media (max-width:980px){ .bs-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){ .bs-theory .cols{grid-template-columns:minmax(0,1fr)} .bs-sheet{grid-template-columns:minmax(0,1fr)} .rw-chart.bs-chart{height:360px} .rw-chart.bs-pchart{height:480px} }
+</style>
 <title>Stochastic Calculus</title>
 <meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, first-order versus quadratic variation, and the Itô integral of a simple process.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -294,6 +310,7 @@ td.pqc{text-align:left}
         <button role="tab" id="tab-rw" aria-controls="panel-rw" aria-selected="false">Random walks</button>
         <button role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="false">Variation</button>
         <button role="tab" id="tab-ito" aria-controls="panel-ito" aria-selected="false">Itô integral</button>
+        <button role="tab" id="tab-bsm" aria-controls="panel-bsm" aria-selected="false">Black–Scholes–Merton</button>
       </nav>
       <button id="theme-btn" type="button" aria-label="Switch background"></button>
     </div>
@@ -915,6 +932,105 @@ td.pqc{text-align:left}
       </div>
     </section>
   </main>
+
+  <main id="panel-bsm" role="tabpanel" aria-labelledby="tab-bsm" hidden>
+    <section class="intro">
+      <div class="eyebrow">Chapter 6 · The Black–Scholes–Merton equation · Section 4.5.5</div>
+      <h2>Delta: the slope that tells you what to own and what to owe</h2>
+      <p>The call price <i>c</i>(<i>t</i>, <i>x</i>) is a convex function of the stock price <i>x</i>. Its slope Δ = <i>c<sub>x</sub></i>(<i>t</i>, <i>x</i>) = <i>N</i>(<i>d</i>₊) is the number of shares that makes a position insensitive to small stock moves. The tangent line at today's price is that hedge drawn as a picture: Δ shares plus a cash amount, worth exactly the option at <i>x</i>, and the place where the line crosses <i>x</i> = 0 is the cash. Drag the price on the chart or use the sliders.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="rail">
+        <div class="panel">
+          <h3>Market</h3>
+          <p class="sub">Black–Scholes–Merton model, European call.</p>
+          <div class="field"><label for="bs-x">Stock price <i>x</i></label><div class="tline"><input id="bs-x" type="range" min="20" max="200" step="0.5" value="100"><output id="bs-xo">100</output></div></div>
+          <div class="field"><label for="bs-k">Strike <i>K</i></label><div class="tline"><input id="bs-k" type="range" min="50" max="150" step="1" value="100"><output id="bs-ko">100</output></div></div>
+          <div class="field"><label for="bs-tau">Time to expiry <i>τ</i> = <i>T</i> − <i>t</i> (years)</label><div class="tline"><input id="bs-tau" type="range" min="0.01" max="2" step="0.01" value="0.5"><output id="bs-tauo">0.50</output></div></div>
+          <div class="field"><label for="bs-sig">Volatility <i>σ</i></label><div class="tline"><input id="bs-sig" type="range" min="0.05" max="0.8" step="0.01" value="0.2"><output id="bs-sigo">20%</output></div></div>
+          <div class="field"><label for="bs-r">Interest rate <i>r</i></label><div class="tline"><input id="bs-r" type="range" min="0" max="0.15" step="0.0025" value="0.05"><output id="bs-ro">5.0%</output></div></div>
+        </div>
+        <div class="panel">
+          <h3>Whose book?</h3>
+          <p class="sub">The same Δ, seen from the two sides of the trade.</p>
+          <div class="seg" role="group" aria-label="Position">
+            <button type="button" id="bs-long" aria-pressed="true">Long call, hedged</button>
+            <button type="button" id="bs-short" aria-pressed="false">Short call, replicated</button>
+          </div>
+          <p class="hint" id="bs-sidetxt"></p>
+        </div>
+        <div class="panel">
+          <h3>Instant move</h3>
+          <p class="sub">Move the stock before anyone can rebalance.</p>
+          <div class="field"><label for="bs-m">Move δ<i>x</i> / <i>x</i></label><div class="tline"><input id="bs-m" type="range" min="-0.3" max="0.3" step="0.005" value="0"><output id="bs-mo">0%</output></div></div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <dl class="stats">
+          <div><dt>Call price <i>c</i>(<i>t</i>, <i>x</i>)</dt><dd id="bs-s1"></dd></div>
+          <div><dt>Delta Δ = <i>N</i>(<i>d</i>₊)</dt><dd id="bs-s2"></dd></div>
+          <div><dt>Gamma Γ</dt><dd id="bs-s3"></dd></div>
+          <div><dt>Theta Θ (per day)</dt><dd id="bs-s4"></dd></div>
+        </dl>
+        <section class="panel">
+          <div class="head"><h3>The call price, its tangent, and what the tangent is made of</h3><span class="eyebrow">drag the dot</span></div>
+          <p class="sub">Orange: <i>c</i>(<i>t</i>, <i>x</i>). Dashed: the payoff (<i>x</i> − <i>K</i>)⁺ at expiry. Blue: the tangent at today's price, Δ·<i>x</i> + cash. The bar at today's price splits the option value into the stock part and the cash part.</p>
+          <div class="rw-chart bs-chart" id="bs-c"><canvas></canvas><canvas class="ov" role="img" aria-label="Call price as a function of the stock price with its tangent line"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--path)"></i>call price <em>c</em>(<em>t</em>, <em>x</em>)</span><span><i class="ln" style="--c:var(--ink-3)"></i>payoff at expiry</span><span><i class="ln" style="--c:var(--accent)"></i>tangent = Δ shares + cash</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>stock part Δ·<em>x</em></span><span><i style="--c:var(--neg);--b:var(--neg)"></i>cash part</span></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>The balance sheet behind Δ</h3><span class="eyebrow" id="bs-bcap"></span></div>
+      <div class="c2-split">
+        <div style="min-width:0">
+          <div class="bs-sheet" id="bs-sheet"></div>
+          <p class="hint">Bar lengths are in money at today's price. The two columns always add up to the same total: the position is worth zero, so it costs nothing to set up.</p>
+        </div>
+        <div class="idea" id="bs-idea" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>Δ = <i>N</i>(<i>d</i>₊) as a function of the stock price</h3><span class="eyebrow">shares per option</span></div>
+      <p class="sub">The hedge ratio rises from 0 (far out of the money: hold nothing) to 1 (deep in the money: hold one full share). The closer to expiry, the steeper the step around the strike, and the more the hedge has to change when the stock moves. That rate of change is Γ.</p>
+      <div class="rw-chart" id="bs-d" style="height:250px"><canvas></canvas></div>
+      <div class="legend" id="bs-dleg"></div>
+    </section>
+
+    <section class="panel c2-sec">
+      <div class="head"><h3>Hedging along a path: shares held and money owed</h3><span class="eyebrow">the replicating portfolio of Section 4.5.3</span></div>
+      <p class="sub">The seller of the call starts with its price <i>c</i>(0, <i>S</i>(0)), buys Δ shares and borrows the rest. At each rebalancing date the shares are reset to the new Δ, and the purchase or sale is paid from or into the bank account, which grows at rate <i>r</i>. The market, strike, volatility and rate come from the panel at the top; the time to expiry there is the length of the path.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <div class="field"><label for="bs-n">Rebalancing dates <i>n</i></label><div class="tline"><input id="bs-n" type="range" min="1" max="250" step="1" value="25"><output id="bs-no">25</output></div></div>
+        <div class="field"><label for="bs-mu">Real drift <i>α</i></label><div class="tline"><input id="bs-mu" type="range" min="-0.3" max="0.3" step="0.01" value="0.1"><output id="bs-muo">10%</output></div></div>
+        <div class="field"><label for="bs-seed">Seed</label><input id="bs-seed" type="number" step="1" value="7" style="width:90px"></div>
+        <button class="btn" id="bs-new" type="button">New path</button>
+      </div>
+      <div class="rw-chart bs-pchart" id="bs-p"><canvas></canvas><canvas class="ov" role="img" aria-label="Stock path, shares held, bank account and portfolio value against the option price"></canvas><div class="rw-tip" hidden></div></div>
+      <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>stock <em>S</em>(<em>t</em>), strike dashed</span><span><i style="--c:var(--accent);--b:var(--accent-soft)"></i>shares held Δ</span><span><i style="--c:var(--neg);--b:var(--neg)"></i>bank account (below 0 = owed)</span><span><i class="ln" style="--c:var(--path)"></i>option price <em>c</em>(<em>t</em>, <em>S</em>(<em>t</em>))</span><span><i class="ln" style="--c:var(--ink)"></i>portfolio Δ·<em>S</em> + bank</span></div>
+      <dl class="stats" style="margin-top:12px">
+        <div><dt>Payoff (<i>S</i>(<i>T</i>) − <i>K</i>)⁺</dt><dd id="bs-p1"></dd></div>
+        <div><dt>Portfolio at <i>T</i></dt><dd id="bs-p2"></dd></div>
+        <div><dt>Hedging error</dt><dd id="bs-p3"></dd></div>
+        <div><dt>Most money owed</dt><dd id="bs-p4"></dd></div>
+      </dl>
+      <p class="hint" id="bs-ptxt"></p>
+    </section>
+
+    <section class="panel theory bs-theory">
+      <h3>The four formulas behind the page</h3>
+      <div class="cols">
+        <div><h4>BSM equation</h4><div class="eq"><i>c<sub>t</sub></i> + <i>rxc<sub>x</sub></i> + ½σ²<i>x</i>²<i>c<sub>xx</sub></i> = <i>rc</i></div><p>Equating the evolution of the hedging portfolio with that of the option (Section 4.5.3). The real drift α of the stock does not appear.</p></div>
+        <div><h4>Call price</h4><div class="eq"><i>c</i> = <i>xN</i>(<i>d</i>₊) − <i>Ke</i><sup>−<i>rτ</i></sup><i>N</i>(<i>d</i>₋)</div><p>with <span><i>d</i>± = [ln(<i>x</i>/<i>K</i>) + (<i>r</i> ± σ²/2)τ]/(σ√τ)</span>. The first term is the stock part of the hedge, the second the cash part.</p></div>
+        <div><h4>Delta and gamma</h4><div class="eq">Δ = <i>N</i>(<i>d</i>₊), Γ = <i>N</i>′(<i>d</i>₊)/(σ<i>x</i>√τ)</div><p>Δ is the slope of the price curve and the number of shares in the hedge; Γ &gt; 0 is its curvature, so the curve always lies above its tangent.</p></div>
+        <div><h4>Theta, and why it balances gamma</h4><div class="eq">Θ = <i>rc</i> − <i>rx</i>Δ − ½σ²<i>x</i>²Γ</div><p>Rearranging the BSM equation: a delta-neutral position earns ½σ²<i>x</i>²Γ per unit time from convexity and pays it back through time decay and interest, so it earns exactly the risk-free rate.</p></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script>
@@ -1194,12 +1310,12 @@ $('cp-txt').addEventListener('click', () => st.model && copy(report(), 'Report')
 // ---- tabs (hash routing, ready for more chapters)
 function route(){
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc', 'ito':'tab-ito'};
+  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc', 'ito':'tab-ito', 'black-scholes':'tab-bsm'};
   const id = map[want] || 'tab-binomial';
   tabs.forEach(b => { const on = b.id === id; b.setAttribute('aria-selected', on); $(b.getAttribute('aria-controls')).hidden = !on; });
 }
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
-  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation', 'tab-ito':'ito'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
+  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation', 'tab-ito':'ito', 'tab-bsm':'black-scholes'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
 }));
 addEventListener('hashchange', route);
 route();
@@ -2826,6 +2942,241 @@ update();
 })();
 addEventListener('load', () => { if (!window.katex) return;
   for (const el of document.querySelectorAll('.tex[data-tex]')){ try { katex.render(el.dataset.tex, el, {displayMode: !el.hasAttribute('data-inline'), throwOnError: true}); } catch (e) { /* keep the plain-text fallback */ } } });
+</script>
+<script>
+// ---- Chapter 6: Black-Scholes-Merton equation and the Greeks (Shreve II, 4.5): delta as slope, hedge, own/owe
+(() => {
+const $ = id => document.getElementById(id);
+const fm = (v, p = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(p);
+const fsg = (v, p = 2) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(p);
+const pct = v => (v * 100).toFixed(Math.abs(v * 100) < 10 && v * 100 % 1 ? 1 : 0) + '%';
+function erf(x){ const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+const N = x => 0.5 * (1 + erf(x / Math.SQRT2)), phi = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function bs(x, K, tau, sig, r){
+  if (x <= 0) return {c: 0, d: 0, g: 0, th: 0, cash: 0, dp: -Infinity, dm: -Infinity};
+  if (tau <= 1e-9){ const c = Math.max(x - K, 0), d = x > K ? 1 : 0; return {c, d, g: 0, th: 0, cash: d * K, dp: x > K ? Infinity : -Infinity, dm: x > K ? Infinity : -Infinity}; }
+  const st = sig * Math.sqrt(tau), dp = (Math.log(x / K) + (r + sig * sig / 2) * tau) / st, dm = dp - st, disc = Math.exp(-r * tau);
+  const cash = K * disc * N(dm), c = x * N(dp) - cash;
+  return {c, d: N(dp), g: phi(dp) / (x * st), th: -x * sig * phi(dp) / (2 * Math.sqrt(tau)) - r * cash, cash, dp, dm};
+}
+const P = {x: 100, K: 100, tau: 0.5, sig: 0.2, r: 0.05, side: 'long', m: 0, n: 25, mu: 0.1, seed: 7};
+function css(){ const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  return {ink: v('--ink'), ink2: v('--ink-2'), ink3: v('--ink-3'), rule: v('--rule'), sunk: v('--sunk'), accent: v('--accent'), soft: v('--accent-soft'), path: v('--path'), psoft: v('--path-soft'), surface: v('--surface'), neg: v('--neg'), pos: v('--pos'), q: [0, 1, 2, 3].map(j => v('--q' + j)), mono: v('--f-mono'), body: v('--f-body')}; }
+function niceStep(raw){ const e = 10 ** Math.floor(Math.log10(raw)), r = raw / e; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * e; }
+function ticks(a, b, n){ const s = niceStep((b - a) / n), out = []; for (let v = Math.ceil(a / s) * s; v <= b + s * 1e-9; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v); return out; }
+function sizeCanvas(cv, W, H){ const r = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)){ cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); return c; }
+function frame(c, col, L, R, T, B, X, Y, x0, x1, y0, y1, xl, yl){
+  c.font = `11px ${col.mono}`; c.lineWidth = 1;
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ticks(y0, y1, 5)){ const y = Math.round(Y(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(String(+v.toFixed(3)).replace('-', '−'), L - 6, y); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const v of ticks(x0, x1, 6)){ const x = Math.round(X(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = 0.4; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(String(+v.toFixed(3)), x, B + 5); }
+  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.lineTo(R, B + 0.5); c.stroke();
+  c.fillStyle = col.ink2; c.font = `12px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'bottom'; if (xl) c.fillText(xl, R, B - 4);
+  c.textAlign = 'left'; c.textBaseline = 'top'; if (yl) c.fillText(yl, L + 6, T);
+}
+function label(c, col, txt, x, y, color, align = 'left', base = 'middle', bold = false){
+  c.font = `${bold ? '600 ' : ''}12px ${col.body}`; c.textAlign = align; c.textBaseline = base;
+  const w = c.measureText(txt).width, px = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  c.fillStyle = col.surface; c.globalAlpha = 0.85; c.fillRect(px - 3, y - 8, w + 6, 16); c.globalAlpha = 1; c.fillStyle = color; c.fillText(txt, x, y);
+}
+
+// ---------- chart 1: price curve and tangent
+let m1 = null;
+function draw1(){
+  const box = $('bs-c'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 56, R = W - 16, T = 14, B = H - 28;
+  const {x, K, tau, sig, r} = P, g0 = bs(x, K, tau, sig, r), x2 = x * (1 + P.m), X1 = Math.max(2 * K, 1.2 * Math.max(x, x2));
+  const line = v => g0.c + g0.d * (v - x);
+  const hi = Math.max(bs(X1, K, tau, sig, r).c, line(X1), X1 - K) * 1.06, lo = Math.min(-g0.cash * 1.12, -0.06 * hi);
+  const X = v => L + v / X1 * (R - L), Y = v => B - (v - lo) / (hi - lo) * (B - T);
+  m1 = {X1, L, R, T, B, X, Y};
+  frame(c, col, L, R, T, B, X, Y, 0, X1, lo, hi, 'stock price x', 'value');
+  c.save(); c.beginPath(); c.rect(L, T, R - L, B - T); c.clip();
+  // strike
+  c.strokeStyle = col.ink3; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(X(K), T); c.lineTo(X(K), B); c.stroke(); c.setLineDash([]);
+  // payoff
+  c.strokeStyle = col.ink3; c.lineWidth = 1.5; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(K), Y(0)); c.lineTo(X(X1), Y(X1 - K)); c.stroke(); c.setLineDash([]);
+  // tangent line
+  c.strokeStyle = col.accent; c.lineWidth = 2; c.beginPath(); c.moveTo(X(0), Y(line(0))); c.lineTo(X(X1), Y(line(X1))); c.stroke();
+  // move: gap between curve and tangent
+  if (P.m !== 0){ const cv2 = bs(x2, K, tau, sig, r).c, l2 = line(x2);
+    c.fillStyle = P.side === 'long' ? col.pos : col.neg; c.globalAlpha = 0.18; c.beginPath(); c.moveTo(X(x), Y(g0.c));
+    for (let i = 0; i <= 60; i++){ const v = x + (x2 - x) * i / 60; c.lineTo(X(v), Y(bs(v, K, tau, sig, r).c)); }
+    for (let i = 60; i >= 0; i--){ const v = x + (x2 - x) * i / 60; c.lineTo(X(v), Y(line(v))); } c.closePath(); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = P.side === 'long' ? col.pos : col.neg; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(x2), Y(l2)); c.lineTo(X(x2), Y(cv2)); c.stroke(); }
+  // price curve
+  c.strokeStyle = col.path; c.lineWidth = 2.5; c.beginPath();
+  for (let i = 0; i <= 400; i++){ const v = X1 * i / 400; const y = Y(bs(v, K, tau, sig, r).c); i ? c.lineTo(X(v), y) : c.moveTo(X(v), y); } c.stroke();
+  c.restore();
+  // intercept = cash
+  c.fillStyle = col.neg; c.beginPath(); c.arc(X(0), Y(-g0.cash), 5, 0, 2 * Math.PI); c.fill();
+  label(c, col, `tangent at x = 0: cash = −K e^(−rτ) N(d₋) = ${fm(-g0.cash)}`, X(0) + 10, Y(-g0.cash) + (Y(-g0.cash) > B - 14 ? -12 : 0), col.neg);
+  // stock / cash decomposition bars at x
+  const bx = X(x) + 12, bw = 10, onRight = bx + bw + 150 < R, lx = onRight ? bx + bw + 6 : X(x) - 12 - bw - 6, al = onRight ? 'left' : 'right', bxx = onRight ? bx : X(x) - 12 - bw;
+  if (g0.d * x > 1e-6){
+    c.fillStyle = col.soft; c.strokeStyle = col.accent; c.lineWidth = 1.5; c.fillRect(bxx, Y(g0.d * x), bw, Y(0) - Y(g0.d * x)); c.strokeRect(bxx, Y(g0.d * x), bw, Y(0) - Y(g0.d * x));
+    c.fillStyle = col.neg; c.globalAlpha = 0.75; c.fillRect(bxx + 3, Y(g0.d * x), bw - 6, Y(g0.c) - Y(g0.d * x)); c.globalAlpha = 1;
+    c.strokeStyle = col.ink3; c.setLineDash([2, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(X(x), Y(g0.d * x)); c.lineTo(bxx + bw, Y(g0.d * x)); c.stroke(); c.setLineDash([]);
+    label(c, col, `stock part Δ·x = ${g0.d.toFixed(3)} × ${x.toFixed(1)} = ${fm(g0.d * x)}`, lx, Y(g0.d * x), col.accent, al);
+    label(c, col, `cash part ${fm(-g0.cash)}`, lx, (Y(g0.d * x) + Y(g0.c)) / 2 + 2, col.neg, al);
+    label(c, col, `= option c = ${fm(g0.c)}`, lx, Y(g0.c) + 12, col.path, al, 'middle', true);
+  }
+  // point
+  c.fillStyle = col.path; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(X(x), Y(g0.c), 6.5, 0, 2 * Math.PI); c.fill(); c.stroke();
+  label(c, col, `slope Δ = ${g0.d.toFixed(3)}`, X(x) - 10, Y(g0.c) - 18, col.accent, 'right', 'middle', true);
+  if (P.m !== 0){ const cv2 = bs(x2, K, tau, sig, r).c, l2 = line(x2), gap = cv2 - l2;
+    c.fillStyle = col.ink; c.beginPath(); c.arc(X(x2), Y(cv2), 4, 0, 2 * Math.PI); c.fill(); c.fillStyle = col.accent; c.beginPath(); c.arc(X(x2), Y(l2), 4, 0, 2 * Math.PI); c.fill();
+    label(c, col, `gap ${fm(gap)} ≈ ½Γ(δx)² = ${fm(0.5 * g0.g * (x2 - x) ** 2)}`, X(x2) + (x2 > x ? 8 : -8), (Y(cv2) + Y(l2)) / 2, P.side === 'long' ? col.pos : col.neg, x2 > x ? 'left' : 'right'); }
+  c.fillStyle = col.ink3; c.font = `11px ${col.body}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('K', X(K), T);
+}
+
+// ---------- chart 2: delta vs x
+function draw2(){
+  const box = $('bs-d'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 56, R = W - 16, T = 12, B = H - 26, {x, K, tau, sig, r} = P;
+  const X1 = Math.max(2 * K, 1.2 * x), X = v => L + v / X1 * (R - L), Y = v => B - v * (B - T) / 1.05;
+  frame(c, col, L, R, T, B, X, Y, 0, X1, 0, 1.05, 'stock price x', 'Δ');
+  const taus = [[tau * 4, col.q[0], 1.5, []], [tau, col.accent, 3, []], [tau / 4, col.q[1], 1.5, []], [0, col.ink3, 1.5, [6, 4]]];
+  const leg = [];
+  for (const [tt, cl, lw, dash] of taus){
+    c.strokeStyle = cl; c.lineWidth = lw; c.setLineDash(dash); c.beginPath();
+    for (let i = 0; i <= 400; i++){ const v = X1 * i / 400, y = Y(bs(v, K, tt, sig, r).d); i ? c.lineTo(X(v), y) : c.moveTo(X(v), y); }
+    c.stroke(); c.setLineDash([]);
+    leg.push(`<span><i class="ln" style="--c:${cl}"></i>${tt === 0 ? 'at expiry (step)' : `τ = ${tt.toFixed(tt < 0.1 ? 3 : 2)}${tt === tau ? ' (now)' : ''}`}</span>`);
+  }
+  const g0 = bs(x, K, tau, sig, r);
+  c.fillStyle = col.accent; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(X(x), Y(g0.d), 6, 0, 2 * Math.PI); c.fill(); c.stroke();
+  label(c, col, `x = ${x.toFixed(1)}: hold ${g0.d.toFixed(3)} shares per call`, X(x) + 10, Y(g0.d) + (g0.d > 0.8 ? 14 : -14), col.accent);
+  $('bs-dleg').innerHTML = leg.join('');
+}
+
+// ---------- balance sheet + explanation
+function text(){
+  const {x, K, tau, sig, r} = P, g0 = bs(x, K, tau, sig, r), S = g0.d * x, M = g0.cash, long = P.side === 'long';
+  $('bs-s1').textContent = fm(g0.c); $('bs-s2').textContent = g0.d.toFixed(4); $('bs-s3').textContent = g0.g.toFixed(4); $('bs-s4').textContent = fm(g0.th / 365, 4);
+  const tot = Math.max(S, 1e-9), bar = (v, cl) => `<div class="bs-bar"><i style="width:${Math.min(100, v / tot * 100).toFixed(1)}%;background:${cl}"></i></div>`;
+  const row = (name, sub, v, cl) => `<div class="bs-row"><span><b>${name}</b><br>${sub}</span><span class="v">${fm(v)}</span>${bar(v, cl)}</div>`;
+  const own = long ? [row('1 call', 'bought at c(t, x)', g0.c, 'var(--path)'), row('Cash in the bank', 'K e^(−rτ) N(d₋), earns r', M, 'var(--pos)')]
+                   : [row(`${g0.d.toFixed(3)} shares`, `Δ = N(d₊) shares at x = ${x.toFixed(1)}`, S, 'var(--accent)')];
+  const owe = long ? [row(`${g0.d.toFixed(3)} shares`, 'borrowed and sold short', S, 'var(--accent)')]
+                   : [row('Bank loan', 'K e^(−rτ) N(d₋), costs r', M, 'var(--neg)'), row('1 call', 'sold at c(t, x)', g0.c, 'var(--path)')];
+  const sum = a => a === own ? (long ? g0.c + M : S) : (long ? S : M + g0.c);
+  $('bs-sheet').innerHTML = `<div class="bs-col own"><h4>Own</h4>${own.join('')}<div class="bs-tot"><span>total</span><span class="v">${fm(sum(own))}</span></div></div>`
+    + `<div class="bs-col owe"><h4>Owe</h4>${owe.join('')}<div class="bs-tot"><span>total</span><span class="v">${fm(sum(owe))}</span></div></div>`;
+  $('bs-bcap').textContent = long ? 'long the call, delta-hedged (Shreve 4.5.5)' : 'short the call, replicating portfolio (Shreve 4.5.3)';
+  $('bs-sidetxt').innerHTML = long ? 'You buy the call and protect it by selling Δ shares short; the proceeds pay for the call and the rest goes to the bank.'
+                                   : 'You sell the call and cover it by buying Δ shares; the call premium is not enough, so you borrow the rest.';
+  const per = v => fm(v / 365, 4), gam = 0.5 * sig * sig * x * x * g0.g;
+  let h = `<h4>Reading Δ = ${g0.d.toFixed(3)}</h4>`;
+  h += `<p>The slope of the price curve at <i>x</i> = ${x.toFixed(1)} is Δ = ${g0.d.toFixed(3)}: if the stock moves by 1, the call moves by about ${g0.d.toFixed(3)}. So ${g0.d.toFixed(3)} shares, worth ${fm(S)}, move exactly like one call for small moves.</p>`;
+  h += long ? `<p>You own the call (${fm(g0.c)}) and owe ${g0.d.toFixed(3)} shares (${fm(S)}). Selling the borrowed shares brings in ${fm(S)}: ${fm(g0.c)} pays for the call and <b>${fm(M)}</b> goes into the bank.</p>`
+            : `<p>You sold the call for ${fm(g0.c)} and own ${g0.d.toFixed(3)} shares (${fm(S)}). The premium covers only part of them, so you <b>borrow ${fm(M)}</b> = <i>Ke</i><sup>−<i>rτ</i></sup><i>N</i>(<i>d</i>₋). That loan is the intercept of the tangent at <i>x</i> = 0.</p>`;
+  if (P.m !== 0){ const x2 = x * (1 + P.m), dc = bs(x2, K, tau, sig, r).c - g0.c, dh = g0.d * (x2 - x), gap = dc - dh;
+    h += `<h4>The stock jumps to ${x2.toFixed(1)}</h4><p>The call changes by ${fsg(dc)}, the Δ shares by ${fsg(dh)}. `
+      + (long ? `You are long the call and short the shares: net <b style="color:var(--pos)">${fsg(gap)}</b>. Up or down, you gain: the curve lies above its tangent. This is being <i>long gamma</i>.`
+              : `You owe the call and own the shares: net <b style="color:var(--neg)">${fsg(-gap)}</b>. Up or down, you lose a little: you are <i>short gamma</i>, which is why the hedge must be rebalanced as the stock moves.`)
+      + ` For small moves the gap is ½Γ(δ<i>x</i>)² = ${fm(0.5 * g0.g * (x2 - x) ** 2)}.</p>`; }
+  h += long ? `<h4>Nothing is free: theta</h4><p>If the stock does not move for one day, the call loses ${per(-g0.th)} (Θ), the bank pays ${per(r * M)} interest: net ${per(g0.th + r * M)} per day. That equals −½σ²<i>x</i>²Γ = ${per(-gam)}, the average daily gamma gain with volatility σ. Long gamma is paid for by time decay.</p>`
+            : `<h4>Nothing is free: theta</h4><p>If the stock does not move for one day, the call you owe loses ${per(-g0.th)} of value (a gain for you) and the loan costs ${per(r * M)}: net ${per(-(g0.th + r * M))} per day = ½σ²<i>x</i>²Γ = ${per(gam)}, which on average pays for the gamma losses.</p>`;
+  $('bs-idea').innerHTML = h;
+}
+
+// ---------- chart 3: hedging along a path
+function rng(seed){ let a = (Math.imul(seed | 0, 0x9E3779B1) ^ 0x27d4eb2f) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const G = 2000; let path = null, hov = null, m3 = null;
+function sim(){
+  const {x, K, tau, sig, r, n, mu, seed} = P, T = tau, dt = T / G, u = rng(seed), S = new Float64Array(G + 1), z = new Float64Array(G + 1);
+  for (let i = 1; i <= G; i += 2){ let a = u(); while (a <= 1e-300) a = u(); const b = u(), rr = Math.sqrt(-2 * Math.log(a)); z[i] = rr * Math.cos(2 * Math.PI * b); if (i + 1 <= G) z[i + 1] = rr * Math.sin(2 * Math.PI * b); }
+  S[0] = x; for (let i = 1; i <= G; i++) S[i] = S[i - 1] * Math.exp((mu - sig * sig / 2) * dt + sig * Math.sqrt(dt) * z[i]);
+  const idx = j => Math.round(j * G / n), D = new Float64Array(G + 1), Bk = new Float64Array(G + 1), Xv = new Float64Array(G + 1), C = new Float64Array(G + 1);
+  let j = 0, d = bs(S[0], K, T, sig, r).d, bank = bs(S[0], K, T, sig, r).c - d * S[0];
+  for (let i = 0; i <= G; i++){
+    if (i > 0){ bank *= Math.exp(r * dt); if (j + 1 < n && i === idx(j + 1)){ j++; const nd = bs(S[i], K, T - i * dt, sig, r).d; bank -= (nd - d) * S[i]; d = nd; } }
+    D[i] = d; Bk[i] = bank; Xv[i] = d * S[i] + bank; C[i] = i === G ? Math.max(S[G] - K, 0) : bs(S[i], K, T - i * dt, sig, r).c;
+  }
+  path = {S, D, Bk, Xv, C, T, idx};
+}
+function draw3(){
+  const box = $('bs-p'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !path) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 62, R = W - 16, gap = 20, axis = 22, {S, D, Bk, Xv, C, T, idx} = path, K = P.K;
+  const hTot = H - axis - 3 * gap - 10, h1 = hTot * 0.28, h2 = hTot * 0.18, h3 = hTot * 0.24, h4 = hTot - h1 - h2 - h3;
+  let y = 8; const bands = []; for (const h of [h1, h2, h3, h4]){ bands.push({T: y, B: y + h}); y += h + gap; }
+  const X = i => L + i / G * (R - L);
+  const rng2 = (arrs, extra = []) => { let lo = Infinity, hi = -Infinity; for (const a of arrs) for (const v of a){ if (v < lo) lo = v; if (v > hi) hi = v; } for (const v of extra){ lo = Math.min(lo, v); hi = Math.max(hi, v); } const p = (hi - lo) * 0.08 || 1; return [lo - p, hi + p]; };
+  const specs = [[rng2([S], [K]), 'stock S(t)'], [[-0.05, 1.05], 'shares Δ'], [rng2([Bk], [0]), 'bank account'], [rng2([Xv, C]), 'portfolio vs option']];
+  const Ys = specs.map(([[lo, hi]], k) => v => bands[k].B - (v - lo) / (hi - lo) * (bands[k].B - bands[k].T));
+  m3 = {L, R, X, bands};
+  c.font = `11px ${col.mono}`;
+  specs.forEach(([[lo, hi], name], k) => { const b = bands[k], Y = Ys[k]; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of ticks(lo, hi, 3)){ const yy = Math.round(Y(v)) + 0.5; if (yy < b.T || yy > b.B) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55; c.beginPath(); c.moveTo(L, yy); c.lineTo(R, yy); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(String(+v.toFixed(2)).replace('-', '−'), L - 6, yy); }
+    c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, b.T); c.lineTo(L - 0.5, b.B); c.stroke();
+    c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, b.T); c.font = `11px ${col.mono}`; });
+  // rebalancing dates
+  if (P.n <= 60){ c.strokeStyle = col.ink3; c.globalAlpha = 0.35; c.setLineDash([2, 3]); for (let j = 0; j <= P.n; j++){ const xx = Math.round(X(idx(j))) + 0.5; c.beginPath(); c.moveTo(xx, bands[0].T); c.lineTo(xx, bands[3].B); c.stroke(); } c.setLineDash([]); c.globalAlpha = 1; }
+  const poly = (a, Y, cl, lw) => { c.strokeStyle = cl; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= G; i++){ i ? c.lineTo(X(i), Y(a[i])) : c.moveTo(X(i), Y(a[i])); } c.stroke(); };
+  c.strokeStyle = col.ink3; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Ys[0](K)); c.lineTo(R, Ys[0](K)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = col.ink3; c.font = `11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('K', R - 2, Ys[0](K) - 2);
+  poly(S, Ys[0], col.ink2, 1.3);
+  // shares: filled step
+  c.fillStyle = col.soft; c.beginPath(); c.moveTo(X(0), Ys[1](0)); for (let i = 0; i <= G; i++) c.lineTo(X(i), Ys[1](D[i])); c.lineTo(X(G), Ys[1](0)); c.closePath(); c.fill(); poly(D, Ys[1], col.accent, 2);
+  // bank: fill to zero in neg colour
+  c.fillStyle = col.neg; c.globalAlpha = 0.18; c.beginPath(); c.moveTo(X(0), Ys[2](0)); for (let i = 0; i <= G; i++) c.lineTo(X(i), Ys[2](Bk[i])); c.lineTo(X(G), Ys[2](0)); c.closePath(); c.fill(); c.globalAlpha = 1; poly(Bk, Ys[2], col.neg, 2);
+  c.fillStyle = col.neg; c.font = `11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'bottom'; if (Math.min(...Bk) < 0) c.fillText('below 0: money owed', R - 2, bands[2].B - 2);
+  poly(C, Ys[3], col.path, 2.5); poly(Xv, Ys[3], col.ink, 1.3);
+  // axis
+  c.fillStyle = col.ink3; c.font = `11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const v of ticks(0, T, 6)){ if (X(v / T * G) > R - 70) continue; c.fillText(String(+v.toFixed(3)), X(v / T * G), H - axis + 6); }
+  c.textAlign = 'right'; c.fillText('t (years)', R, H - axis + 6);
+  if (hov !== null){ c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(X(hov)) + 0.5, bands[0].T); c.lineTo(Math.round(X(hov)) + 0.5, bands[3].B); c.stroke(); }
+}
+function text3(){
+  const {S, Xv, C, Bk} = path, err = Xv[G] - C[G], minB = Math.min(...Bk);
+  $('bs-p1').textContent = fm(C[G]); $('bs-p2').textContent = fm(Xv[G]); $('bs-p3').textContent = fsg(err); $('bs-p4').textContent = minB < 0 ? fm(-minB) : '0.00';
+  $('bs-ptxt').innerHTML = `Rebalancing ${P.n} time${P.n > 1 ? 's' : ''} leaves an error of ${fsg(err)} on a payoff of ${fm(C[G])}. More dates make it smaller (roughly like 1/√n): in the limit of continuous rebalancing the portfolio equals c(t, S(t)) at every time. The real drift α changes the path but not the hedging rule: Δ depends only on x, K, τ, σ and r. `
+    + (S[G] > P.K ? 'The call ends in the money: the hedge holds about one share, financed by a loan of about K.' : 'The call ends out of the money: the shares have been sold off and the loan repaid.');
+}
+
+// ---------- wiring
+function syncOut(){ $('bs-xo').textContent = P.x.toFixed(1); $('bs-ko').textContent = P.K; $('bs-tauo').textContent = P.tau.toFixed(2); $('bs-sigo').textContent = Math.round(P.sig * 100) + '%';
+  $('bs-ro').textContent = (P.r * 100).toFixed(1) + '%'; $('bs-mo').textContent = (P.m >= 0 ? '+' : '−') + Math.abs(P.m * 100).toFixed(1) + '%'; $('bs-no').textContent = P.n; $('bs-muo').textContent = Math.round(P.mu * 100) + '%'; }
+function all(){ syncOut(); draw1(); draw2(); text(); sim(); draw3(); text3(); }
+function rd(){ draw1(); draw2(); draw3(); }
+for (const [id, k] of [['bs-x', 'x'], ['bs-k', 'K'], ['bs-tau', 'tau'], ['bs-sig', 'sig'], ['bs-r', 'r'], ['bs-m', 'm'], ['bs-n', 'n'], ['bs-mu', 'mu']])
+  $(id).addEventListener('input', e => { P[k] = Number(e.target.value); all(); });
+$('bs-seed').addEventListener('input', e => { P.seed = Number(e.target.value) || 0; all(); });
+$('bs-new').addEventListener('click', () => { P.seed = 1 + Math.floor(Math.random() * 99999); $('bs-seed').value = P.seed; all(); });
+for (const s of ['long', 'short']) $('bs-' + s).addEventListener('click', () => { P.side = s; $('bs-long').setAttribute('aria-pressed', s === 'long'); $('bs-short').setAttribute('aria-pressed', s === 'short'); all(); });
+// chart 1: drag the price, hover readout
+{ const box = $('bs-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip'); let drag = false;
+  const xAt = e => { const rr = ov.getBoundingClientRect(), px = e.clientX - rr.left; return {px, py: e.clientY - rr.top, v: m1 ? (px - m1.L) / (m1.R - m1.L) * m1.X1 : null}; };
+  const setX = v => { v = Math.max(20, Math.min(200, Math.round(v * 2) / 2)); P.x = v; $('bs-x').value = v; all(); };
+  ov.addEventListener('pointerdown', e => { const p = xAt(e); if (p.v === null) return; drag = true; ov.setPointerCapture(e.pointerId); setX(p.v); });
+  ov.addEventListener('pointerup', () => { drag = false; });
+  ov.addEventListener('pointermove', e => { const p = xAt(e); if (p.v === null) return; if (drag){ setX(p.v); }
+    if (p.px < m1.L || p.px > m1.R){ tip.hidden = true; return; }
+    const g = bs(Math.max(p.v, 1e-9), P.K, P.tau, P.sig, P.r), g0 = bs(P.x, P.K, P.tau, P.sig, P.r);
+    tip.innerHTML = `x = ${p.v.toFixed(1)}<br><small>call c</small> ${fm(g.c)}<br><small>tangent</small> ${fm(g0.c + g0.d * (p.v - P.x))}<br><small>Δ here</small> ${g.d.toFixed(3)}`;
+    tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = (p.px + 14 + tw > box.clientWidth ? p.px - tw - 14 : p.px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(box.clientHeight - th, p.py - th / 2)) + 'px'; });
+  ov.addEventListener('pointerleave', () => { if (!drag) tip.hidden = true; });
+  ov.style.cursor = 'ew-resize'; }
+// chart 3: hover readout
+{ const box = $('bs-p'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
+  ov.addEventListener('pointermove', e => { if (!m3 || !path) return; const rr = ov.getBoundingClientRect(), px = e.clientX - rr.left, py = e.clientY - rr.top;
+    if (px < m3.L || px > m3.R){ hov = null; tip.hidden = true; draw3(); return; }
+    hov = Math.max(0, Math.min(G, Math.round((px - m3.L) / (m3.R - m3.L) * G))); draw3(); const i = hov;
+    tip.innerHTML = `t = ${(i / G * path.T).toFixed(3)}<br><small>S</small> ${fm(path.S[i])}<br><small>shares Δ</small> ${path.D[i].toFixed(3)}<br><small>bank</small> ${fm(path.Bk[i])}<br><small>portfolio</small> ${fm(path.Xv[i])}<br><small>option c</small> ${fm(path.C[i])}`;
+    tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = (px + 14 + tw > box.clientWidth ? px - tw - 14 : px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(box.clientHeight - th, py - th / 2)) + 'px'; });
+  ov.addEventListener('pointerleave', () => { hov = null; tip.hidden = true; draw3(); }); }
+for (const id of ['bs-c', 'bs-d', 'bs-p']) new ResizeObserver(() => rd()).observe($(id));
+new MutationObserver(rd).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rd);
+all();
+})();
 </script>
 </body>
 </html>
