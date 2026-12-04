@@ -3163,7 +3163,7 @@ function text3(){
 let ai = 0, aplay = null;
 function drawA(){
   if (!path) return;
-  const {S, C, T} = path, K = P.K, i = Math.min(ai, G), t = i / G * T, col = css();
+  const {S, C, T} = path, K = P.K, i = Math.min(Math.floor(ai), G), t = i / G * T, col = css();
   // left: two bands
   { const box = $('bs-a1'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W >= 80){
     const c = sizeCanvas(cv, W, H), L = 52, R = W - 12, axis = 22, gap = 22, hb = (H - axis - gap - 10) / 2;
