@@ -250,6 +250,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--truth); out
 .hctl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .hctl output { font-family: var(--f-mono); font-size: 12.5px; min-width: 3ch; }
 
+/* ordering animation: same emissions, angular vs kt order */
+.ordanim { display: grid; gap: 10px; }
+.ordanim h3 { margin: 0; font-family: var(--f-display); font-stretch: 82%; font-weight: 700; font-size: 19px; }
+.oagrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .oagrid { grid-template-columns: minmax(0, 1fr); } }
+.oa { width: 100%; height: auto; background: var(--panel); border: 1px solid var(--line); }
+.oa text { font-family: var(--f-body); fill: var(--fg); }
+.oa .ttl { font-family: var(--f-display); font-stretch: 82%; font-weight: 700; font-size: 24px; }
+.oa .who, .oa .gcap { fill: var(--muted); }
+.oa .q { stroke: var(--fg); stroke-width: 2.6; } .oa .qh { fill: var(--fg); }
+.oa .ghost { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.oa .track { stroke: var(--line); stroke-width: 6; stroke-linecap: round; }
+.oa .done { stroke: var(--muted); stroke-width: 6; stroke-linecap: round; }
+.oa .mk { fill: var(--fg); }
+.oa .bnum { fill: var(--panel); font-weight: 700; text-anchor: middle; }
+
 .chain .pv { fill: var(--fg); } .chain .sv { fill: none; stroke: var(--c-ph); stroke-width: 2; }
 .chain .fl { stroke: var(--c-ph); stroke-width: 2; stroke-dasharray: 6 4; }
 .chain .trk { stroke: var(--c-ch); stroke-width: 1.8; } .chain .lep { stroke: var(--c-lep); stroke-width: 1.8; }
@@ -571,6 +587,19 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
         <div class="card"><svg class="fy" id="sk2" viewBox="0 0 300 174" aria-hidden="true"></svg><div class="cardbar"><button type="button" class="cardplay" data-ord="kt" data-i18n="cardPlay"></button><span class="synctag" data-i18n="syncTag"></span></div><h3 data-i18n="c2h"></h3><div class="who">Pythia 8 · Sherpa CSShower · Herwig 7 dipole · Dire</div><p data-i18n="c2p"></p></div>
         <div class="card"><svg class="fy" id="sk3" viewBox="0 0 300 174" aria-hidden="true"></svg><div class="cardbar"><button type="button" class="cardplay" data-ord="kt" data-i18n="cardPlay"></button><span class="synctag" data-i18n="syncTag"></span></div><h3 data-i18n="c3h"></h3><div class="who">Vincia · PanScales · Alaric (Sherpa 3)</div><p data-i18n="c3p"></p></div>
       </div>
+      <div class="ordanim">
+        <h3 data-i18n="oaH"></h3>
+        <p class="cap" data-i18n="oaP"></p>
+        <div class="hctl">
+          <button class="primary" type="button" id="oaPlay" data-i18n="play"></button>
+          <input type="range" id="oaT" min="0" max="1000" value="1000" aria-label="t">
+          <output id="oaOut"></output>
+        </div>
+        <div class="oagrid">
+          <svg class="oa" id="oaAng" viewBox="0 0 610 385" role="img" aria-label="Angular ordering"></svg>
+          <svg class="oa" id="oaKt" viewBox="0 0 610 385" role="img" aria-label="kt ordering"></svg>
+        </div>
+      </div>
     </section>
 
     <dialog id="genDlg" class="gdlg" aria-labelledby="genTitle">
@@ -811,6 +840,9 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
       c2h: 'Dipolos ordenados en k<sub>t</sub>', c2p: 'Cada emisión la hace un dipolo de color: un emisor radia y un espectador absorbe el retroceso, así se conserva el momento en cada paso. Ordenar en k<sub>t</sub> facilita combinar con elementos de matriz de varias multiplicidades.',
       c3h: 'Antenas y showers NLL', c3p: 'Una antena trata al par de color como un único radiador. La generación reciente cuida cómo se reparte el retroceso para alcanzar precisión logarítmica de siguiente orden (NLL), que los showers anteriores pierden en algunos observables.',
       sk: { emit: 'emisor', spec: 'espectador', recoil: 'retroceso', ant: 'antena' },
+      oaH: 'Mismas emisiones, otro orden',
+      oaP: 'Los cinco gluones son los mismos en los dos paneles (mismo color = misma emisión); solo cambia la variable de evolución que decide cuál sale primero. A la izquierda el shower va de ángulo θ grande a chico; a la derecha, de momento transversal k<sub>t</sub> grande a chico (acá, la altura de cada gluón: k<sub>t</sub> ≈ p sen θ). El gluón azul, abierto y blando, es la primera emisión con ordenamiento angular y la última con ordenamiento en k<sub>t</sub>. Dibujo esquemático.',
+      oa: { angT: 'Ordenamiento angular', angW: 'Herwig 7', angR: 'primero el ángulo más grande:  θ₁ > θ₂ > θ₃ > …', ktT: 'Ordenamiento en kₜ', ktW: 'Pythia 8 · Sherpa · Vincia', ktR: 'primero el mayor momento transversal:  kₜ₁ > kₜ₂ > …', gAng: 'ángulo θ: grande → chico', gKt: 'momento transversal kₜ: grande → chico', order: 'orden de emisión:' },
       cardsCap: 'Cada tarjeta dibuja las mismas emisiones del plano de Lund como un diagrama: el gluón sale del quark con su ángulo Δ y con un largo que crece con ln k<sub>t</sub>, y el número indica su lugar en el orden de ese esquema. Al reproducir, solo la tarjeta que comparte el orden elegido se anima junto con el plano (queda resaltada y coincide punto por punto); las demás muestran el shower completo. Pasá el mouse por un punto o por un gluón para ver la misma emisión en todas las vistas.',
       genBtn: '¿Cómo se generan?', genTitle: 'Cómo genera las emisiones un shower real',
       genBody: '<p class="aside">En este plano de Lund el número de emisiones está fijo en 18 para que el gráfico se vea lleno: es una elección de ilustración, no un resultado físico. Las posiciones sí siguen aproximadamente la densidad correcta.</p><h4>Una emisión por vez</h4><p>Un shower real no recibe como dato cuántas emisiones hacer. Las genera de a una, y el número es lo que resulta cuando se detiene:</p><ol><li><b>Empieza</b> con un partón a la escala dura \\(t_0 \\sim Q\\). La variable \\(t\\) es la de evolución de cada esquema: \\(\\tilde q\\) en Herwig, \\(k_t\\) en Pythia, etc.</li><li><b>Elige la escala de la próxima emisión</b> \\(t < t_{\\text{actual}}\\) con el factor de forma de Sudakov, la probabilidad de que <i>no</i> haya emisión entre las dos escalas:<div class="eq">\\[ \\Delta(t_{\\text{actual}},\\,t) = \\exp\\left[-\\int_{t}^{t_{\\text{actual}}}\\frac{dt\'}{t\'}\\int dz\\,\\frac{\\alpha_s}{2\\pi}\\,P(z)\\right] \\]</div>Se sortea \\(r \\in (0,1)\\) y se resuelve \\(\\Delta = r\\). En la práctica se usa el <b>algoritmo de veto</b>: se muestrea de una cota superior más simple y se acepta cada intento con probabilidad (valor verdadero)/(cota).</li><li><b>Si \\(t\\) queda sobre el corte</b> \\(t_{\\text{cut}}\\) (\\(k_t \\sim Q_0 \\approx 1\\) GeV), se hace la emisión: se sortea \\(z\\) (y \\(\\varphi\\)) según la función de splitting \\(P(z)\\), se aplica el retroceso (dipolo, antena…) y se repite el paso 2 desde \\(t\\).</li><li><b>Si \\(t\\) cae bajo el corte</b>, ese partón deja de radiar. Cada partón saliente, incluidos los gluones emitidos, sigue su propia cadena: esas son las ramas secundarias. En el plano de Lund primario solo aparecen las emisiones del partón principal.</li></ol><p>Así, la multiplicidad es una variable aleatoria que cambia de evento a evento.</p><h4>Qué fija el número típico</h4><p>A orden logarítmico dominante, la densidad de emisiones primarias en el plano de Lund es casi uniforme:</p><div class="eq">\\[ dN \\simeq \\frac{2\\alpha_s C}{\\pi}\\; d\\ln\\frac{1}{\\Delta}\\; d\\ln k_t \\]</div><ul><li>\\(C = C_F = 4/3\\) para un jet de quark y \\(C_A = 3\\) para uno de gluón: los jets de gluón radian unas \\(9/4\\) veces más.</li><li>El número medio de emisiones primarias es esa densidad por el área del triángulo, \\(\\approx \\tfrac12 \\left[\\ln(p_T R/Q_0)\\right]^2\\). Para \\(p_T = 200\\) GeV y \\(R = 0.4\\) el área es \\(\\approx 9.6\\).</li><li>Con \\(\\alpha_s\\) corriendo entre \\(\\sim 0.15\\) y \\(\\sim 0.5\\) (más grande a \\(k_t\\) bajo), salen unas pocas emisiones primarias por encima de 1 GeV en un jet de quark, y alrededor del doble en uno de gluón. En esa aproximación el conteo es casi poissoniano.</li><li>Sumando las ramas secundarias, al final del shower hay muchos más partones: decenas. Ese número crece con la energía del jet aproximadamente como \\(\\exp\\sqrt{c\\,\\ln Q}\\), como predice MLLA.</li></ul>',
@@ -924,6 +956,9 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
       c2h: 'k<sub>t</sub>-ordered dipoles', c2p: 'Each emission comes from a colour dipole: an emitter radiates and a spectator absorbs the recoil, so momentum is conserved at every step. Ordering in k<sub>t</sub> makes it easier to merge with matrix elements of several multiplicities.',
       c3h: 'Antennae and NLL showers', c3p: 'An antenna treats the colour pair as a single radiator. The latest generation takes care of how recoil is shared so the shower reaches next-to-leading-logarithmic (NLL) accuracy, which earlier showers lose for some observables.',
       sk: { emit: 'emitter', spec: 'spectator', recoil: 'recoil', ant: 'antenna' },
+      oaH: 'Same emissions, different order',
+      oaP: 'The five gluons are the same in both panels (same colour = same emission); only the evolution variable that decides which one comes first changes. On the left the shower goes from large to small angle θ; on the right from large to small transverse momentum k<sub>t</sub> (here the height of each gluon: k<sub>t</sub> ≈ p sin θ). The wide, soft blue gluon is the first emission with angular ordering and the last one with k<sub>t</sub> ordering. Schematic picture.',
+      oa: { angT: 'Angular ordering', angW: 'Herwig 7', angR: 'largest angle first:  θ₁ > θ₂ > θ₃ > …', ktT: 'kₜ ordering', ktW: 'Pythia 8 · Sherpa · Vincia', ktR: 'largest transverse momentum first:  kₜ₁ > kₜ₂ > …', gAng: 'angle θ: large → small', gKt: 'transverse momentum kₜ: large → small', order: 'emission order:' },
       cardsCap: 'Each card draws the same emissions as the Lund plane as a diagram: the gluon leaves the quark at its angle Δ, with a length that grows with ln k<sub>t</sub>, and the number gives its place in that scheme\'s order. On play, only the card that shares the chosen order animates with the plane (it is highlighted and matches it point for point); the others show the complete shower. Hover a point or a gluon to see the same emission in every view.',
       genBtn: 'How are they generated?', genTitle: 'How a real shower generates emissions',
       genBody: '<p class="aside">In this Lund plane the number of emissions is fixed at 18 so the plot looks full: it is an illustrative choice, not a physical result. The positions do roughly follow the right density.</p><h4>One emission at a time</h4><p>A real shower is never told how many emissions to make. It generates them one by one, and the count is whatever comes out when it stops:</p><ol><li><b>Start</b> with a parton at the hard scale \\(t_0 \\sim Q\\). The variable \\(t\\) is each scheme\'s evolution variable: \\(\\tilde q\\) in Herwig, \\(k_t\\) in Pythia, and so on.</li><li><b>Pick the next emission scale</b> \\(t < t_{\\text{current}}\\) with the Sudakov form factor, the probability of <i>no</i> emission between the two scales:<div class="eq">\\[ \\Delta(t_{\\text{current}},\\,t) = \\exp\\left[-\\int_{t}^{t_{\\text{current}}}\\frac{dt\'}{t\'}\\int dz\\,\\frac{\\alpha_s}{2\\pi}\\,P(z)\\right] \\]</div>Draw \\(r \\in (0,1)\\) and solve \\(\\Delta = r\\). In practice generators use the <b>veto algorithm</b>: sample from a simpler overestimate and accept each trial with probability (true value)/(overestimate).</li><li><b>If \\(t\\) is above the cutoff</b> \\(t_{\\text{cut}}\\) (\\(k_t \\sim Q_0 \\approx 1\\) GeV), make the emission: sample \\(z\\) (and \\(\\varphi\\)) from the splitting function \\(P(z)\\), apply recoil (dipole, antenna, …) and repeat step 2 from \\(t\\).</li><li><b>If \\(t\\) falls below the cutoff</b>, that parton stops radiating. Every outgoing parton, including the emitted gluons, runs its own chain: those are the secondary branches. Only the leading parton\'s emissions appear in the primary Lund plane.</li></ol><p>So the multiplicity is a random variable that changes from event to event.</p><h4>What sets the typical number</h4><p>At leading log, the density of primary emissions in the Lund plane is nearly uniform:</p><div class="eq">\\[ dN \\simeq \\frac{2\\alpha_s C}{\\pi}\\; d\\ln\\frac{1}{\\Delta}\\; d\\ln k_t \\]</div><ul><li>\\(C = C_F = 4/3\\) for a quark jet and \\(C_A = 3\\) for a gluon jet: gluon jets radiate about \\(9/4\\) as much.</li><li>The mean number of primary emissions is that density times the triangle\'s area, \\(\\approx \\tfrac12 \\left[\\ln(p_T R/Q_0)\\right]^2\\). For \\(p_T = 200\\) GeV and \\(R = 0.4\\) the area is \\(\\approx 9.6\\).</li><li>With \\(\\alpha_s\\) running between \\(\\sim 0.15\\) and \\(\\sim 0.5\\) (larger at low \\(k_t\\)), a quark jet gets a few primary emissions above 1 GeV and a gluon jet about twice as many. In that approximation the count is close to Poisson.</li><li>Adding the secondary branches, the shower ends with many more partons: dozens. That number grows with the jet energy roughly like \\(\\exp\\sqrt{c\\,\\ln Q}\\), as MLLA predicts.</li></ul>',
@@ -1571,6 +1606,80 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
     requestAnimationFrame(step);
   }
 
+  // ---------- ordering animation: the same five emissions in angular and in kt order ----------
+  const OA = (() => {
+    const D2R = Math.PI / 180, COL = ['--c-ch', '--c-ph', '--c-nh', '--c-lep', '--truth'];
+    // origin along the quark (px), angle (deg), momentum (px); kt = p sin(theta) is the height of the tip
+    const EM = [{ x: 40, th: 65, p: 40 }, { x: 95, th: 42, p: 120 }, { x: 155, th: 28, p: 115 }, { x: 200, th: 18, p: 330 }, { x: 230, th: 9, p: 270 }]
+      .map((e, i) => ({ ...e, i, kt: e.p * Math.sin(e.th * D2R) }));
+    const T0 = 0.6, SWEEP = 7.5, GROW = 0.45, TEND = T0 + SWEEP + GROW + 0.1;
+    const SCH = [{ id: 'oaAng', key: 'ang', val: e => e.th, max: 70 }, { id: 'oaKt', key: 'kt', val: e => e.kt, max: 110 }];
+    function gluon(ax, ay, bx, by, col) {
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy); if (len < 1) return '';
+      const ux = dx / len, uy = dy / len, nx = uy, ny = -ux, N = Math.max(1, Math.round(len / 9)), r = len / (2 * Math.PI * N), d = 3.6, steps = N * 16;
+      let p = '';
+      for (let i = 0; i <= steps; i++) { const t = i / steps * 2 * Math.PI * N, al = r * t - d * Math.sin(t), off = d - d * Math.cos(t);
+        p += (i ? 'L' : 'M') + (ax + ux * al + nx * off).toFixed(1) + ' ' + (ay + uy * al + ny * off).toFixed(1); }
+      return `<path d="${p}" style="fill:none;stroke:var(${col});stroke-width:2.4;stroke-linecap:round"/>`;
+    }
+    function panel(S, time) {
+      const tx = T_().oa, Y = 250, X0 = 30;
+      const s = Math.min(1, Math.max(0, (time - T0) / SWEEP)), thr = S.max * (1 - s);
+      const order = EM.slice().sort((a, b) => S.val(b) - S.val(a)), seq = [];
+      let h = `<text class="ttl" x="16" y="34">${tx[S.key + 'T']}</text><text class="who" x="16" y="56" font-size="14">${tx[S.key + 'W']}</text>`;
+      h += `<text x="16" y="82" font-size="15">${tx[S.key + 'R']}</text>`;
+      h += `<line class="q" x1="${X0}" y1="${Y}" x2="560" y2="${Y}"/><path class="qh" d="M 300 ${Y} l -11 -6 l 0 12 z"/>`;
+      h += `<circle class="qh" cx="${X0}" cy="${Y}" r="5"/><text x="568" y="${Y + 5}" font-size="16">q</text>`;
+      order.forEach((e, k) => {
+        const tA = T0 + (1 - S.val(e) / S.max) * SWEEP, g = Math.min(1, Math.max(0, (time - tA) / GROW));
+        const col = COL[e.i], ox = X0 + e.x, tx_ = ox + e.p * Math.cos(e.th * D2R), ty = Y - e.p * Math.sin(e.th * D2R);
+        h += `<line class="ghost" x1="${ox}" y1="${Y}" x2="${tx_.toFixed(1)}" y2="${ty.toFixed(1)}"/>`;
+        if (g <= 0) return;
+        h += gluon(ox, Y, ox + (tx_ - ox) * g, Y + (ty - Y) * g, col);
+        if (S.key === 'ang') {
+          const R = 26 + 4 * k, a = e.th * D2R * g;
+          h += `<path d="M ${ox + R} ${Y} A ${R} ${R} 0 0 0 ${(ox + R * Math.cos(a)).toFixed(1)} ${(Y - R * Math.sin(a)).toFixed(1)}" style="fill:none;stroke:var(${col});stroke-width:2"/>`;
+          if (g >= 1 && e.th > 10) h += `<text x="${(ox + (R + 12) * Math.cos(a / 2)).toFixed(1)}" y="${(Y - (R + 12) * Math.sin(a / 2) + 5).toFixed(1)}" font-size="13" text-anchor="middle" style="fill:var(${col})">θ</text>`;
+        } else if (g >= 1) {
+          h += `<line x1="${tx_.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${tx_.toFixed(1)}" y2="${Y}" style="stroke:var(${col});stroke-width:2;stroke-dasharray:5 4"/>`;
+          h += `<text x="${(tx_ + 6).toFixed(1)}" y="${((ty + Y) / 2 + 5).toFixed(1)}" font-size="13" style="fill:var(${col})">kₜ</text>`;
+        }
+        if (g >= 1) {
+          const pop = 1 + 0.5 * Math.max(0, 1 - (time - tA - GROW) / 0.35);
+          h += `<circle cx="${tx_.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(12 * pop).toFixed(1)}" style="fill:var(${col})"/><text class="bnum" x="${tx_.toFixed(1)}" y="${(ty + 5).toFixed(1)}" font-size="${(14 * pop).toFixed(1)}">${k + 1}</text>`;
+        }
+        seq.push(e.i);
+      });
+      const GY = 305, GX0 = 40, GX1 = 540, gx = v => GX0 + (1 - v / S.max) * (GX1 - GX0);
+      h += `<text class="gcap" x="${GX0}" y="${GY - 18}" font-size="13">${tx[S.key === 'ang' ? 'gAng' : 'gKt']}</text>`;
+      h += `<line class="track" x1="${GX0}" y1="${GY + 8}" x2="${GX1}" y2="${GY + 8}"/><line class="done" x1="${GX0}" y1="${GY + 8}" x2="${gx(thr).toFixed(1)}" y2="${GY + 8}"/>`;
+      EM.forEach(e => { const on = seq.includes(e.i); h += `<circle cx="${gx(S.val(e)).toFixed(1)}" cy="${GY + 8}" r="6" style="fill:var(${on ? COL[e.i] : '--panel'});stroke:var(${COL[e.i]});stroke-width:2"/>`; });
+      h += `<path class="mk" d="M ${gx(thr).toFixed(1)} ${GY - 2} l -6 -9 l 12 0 z"/>`;
+      h += `<text x="${GX0}" y="${GY + 50}" font-size="15">${tx.order}</text>`;
+      order.forEach((e, k) => {
+        const cx = GX0 + 160 + k * 44, on = seq.includes(e.i);
+        h += `<circle cx="${cx}" cy="${GY + 45}" r="13" style="fill:var(${on ? COL[e.i] : '--panel'});stroke:var(${on ? COL[e.i] : '--line'});stroke-width:1.5"/>`;
+        if (on) h += `<text class="bnum" x="${cx}" y="${GY + 50}" font-size="14">${k + 1}</text>`;
+        if (k < 4) h += `<text class="gcap" x="${cx + 22}" y="${GY + 50}" font-size="14" text-anchor="middle">→</text>`;
+      });
+      return h;
+    }
+    const st = { t: TEND, playing: false };
+    function draw(t = st.t) {
+      st.t = t;
+      for (const S of SCH) document.getElementById(S.id).innerHTML = panel(S, t);
+      document.getElementById('oaT').value = Math.round(t / TEND * 1000);
+      document.getElementById('oaOut').textContent = (t / TEND).toFixed(2);
+    }
+    function play() {
+      if (st.playing) return; st.playing = true;
+      const t0 = performance.now();
+      const step = now => { const t = Math.min(TEND, (now - t0) / 1000); draw(t); if (t < TEND) requestAnimationFrame(step); else st.playing = false; };
+      requestAnimationFrame(step);
+    }
+    return { draw, play, seek: v => { if (!st.playing) draw(v / 1000 * TEND); }, TEND };
+  })();
+
   // ---------- hadronization ----------
   const lerp2 = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   const smooth = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
@@ -1709,7 +1818,7 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
     document.getElementById('scale').innerHTML = h;
   }
 
-  function drawTruthTab() { drawHard(); drawSketches(); syncOrdWho(); drawLund(); drawHad(); drawChain(); drawFeyDec(); drawScale(); }
+  function drawTruthTab() { drawHard(); drawSketches(); syncOrdWho(); drawLund(); OA.draw(); drawHad(); drawChain(); drawFeyDec(); drawScale(); }
 
   // =====================================================================
   // ---------- tagging tab: toy heavy-flavour jets in the transverse plane ----------
@@ -2110,6 +2219,8 @@ button { font-family: var(--f-display); font-weight: 600; font-size: 13px; lette
   cv.addEventListener('pointerleave', () => setLundHover(null));
   hadT.addEventListener('input', drawHad);
   document.getElementById('hadPlay').addEventListener('click', playHad);
+  document.getElementById('oaPlay').addEventListener('click', OA.play);
+  document.getElementById('oaT').addEventListener('input', e => OA.seek(+e.target.value));
   document.querySelectorAll('.pipe button').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
   new ResizeObserver(() => { if (state.view === 'truth') drawLund(); }).observe(cv);
 
