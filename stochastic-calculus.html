@@ -6,6 +6,8 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}/* Chapter 6: BSM and the Greeks */
 .rw-chart.bs-chart{height:440px}
 .rw-chart.bs-pchart{height:560px}
+.bs-agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:900px){ .bs-agrid{grid-template-columns:minmax(0,1fr)} }
 .bs-sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .bs-col{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;min-width:0}
 .bs-col h4{margin:0 0 8px;font:600 13px var(--f-body);letter-spacing:.04em;text-transform:uppercase}
@@ -992,6 +994,22 @@ td.pqc{text-align:left}
         </div>
         <div class="idea" id="bs-idea" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section class="panel c2-sec" id="bs-anim">
+      <div class="head"><h3>Time moves forward: the stock path and the price curve together</h3><span class="eyebrow" id="bs-acap"></span></div>
+      <p class="sub">Left: one simulated stock path and the option price along it, <i>c</i>(<i>t</i>, <i>S</i>(<i>t</i>)). Right: the same option price as a function of the stock price. As time passes the curve <i>c</i>(<i>t</i>, ·) sinks onto the payoff (<i>x</i> − <i>K</i>)⁺, and the dot (<i>S</i>(<i>t</i>), <i>c</i>(<i>t</i>, <i>S</i>(<i>t</i>))) rides on it: moving sideways when the stock moves, and dropping with the curve as time runs out. The path is the one used in the hedging section below; the market comes from the panel at the top.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <button class="btn" id="bs-aplay" type="button" style="min-width:92px">▶ Play</button>
+        <div class="field" style="flex:1;min-width:220px"><label for="bs-at">Time <i>t</i></label><div class="tline"><input id="bs-at" type="range" min="0" max="2000" step="1" value="0"><output id="bs-ato">0</output></div></div>
+        <div class="field"><label for="bs-asp">Speed</label><select id="bs-asp"><option value="20">slow</option><option value="10" selected>normal</option><option value="5">fast</option></select></div>
+        <button class="btn" id="bs-anew" type="button">New path</button>
+      </div>
+      <div class="bs-agrid">
+        <div class="rw-chart" id="bs-a1" style="height:400px"><canvas></canvas></div>
+        <div class="rw-chart" id="bs-a2" style="height:400px"><canvas></canvas></div>
+      </div>
+      <div class="legend"><span><i class="ln" style="--c:var(--accent)"></i>stock <em>S</em>(<em>t</em>)</span><span><i class="ln" style="--c:var(--path)"></i>option price <em>c</em>(<em>t</em>, <em>S</em>(<em>t</em>))</span><span><i class="ln" style="--c:var(--path)"></i>curve <em>c</em>(<em>t</em>, ·) now</span><span><i class="ln" style="--c:var(--ink-3)"></i>curve at <em>t</em> = 0 and payoff</span><span><i style="--c:var(--ink-3);--b:var(--ink-3);width:8px;height:8px;border-radius:50%"></i>where the dot has been (older = fainter)</span></div>
     </section>
 
     <section class="panel c2-sec">
@@ -3141,11 +3159,76 @@ function text3(){
     + (S[G] > P.K ? 'The call ends in the money: the hedge holds about one share, financed by a loan of about K.' : 'The call ends out of the money: the shares have been sold off and the loan repaid.');
 }
 
+// ---------- time-forward animation: S(t), c(t,S(t)) and the curve c(t, .)
+let ai = 0, aplay = null;
+function drawA(){
+  if (!path) return;
+  const {S, C, T} = path, K = P.K, i = Math.min(ai, G), t = i / G * T, col = css();
+  // left: two bands
+  { const box = $('bs-a1'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W >= 80){
+    const c = sizeCanvas(cv, W, H), L = 52, R = W - 12, axis = 22, gap = 22, hb = (H - axis - gap - 10) / 2;
+    const bands = [{T: 8, B: 8 + hb}, {T: 8 + hb + gap, B: 8 + 2 * hb + gap}], X = j => L + j / G * (R - L);
+    let slo = K, shi = K; for (const v of S){ slo = Math.min(slo, v); shi = Math.max(shi, v); } const sp = (shi - slo) * 0.08; slo -= sp; shi += sp;
+    let chi = 0; for (const v of C) chi = Math.max(chi, v); chi = chi * 1.1 || 1;
+    const Ys = v => bands[0].B - (v - slo) / (shi - slo) * (bands[0].B - bands[0].T), Yc = v => bands[1].B - v / chi * (bands[1].B - bands[1].T);
+    c.font = `11px ${col.mono}`;
+    for (const [b, Y, lo, hi, name] of [[bands[0], Ys, slo, shi, 'stock S(t)'], [bands[1], Yc, 0, chi, 'option c(t, S(t))']]){
+      c.textAlign = 'right'; c.textBaseline = 'middle';
+      for (const v of ticks(lo, hi, 3)){ const y = Math.round(Y(v)) + 0.5; if (y < b.T || y > b.B) continue; c.strokeStyle = col.rule; c.globalAlpha = 0.55; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(String(+v.toFixed(1)), L - 6, y); }
+      c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, b.T); c.lineTo(L - 0.5, b.B); c.stroke();
+      c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, b.T); c.font = `11px ${col.mono}`; }
+    c.strokeStyle = col.ink3; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Ys(K)); c.lineTo(R, Ys(K)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col.ink3; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('K', R - 2, Ys(K) - 2);
+    const poly = (a, Y, cl, lw) => { c.strokeStyle = cl; c.lineWidth = lw; c.beginPath(); for (let j = 0; j <= i; j++){ j ? c.lineTo(X(j), Y(a[j])) : c.moveTo(X(j), Y(a[j])); } c.stroke(); };
+    poly(S, Ys, col.accent, 1.6); poly(C, Yc, col.path, 2);
+    c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(X(i)) + 0.5, bands[0].T); c.lineTo(Math.round(X(i)) + 0.5, bands[1].B); c.stroke();
+    for (const [y, cl] of [[Ys(S[i]), col.accent], [Yc(C[i]), col.path]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(X(i), y, 5.5, 0, 2 * Math.PI); c.fill(); c.stroke(); }
+    c.fillStyle = col.ink3; c.font = `11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const v of ticks(0, T, 5)){ const x = X(v / T * G); if (x > R - 60) continue; c.fillText(String(+v.toFixed(3)), x, H - axis + 6); }
+    c.textAlign = 'right'; c.fillText('t (years)', R, H - axis + 6);
+  } }
+  // right: c vs x
+  { const box = $('bs-a2'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W >= 80){
+    const c = sizeCanvas(cv, W, H), L = 52, R = W - 14, Tp = 12, B = H - 30, tau = Math.max(T - t, 0), {sig, r} = P;
+    let xlo = Math.min(K, ...S), xhi = Math.max(K, ...S); const xs = (xhi - xlo) * 0.25 + 1; xlo = Math.max(0, xlo - xs); xhi += xs;
+    const yhi = Math.max(bs(xhi, K, T, sig, r).c, xhi - K) * 1.08, X = v => L + (v - xlo) / (xhi - xlo) * (R - L), Y = v => B - v / yhi * (B - Tp);
+    frame(c, col, L, R, Tp, B, X, Y, xlo, xhi, 0, yhi, 'stock price x', 'option value');
+    c.save(); c.beginPath(); c.rect(L, Tp, R - L, B - Tp); c.clip();
+    const curve = (tt, cl, lw, dash, alpha) => { c.strokeStyle = cl; c.lineWidth = lw; c.setLineDash(dash); c.globalAlpha = alpha; c.beginPath();
+      for (let k = 0; k <= 300; k++){ const v = xlo + (xhi - xlo) * k / 300, y = Y(bs(v, K, tt, sig, r).c); k ? c.lineTo(X(v), y) : c.moveTo(X(v), y); } c.stroke(); c.setLineDash([]); c.globalAlpha = 1; };
+    curve(0, col.ink3, 1.5, [6, 4], 1); curve(T, col.ink3, 1.5, [], 0.55); curve(tau, col.path, 2.8, [], 1);
+    // trail
+    c.fillStyle = col.ink; const st = Math.max(1, Math.round(G / 160));
+    for (let j = 0; j < i; j += st){ c.globalAlpha = 0.08 + 0.5 * j / Math.max(i, 1); c.beginPath(); c.arc(X(S[j]), Y(C[j]), 2.2, 0, 2 * Math.PI); c.fill(); } c.globalAlpha = 1;
+    // tangent at the dot
+    const g = bs(S[i], K, tau, sig, r), w = (xhi - xlo) * 0.14;
+    c.strokeStyle = col.accent; c.lineWidth = 2; c.beginPath(); c.moveTo(X(S[i] - w), Y(C[i] - g.d * w)); c.lineTo(X(S[i] + w), Y(C[i] + g.d * w)); c.stroke();
+    c.restore();
+    // guides to the axes
+    c.strokeStyle = col.ink3; c.setLineDash([3, 3]); c.lineWidth = 1; c.beginPath(); c.moveTo(X(S[i]), Y(C[i])); c.lineTo(X(S[i]), B); c.moveTo(X(S[i]), Y(C[i])); c.lineTo(L, Y(C[i])); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col.accent; c.beginPath(); c.moveTo(X(S[i]), B + 1); c.lineTo(X(S[i]) - 6, B + 10); c.lineTo(X(S[i]) + 6, B + 10); c.closePath(); c.fill();
+    c.fillStyle = col.path; c.beginPath(); c.moveTo(L - 1, Y(C[i])); c.lineTo(L - 10, Y(C[i]) - 6); c.lineTo(L - 10, Y(C[i]) + 6); c.closePath(); c.fill();
+    c.fillStyle = col.path; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(X(S[i]), Y(C[i]), 6.5, 0, 2 * Math.PI); c.fill(); c.stroke();
+    label(c, col, `τ = ${tau.toFixed(3)}   Δ = ${g.d.toFixed(3)}`, R - 6, Tp + 12, col.ink2, 'right', 'middle', true);
+    label(c, col, `(S, c) = (${S[i].toFixed(1)}, ${C[i].toFixed(2)})`, X(S[i]) + (X(S[i]) > (L + R) / 2 ? -12 : 12), Y(C[i]) - 16, col.path, X(S[i]) > (L + R) / 2 ? 'right' : 'left');
+  } }
+  $('bs-at').max = G; $('bs-at').value = i; $('bs-ato').textContent = (t).toFixed(3);
+  $('bs-acap').textContent = i >= G ? 'expiry: the curve is the payoff' : `t = ${t.toFixed(3)} of T = ${T.toFixed(2)}`;
+}
+function astop(){ if (aplay){ cancelAnimationFrame(aplay); aplay = null; } $('bs-aplay').textContent = '▶ Play'; }
+function astart(){ if (ai >= G) ai = 0; const dur = Number($('bs-asp').value) * 1000; let last = null; $('bs-aplay').textContent = '❚❚ Pause';
+  const step = now => { if (last !== null) ai = Math.min(G, ai + (now - last) / dur * G); last = now; drawA(); if (ai < G) aplay = requestAnimationFrame(step); else astop(); };
+  aplay = requestAnimationFrame(step); }
+$('bs-aplay').addEventListener('click', () => { if (aplay) astop(); else astart(); });
+$('bs-at').addEventListener('input', e => { astop(); ai = Number(e.target.value); drawA(); });
+$('bs-anew').addEventListener('click', () => { astop(); ai = 0; P.seed = 1 + Math.floor(Math.random() * 99999); $('bs-seed').value = P.seed; all(); });
+new ResizeObserver(() => drawA()).observe($('bs-a1')); new ResizeObserver(() => drawA()).observe($('bs-a2'));
+
 // ---------- wiring
 function syncOut(){ $('bs-xo').textContent = P.x.toFixed(1); $('bs-ko').textContent = P.K; $('bs-tauo').textContent = P.tau.toFixed(2); $('bs-sigo').textContent = Math.round(P.sig * 100) + '%';
   $('bs-ro').textContent = (P.r * 100).toFixed(1) + '%'; $('bs-mo').textContent = (P.m >= 0 ? '+' : '−') + Math.abs(P.m * 100).toFixed(1) + '%'; $('bs-no').textContent = P.n; $('bs-muo').textContent = Math.round(P.mu * 100) + '%'; }
-function all(){ syncOut(); draw1(); draw2(); text(); sim(); draw3(); text3(); }
-function rd(){ draw1(); draw2(); draw3(); }
+function all(){ syncOut(); draw1(); draw2(); text(); sim(); draw3(); text3(); drawA(); }
+function rd(){ draw1(); draw2(); draw3(); drawA(); }
 for (const [id, k] of [['bs-x', 'x'], ['bs-k', 'K'], ['bs-tau', 'tau'], ['bs-sig', 'sig'], ['bs-r', 'r'], ['bs-m', 'm'], ['bs-n', 'n'], ['bs-mu', 'mu']])
   $(id).addEventListener('input', e => { P[k] = Number(e.target.value); all(); });
 $('bs-seed').addEventListener('input', e => { P.seed = Number(e.target.value) || 0; all(); });
