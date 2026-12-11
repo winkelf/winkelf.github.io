@@ -291,6 +291,11 @@ section ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
 .pbtns button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 #t-min td, #t-min th, #t-zoom td, #t-zoom th { white-space: nowrap; }
 .controls .plog { margin-left: 8px; }
+:root { --oth: #c9cbbd; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --oth: #5c5f50; } }
+:root[data-theme="dark"] { --oth: #5c5f50; }
+.figsub { font-size: 0.88rem; color: var(--ink-2); max-width: 70ch; }
+#ex-sum { white-space: normal; line-height: 1.7; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -339,6 +344,16 @@ section ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width:
 <section>
   <h2><span class="step">3</span>Two effects, two answers</h2>
   <p>The thin lines are the exact size ratio for every ν from 0.1 to 2000. It never settles smoothly: it saw-tooths, because P(<i>t</i> &gt; <i>Z</i>²) jumps each time one of the few possible values of <i>t</i> crosses the critical value. The jumps shrink only like 1/√ν. Toys see exactly the same jumps, since they generate the same integer data, so this is <b>discreteness</b>, not a failure of Wilks. The thick lines average the ratio over ±26% in ν. What remains is the genuine <b>asymptotic bias</b> of the χ² shape, and it dies out much sooner.</p>
+  <figure>
+    <div class="figtitle">Anatomy of one point on the curve below</div>
+    <p class="figsub">Pick ν and a significance level. Top: every possible count <i>n</i> gives one value of <i>t</i>; the test rejects the outcomes above the critical line <i>Z</i>². Bottom: the Poisson probability of each <i>n</i>. The true size is the sum of the coloured bars; dividing it by the χ² tail probability gives one point of the curve.</p>
+    <div class="pbtns" id="ex-lvl"></div>
+    <div class="chart" id="explain"></div>
+    <div class="controls"><label for="s-exnu">expected events ν</label><input type="range" id="s-exnu" min="-0.3" max="1.78" step="0.002" value="0.699"><span class="readout"><b id="o-exnu"></b></span></div>
+    <div class="eq" id="ex-sum"></div>
+    <figcaption>Slide ν slowly and watch a dot cross the line: its bar switches colour and the true size jumps. That jump is one tooth of the sawtooth. Between crossings the set of rejected <i>n</i> stays the same while their probabilities drift smoothly, which gives the sloped edges between teeth. The marker and the shaded window on the next chart show where this point sits, and which neighbours the averaged curve mixes in.</figcaption>
+  </figure>
+
   <figure>
     <div class="figtitle">True size / nominal α</div>
     <div class="legend" id="lg-size"></div>
@@ -484,6 +499,55 @@ function drawCdf() {
   $("ro-cdf").innerHTML = LEVELS.map(([lab, z]) => { const a = chi2sf1(z * z), s = sizeT(nu, z * z); return `<span>${lab}: true size <b>${s.toPrecision(3)}</b> vs ${a.toPrecision(3)} → ratio <b>${fmt(s / a)}</b></span>`; }).join("");
 }
 
+
+// ---------- section 3a: anatomy of one point ----------
+let EXLVL = 1;
+function exNu() { return Math.pow(10, +$("s-exnu").value); }
+function drawExplain() {
+  const nu = exNu(), [lab, z] = LEVELS[EXLVL], c = z * z, a = chi2sf1(c), col = css(LCOL[EXLVL]);
+  $("o-exnu").textContent = `ν = ${fmt(nu, 2)}`;
+  const n0 = Math.max(0, Math.floor(nu - 4.5 * Math.sqrt(nu) - 2)), n1 = Math.ceil(nu + 4.5 * Math.sqrt(nu) + 3);
+  const ns = []; for (let n = n0; n <= n1; n++) ns.push(n);
+  const ts = ns.map(n => tStat(n, nu)), ps = ns.map(n => pois(n, nu)), rej = ts.map(t => t > c);
+  const W = 720, H = 470, L = 50, R = 14, pw = W - L - R, bw = pw / ns.length;
+  const svg = frame($("explain"), W, H, `For nu = ${fmt(nu, 2)}: the test statistic t of each count n, and the Poisson probability of each n, with the rejected counts coloured`);
+  const X = n => L + bw * (n - n0 + 0.5);
+  // top panel: t(n)
+  const T1 = 14, H1 = 190, tmax = Math.max(c * 1.6, 12), Y1 = v => T1 + H1 * (1 - Math.min(v, tmax) / tmax);
+  for (const tv of [0, 4, 8, 12, 16, 20, 24, 28].filter(v => v <= tmax)) { el("line", { x1: L, x2: L + pw, y1: Y1(tv), y2: Y1(tv), stroke: css("--grid") }, svg); txt(svg, L - 7, Y1(tv) + 4, tv, { "text-anchor": "end" }); }
+  el("rect", { x: L, y: T1, width: pw, height: Y1(c) - T1, fill: col, "fill-opacity": 0.08 }, svg);
+  el("line", { x1: L, x2: L + pw, y1: Y1(c), y2: Y1(c), stroke: col, "stroke-width": 2, "stroke-dasharray": "6 4" }, svg);
+  txt(svg, L + pw - 4, Y1(c) - 6, `critical value Z² = ${c}  (${lab}): reject above`, { "text-anchor": "end", fill: col, "font-weight": 600 });
+  ns.forEach((n, i) => {
+    const y = Y1(ts[i]);
+    el("line", { x1: X(n), x2: X(n), y1: Y1(0), y2: y, stroke: rej[i] ? col : css("--muted"), "stroke-width": 1, "stroke-opacity": 0.5 }, svg);
+    el("circle", { cx: X(n), cy: y, r: Math.min(5, bw * 0.32 + 1.5), fill: rej[i] ? col : css("--panel"), stroke: rej[i] ? col : css("--muted"), "stroke-width": 1.5 }, svg);
+    if (ts[i] > tmax) txt(svg, X(n), T1 + 10, "↑", { "text-anchor": "middle", fill: col });
+  });
+  el("line", { x1: L, x2: L, y1: T1, y2: Y1(0), stroke: css("--muted") }, svg);
+  txt(svg, 13, T1 + H1 / 2, "t(n)", { "text-anchor": "middle", transform: `rotate(-90 13 ${T1 + H1 / 2})` });
+  // bottom panel: Poisson pmf
+  const T2 = T1 + H1 + 34, H2 = 170, pmax = Math.max(...ps) * 1.15, Y2 = v => T2 + H2 * (1 - v / pmax);
+  ns.forEach((n, i) => {
+    el("rect", { x: X(n) - bw * 0.42, y: Y2(ps[i]), width: bw * 0.84, height: Y2(0) - Y2(ps[i]), fill: rej[i] ? col : css("--oth"), stroke: rej[i] ? col : "none" }, svg);
+  });
+  el("line", { x1: L, x2: L + pw, y1: Y2(0), y2: Y2(0), stroke: css("--muted") }, svg);
+  el("line", { x1: L, x2: L, y1: T2, y2: Y2(0), stroke: css("--muted") }, svg);
+  el("line", { x1: L + bw * (nu - n0 + 0.5), x2: L + bw * (nu - n0 + 0.5), y1: T1, y2: Y2(0), stroke: css("--ink"), "stroke-dasharray": "2 4" }, svg);
+  txt(svg, L + bw * (nu - n0 + 0.5) + 4, T2 + 12, "n = ν", { fill: css("--ink-2") });
+  const step = Math.max(1, Math.ceil(ns.length / 24));
+  ns.forEach((n, i) => { if ((n - n0) % step === 0) txt(svg, X(n), Y2(0) + 16, n, { "text-anchor": "middle" }); });
+  txt(svg, L + pw / 2, H - 4, "observed count n", { "text-anchor": "middle" });
+  txt(svg, 13, T2 + H2 / 2, "P(n | ν)", { "text-anchor": "middle", transform: `rotate(-90 13 ${T2 + H2 / 2})` });
+  // the sum
+  const sz = sizeT(nu, c), rejList = ns.filter((_, i) => rej[i]);
+  const lo = rejList.filter(n => n < nu), hi = rejList.filter(n => n > nu);
+  const desc = s => s.length === 0 ? "none" : (s.length <= 3 ? s.join(", ") : `${s[0]} … ${s[s.length - 1]}`);
+  const tailHi = sz - lo.reduce((s, n) => s + pois(n, nu), 0);
+  $("ex-sum").innerHTML = `true size = Σ P(n | ν) over rejected n  [low side: ${desc(lo)}; high side: ${desc(hi)}${hi.length ? " and up" : ""}] = <b>${sz.toPrecision(4)}</b><br>` +
+    `Wilks: P(χ²₁ > ${c}) = <b>${a.toPrecision(4)}</b> &nbsp;⇒&nbsp; ratio = ${sz.toPrecision(4)} / ${a.toPrecision(4)} = <b style="color:${col}">${fmt(sz / a, 3)}</b>`;
+  drawSize();
+}
 // ---------- section 3: size vs nu ----------
 let NUS, RAW, SM;
 function drawSize() {
@@ -503,6 +567,12 @@ function drawSize() {
     rows += `<tr><td style="text-align:left;color:${col}">${lab}</td><td>${chi2sf1(LEVELS[k][1] ** 2).toPrecision(3)}</td><td>${isFinite(ms) ? fmt(ms, 1) : "—"}</td><td>${isFinite(mr) ? fmt(mr, 1) : "beyond 2000"}</td></tr>`;
   });
   $("t-min").innerHTML = rows;
+  // the point explained above, and the averaging window behind the thick curve
+  const nu = exNu(), k = EXLVL, [, z] = LEVELS[k], col = css(LCOL[k]), r = sizeT(nu, z * z) / chi2sf1(z * z);
+  const lo = nu / Math.pow(10, 0.1), hi = nu * Math.pow(10, 0.1);
+  el("rect", { x: A.X(lo), width: A.X(hi) - A.X(lo), y: A.T, height: A.ph, fill: col, "fill-opacity": 0.1 }, A.g);
+  el("circle", { cx: A.X(nu), cy: A.Y(Math.min(r, 2.45)), r: 6, fill: col, stroke: css("--panel"), "stroke-width": 2 }, A.g);
+  txt(A.g, A.X(hi) + 4, A.Y(0.12), "averaging window", { fill: col });
 }
 
 // ---------- section 4: zoom 3..10 ----------
@@ -541,7 +611,7 @@ function drawQ() {
   $("o-fb").innerHTML = `<span>b/ν = <b>${Math.round(fb * 100)}%</b></span><span>coverage at ν = 10: <b>${fmt(1 - 0.05 * r[i10], 3)}</b>, at ν = 30: <b>${fmt(1 - 0.05 * r[i30], 3)}</b></span><span>within ±10% from ν ≈ <b>${isFinite(m) ? fmt(m, 0) : "—"}</b></span>`;
 }
 
-function drawAll() { drawCdf(); drawSize(); drawZoom(); drawQ(); }
+function drawAll() { drawCdf(); drawExplain(); drawZoom(); drawQ(); }
 
 (function init() {
   NUS = nuGrid();
@@ -553,6 +623,9 @@ function drawAll() { drawCdf(); drawSize(); drawZoom(); drawQ(); }
   $("f-3").textContent = "ν ≥ " + fmt(minNu(NUS, SM[2], 0.1), 1);
   $("f-3r").textContent = "ν ≥ " + fmt(minNu(NUS, RAW[2], 0.1), 0);
   $("lg-size").innerHTML = LEVELS.map(([lab, z], k) => `<span><i class="sw line" style="background:var(${LCOL[k]})"></i><em>${lab}, α = ${chi2sf1(z * z).toPrecision(3)}</em></span>`).join("") + `<span><i class="sw" style="background:var(--muted);opacity:.3"></i><em>tolerance band</em></span>`;
+  const ex = $("ex-lvl");
+  LEVELS.forEach(([lab], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.setAttribute("aria-pressed", k === EXLVL); b.addEventListener("click", () => { EXLVL = k; [...ex.children].forEach((c, j) => c.setAttribute("aria-pressed", j === k)); drawExplain(); }); ex.appendChild(b); });
+  $("s-exnu").addEventListener("input", drawExplain);
   const lv = $("lvl");
   LEVELS.forEach(([lab], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lab; b.setAttribute("aria-pressed", k === LVL); b.addEventListener("click", () => { LVL = k; [...lv.children].forEach((c, j) => c.setAttribute("aria-pressed", j === k)); drawZoom(); }); lv.appendChild(b); });
   $("s-nu").addEventListener("input", drawCdf);
