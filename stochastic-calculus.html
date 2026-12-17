@@ -21,9 +21,23 @@
 .bs-tot .v{font-family:var(--f-mono);color:var(--ink)}
 @media (max-width:980px){ .bs-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:720px){ .bs-theory .cols{grid-template-columns:minmax(0,1fr)} .bs-sheet{grid-template-columns:minmax(0,1fr)} .rw-chart.bs-chart{height:360px} .rw-chart.bs-pchart{height:480px} }
+/* Chapter 7: risk-neutral measure */
+.rn-bud{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:4px}
+.rn-bud .bl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--ink-2)}
+.rn-bud .bl b{color:var(--ink);font-weight:600}
+.rn-bud .bl .v{font-family:var(--f-mono);color:var(--ink)}
+.rn-bud .tr{position:relative;height:14px;background:var(--surface);border-radius:3px;overflow:hidden}
+.rn-bud .tr i{position:absolute;top:0;bottom:0;display:block}
+.rn-bud .tr .z{width:1.5px;background:var(--ink-3)}
+.rn-bud .note{font-size:12px;color:var(--ink-3)}
+.theory.rn-theory .cols{grid-template-columns:repeat(5,minmax(0,1fr))}
+.rn-theory .eq{white-space:normal;font-size:15px}
+#panel-rn .head .seg button{padding:6px 10px}
+@media (max-width:980px){ .theory.rn-theory .cols{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){ .theory.rn-theory .cols{grid-template-columns:minmax(0,1fr)} }
 </style>
 <title>Stochastic Calculus</title>
-<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, first-order versus quadratic variation, and the Itô integral of a simple process.">
+<meta name="description" content="Course notebook on stochastic calculus for finance: binomial pricing and replication, expectation, martingales, the Markov property and change of measure on coin-toss space, simple and scaled random walks, Brownian motion, first-order versus quadratic variation, the Itô integral of a simple process and its quadratic variation, Black–Scholes–Merton hedging, and the risk-neutral measure: Radon–Nikodým weights, Girsanov's theorem, discounting and risk-neutral pricing.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -313,6 +327,7 @@ td.pqc{text-align:left}
         <button role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="false">Variation</button>
         <button role="tab" id="tab-ito" aria-controls="panel-ito" aria-selected="false">Itô integral</button>
         <button role="tab" id="tab-bsm" aria-controls="panel-bsm" aria-selected="false">Black–Scholes–Merton</button>
+        <button role="tab" id="tab-rn" aria-controls="panel-rn" aria-selected="false">Risk-neutral measure</button>
       </nav>
       <button id="theme-btn" type="button" aria-label="Switch background"></button>
     </div>
@@ -909,18 +924,27 @@ td.pqc{text-align:left}
     </section>
 
     <section class="panel c2-sec" id="ito-qv">
-      <div class="head"><h3>Quadratic variation: path by path, no averaging</h3><span class="tex" data-inline data-tex="[I,I](t) = \int_0^t \Delta(u)^2\,du" style="color:var(--ink-2)">[<i>I</i>, <i>I</i>](<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
-      <p class="sub">This section uses only the single path at the top of the page, with no simulation. Split every trading period into <i>m</i> sub-steps, then add up the squared increments of <i>I</i> along the way. As <i>m</i> grows, the sum settles on ∫₀<sup><i>t</i></sup> Δ² d<i>u</i> for <em>this</em> path, a broken line whose slope in period <i>j</i> is Δ(<i>t<sub>j</sub></i>)². The isometry above needed an average over many paths. Theorem 4.2.3 holds on each one.</p>
+      <div class="head"><h3>Accumulating quadratic variation: Δ² units per unit time</h3><span class="tex" data-inline data-tex="[I,I](t) = \int_0^t \Delta(u)^2\,du" style="color:var(--ink-2)">[<i>I</i>, <i>I</i>](<i>t</i>) = ∫₀<sup><i>t</i></sup> Δ(<i>u</i>)² d<i>u</i></span></div>
+      <p class="sub">This section uses only the single path at the top of the page, with no simulation. Think of [<i>I</i>, <i>I</i>] as an odometer. Speed times time gives distance, and here <b>rate × time = units of quadratic variation</b>. Brownian motion's odometer runs at rate 1: [<i>W</i>, <i>W</i>](<i>t</i>) = <i>t</i>. Holding Δ shares makes the gain's odometer run at rate Δ². Split each trading period into <i>m</i> sub-steps of length δ. <b>Top:</b> each sub-step is a bar of width δ and height (Δ<i>I</i>)²/δ, its measured rate, so the bar's area is exactly the (Δ<i>I</i>)² it contributes. <b>Bottom:</b> the area collected so far, which is the running sum Σ (Δ<i>I</i>)². Hover to read the books at any time <i>t</i>.</p>
       <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
         <div class="field"><label for="it-qm">Sub-steps per period <i>m</i></label><div class="tline"><input id="it-qm" type="range" min="0" max="9" step="1" value="2"><output id="it-qmo">4</output></div></div>
         <button class="btn" id="it-qgrow" type="button">▶ Watch <i>m</i> grow</button>
+        <button class="btn" id="it-qdemo" type="button">Try positions of different sizes</button>
       </div>
       <div class="c2-split" style="margin-top:10px">
         <div style="min-width:0">
-          <div class="rw-chart" id="it-qc" style="height:320px"><canvas></canvas></div>
-          <div class="legend"><span><i class="ln" style="--c:var(--ink)"></i>measured Σ (Δ<em>I</em>)² with <em>m</em> sub-steps per period</span><span><i class="qs"></i>∫₀ᵗ Δ² du, slope Δ(<em>t<sub>j</sub></em>)² in period <em>j</em></span></div>
+          <div class="rw-chart" id="it-qc" style="height:470px"><canvas></canvas><canvas class="ov" role="img" aria-label="Top: the measured rate of quadratic variation per sub-step against the step function Delta squared. Bottom: the accumulated quadratic variation of I against the integral of Delta squared and against t"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="bar" style="--c:var(--q0)"></i>bar: (Δ<em>I</em>)²/δ, one per sub-step</span><span><i class="qs"></i>rate Δ(<em>t<sub>j</sub></em>)² in period <em>j</em></span><span><i class="dash" style="--c:var(--ink-3)"></i>rate 1, Brownian motion's own</span><span><i class="ln" style="--c:var(--ink)"></i>measured Σ (Δ<em>I</em>)²</span><span><i class="dash" style="--c:var(--ink-3)"></i>[<em>W</em>, <em>W</em>](<em>t</em>) = <em>t</em></span></div>
         </div>
         <div class="idea" id="it-qidea" aria-live="polite"></div>
+      </div>
+      <div class="tablewrap mkwrap" style="margin-top:14px">
+        <table><thead><tr><th>j</th><th>[t<sub>j</sub>, t<sub>j+1</sub>)</th><th>Length t<sub>j+1</sub> − t<sub>j</sub></th><th>Position Δ(t<sub>j</sub>)</th><th>Rate Δ(t<sub>j</sub>)²</th><th>Units owed: rate × length</th><th>Average bar height</th><th>Measured Σ (ΔI)²</th><th>Running [I, I](t<sub>j+1</sub>)</th></tr></thead>
+          <tbody id="it-qtab"></tbody></table>
+      </div>
+      <div class="it-limit">
+        <h4>Why the rate is Δ², and why it holds on every path</h4>
+        <p>On one sub-step inside period <i>j</i>, the gain moves by Δ<i>I</i> = Δ(<i>t<sub>j</sub></i>)·Δ<i>W</i>. Squaring gives (Δ<i>I</i>)² = Δ(<i>t<sub>j</sub></i>)²·(Δ<i>W</i>)². One square (Δ<i>W</i>)² is random, with mean δ but often far from it, which is why the bars jump about. Their heights (Δ<i>W</i>)²/δ average to 1. Add <i>m</i> of them and the law of large numbers takes over: the sum over the period settles on its length, on this path. That is [<i>W</i>, <i>W</i>] = <i>t</i> from the Variation tab, in the shorthand d<i>W</i> d<i>W</i> = d<i>t</i>. Multiply by the constant Δ(<i>t<sub>j</sub></i>)² and the period contributes Δ(<i>t<sub>j</sub></i>)²(<i>t</i><sub><i>j</i>+1</sub> − <i>t<sub>j</sub></i>) units: d<i>I</i> d<i>I</i> = Δ² d<i>W</i> d<i>W</i> = Δ² d<i>t</i>. A few consequences follow. The sign does not matter: short one share accumulates as fast as long one. Twice the position means four times the rate. With Δ = 0 the odometer stops. A <i>smooth</i> path has rate 0, because its bars sink to the floor as <i>m</i> grows.</p>
       </div>
     </section>
 
@@ -1046,6 +1070,136 @@ td.pqc{text-align:left}
         <div><h4>Call price</h4><div class="eq"><i>c</i> = <i>xN</i>(<i>d</i>₊) − <i>Ke</i><sup>−<i>rτ</i></sup><i>N</i>(<i>d</i>₋)</div><p>with <span><i>d</i>± = [ln(<i>x</i>/<i>K</i>) + (<i>r</i> ± σ²/2)τ]/(σ√τ)</span>. The first term is the stock part of the hedge, the second the cash part.</p></div>
         <div><h4>Delta and gamma</h4><div class="eq">Δ = <i>N</i>(<i>d</i>₊), Γ = <i>N</i>′(<i>d</i>₊)/(σ<i>x</i>√τ)</div><p>Δ is the slope of the price curve and the number of shares in the hedge; Γ &gt; 0 is its curvature, so the curve always lies above its tangent.</p></div>
         <div><h4>Theta, and why it balances gamma</h4><div class="eq">Θ = <i>rc</i> − <i>rx</i>Δ − ½σ²<i>x</i>²Γ</div><p>Rearranging the BSM equation: a delta-neutral position earns ½σ²<i>x</i>²Γ per unit time from convexity and pays it back through time decay and interest, so it earns exactly the risk-free rate.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="panel-rn" role="tabpanel" aria-labelledby="tab-rn" hidden>
+    <section class="intro">
+      <div class="eyebrow">Chapter 7 · Risk-neutral pricing · Sections 5.2.1–5.2.5</div>
+      <h2>Same paths, new weights: the risk-neutral measure</h2>
+      <p>Under the real measure <i>P</i> the stock drifts at rate α, and α is a matter of opinion. Pricing should not depend on it. The way out is to keep every path and change the <em>probabilities</em> attached to them. A random variable <i>Z</i>(<i>T</i>) &gt; 0 with mean 1 reweights the paths. It is chosen so that, after discounting at the interest rate, the stock is a fair game. The new measure <i>P̃</i> is the risk-neutral measure. Under it the Brownian motion picks up a drift (Girsanov), and the price of any payoff is its discounted average. Every chart below uses the same simulated paths under <i>P</i>. The slider λ moves the weights from <i>P</i> (λ = 0) to <i>P̃</i> (λ = 1). On the Probability tab, the change of measure did the same thing on coin tosses.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="rail">
+        <div class="panel">
+          <h3>Market under <i>P</i></h3>
+          <p class="sub">d<i>S</i> = α<i>S</i> d<i>t</i> + σ<i>S</i> d<i>W</i>, bank account growing at rate <i>r</i>.</p>
+          <div class="field"><label for="rn-s0">Initial price <i>S</i>(0)</label><div class="tline"><input id="rn-s0" type="range" min="50" max="150" step="1" value="100"><output id="rn-s0o">100</output></div></div>
+          <div class="field"><label for="rn-a">Mean rate of return α</label><div class="tline"><input id="rn-a" type="range" min="-0.2" max="0.4" step="0.01" value="0.14"><output id="rn-ao">14%</output></div></div>
+          <div class="field"><label for="rn-sig">Volatility σ</label><div class="tline"><input id="rn-sig" type="range" min="0.05" max="0.8" step="0.01" value="0.25"><output id="rn-sigo">25%</output></div></div>
+          <div class="field"><label for="rn-r">Interest rate <i>r</i></label><div class="tline"><input id="rn-r" type="range" min="0" max="0.15" step="0.0025" value="0.04"><output id="rn-ro">4.0%</output></div></div>
+          <div class="field"><label for="rn-T">Horizon <i>T</i> (years)</label><div class="tline"><input id="rn-T" type="range" min="0.25" max="3" step="0.05" value="1"><output id="rn-To">1.00</output></div></div>
+        </div>
+        <div class="panel">
+          <h3>Which weights?</h3>
+          <p class="sub">Every average and histogram on this tab uses these weights.</p>
+          <div class="seg" role="group" aria-label="Measure">
+            <button type="button" id="rn-mP" aria-pressed="false">Real <i>P</i></button>
+            <button type="button" id="rn-mQ" aria-pressed="true">Risk-neutral <i>P̃</i></button>
+          </div>
+          <div class="field" style="margin-top:10px"><label for="rn-lam">From <i>P</i> to <i>P̃</i>: λ</label><div class="tline"><input id="rn-lam" type="range" min="0" max="1" step="0.01" value="1"><output id="rn-lamo">1.00</output></div></div>
+          <p class="hint" id="rn-lamtxt"></p>
+        </div>
+        <div class="panel">
+          <h3>Simulation</h3>
+          <div class="fields">
+            <div class="field"><label for="rn-N">Paths</label><input id="rn-N" type="number" min="100" max="5000" step="100" value="2000"></div>
+            <div class="field"><label for="rn-seed">Seed</label><input id="rn-seed" type="number" step="1" value="5"></div>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="rn-new" type="button">New paths</button></div>
+          <p class="err" id="rn-err" role="alert" hidden></p>
+        </div>
+      </aside>
+
+      <div class="main">
+        <dl class="stats">
+          <div><dt>Market price of risk Θ = (α − <i>r</i>)/σ</dt><dd id="rn-s1"></dd></div>
+          <div><dt>Average of <i>D</i>(<i>T</i>)<i>S</i>(<i>T</i>), these weights</dt><dd id="rn-s2"></dd></div>
+          <div><dt>Mean of <i>Z</i>(<i>T</i>) over the paths</dt><dd id="rn-s3"></dd></div>
+          <div><dt>Effective number of paths</dt><dd id="rn-s4"></dd></div>
+        </dl>
+        <section class="panel">
+          <div class="head"><h3>The stock, discounted, and weighted path by path</h3>
+            <div class="seg" role="group" aria-label="Quantity shown" style="min-width:250px">
+              <button type="button" id="rn-vDS" aria-pressed="true">Discounted <i>D</i>(<i>t</i>)<i>S</i>(<i>t</i>)</button>
+              <button type="button" id="rn-vS" aria-pressed="false">Stock <i>S</i>(<i>t</i>)</button>
+            </div></div>
+          <p class="sub" style="margin-top:8px">Each faint line is one path under <i>P</i>. Its darkness is its weight <i>Z</i>(<i>T</i>) under the measure chosen on the left. The blue line is the weighted average at each time. On the right is the weighted histogram at <i>T</i>, with the <i>P</i> histogram in outline. When α &gt; <i>r</i>, the paths that grew fastest lose weight under <i>P̃</i>. Whatever α is, under <i>P̃</i> the average of <i>D</i>(<i>t</i>)<i>S</i>(<i>t</i>) stays flat at <i>S</i>(0): a martingale. Hover to read the averages. Click to highlight a path.</p>
+          <div class="rw-chart" id="rn-c" style="height:420px"><canvas></canvas><canvas class="ov" role="img" aria-label="Simulated stock or discounted stock paths shaded by their Radon-Nikodym weight, with the weighted average and the weighted histogram at the horizon"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-3)"></i>paths, darker = more weight</span><span><i class="ln" style="--c:var(--accent)"></i>weighted average</span><span><i class="dash" style="--c:var(--accent)"></i>theory for these weights</span><span><i class="ln" style="--c:var(--ink-2)"></i>average under <em>P</em></span><span><i class="dash" style="--c:var(--ink-3)"></i>martingale level <em>S</em>(0), or bank <em>S</em>(0)<em>e<sup>rt</sup></em></span><span><i class="ln" style="--c:var(--path)"></i>highlighted path</span></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel c2-sec" id="rn-discount">
+      <div class="head"><h3>Discounting, then changing the measure: where α goes</h3><span class="eyebrow">Section 5.2.2</span></div>
+      <p class="sub">Discounting measures money in units of the bank account: <i>D</i>(<i>t</i>) = <i>e</i><sup>−<i>rt</i></sup> converts a time-<i>t</i> amount into today's money. It strips the time value <i>r</i> out of the stock's drift. What remains, α − <i>r</i> = σΘ, is the premium for risk, and the change of measure absorbs it into the Brownian motion. The bars show the drift per unit time in each picture, for the market and the λ chosen above.</p>
+      <div class="c2-split">
+        <div class="idea" id="rn-dform" style="background:none;border:1px dashed var(--rule)"></div>
+        <div class="idea"><h4>Drift budget, per year</h4><div id="rn-bud" class="rn-bud"></div>
+          <div class="legend" style="margin-top:6px"><span><i style="--c:var(--q0);--b:var(--q0)"></i>time value <em>r</em></span><span><i style="--c:var(--path);--b:var(--path)"></i>risk premium σΘ left</span></div></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec" id="rn-girsanov">
+      <div class="head"><h3>The Radon–Nikodým derivative is a ratio of densities</h3><span class="tex" data-inline data-tex="\widetilde{\mathbb{P}}(A)=\mathbb{E}\big[Z(T)\,\mathbf{1}_A\big],\quad Z(T)=e^{-\Theta W(T)-\frac12\Theta^2 T}" style="color:var(--ink-2)"><i>P̃</i>(<i>A</i>) = E[<i>Z</i>(<i>T</i>)·1<sub><i>A</i></sub>]</span></div>
+      <p class="sub">Top: the distribution of <i>W</i>(<i>T</i>). Under <i>P</i> it is normal with mean 0 and variance <i>T</i>. Reweighted by <i>Z</i>(<i>T</i>), the same sample is normal with mean −λΘ<i>T</i> and the same variance. Bottom: the weight itself as a function of where the path ends. At every <i>w</i> it is exactly the ratio of the two densities above. Click or drag to move the event <i>A</i> = {<i>W</i>(<i>T</i>) ≤ <i>a</i>} and compare its probability under both measures.</p>
+      <div class="c2-split">
+        <div style="min-width:0">
+          <div class="rw-chart" id="rn-g" style="height:400px"><canvas></canvas><canvas class="ov" role="img" aria-label="Densities of W(T) under P and under the reweighted measure, the weighted histogram, and the weight Z(T) as a function of W(T)"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="dash" style="--c:var(--ink-2)"></i>density under <em>P</em>: N(0, <em>T</em>)</span><span><i class="ln" style="--c:var(--accent)"></i>density after reweighting: N(−λΘ<em>T</em>, <em>T</em>)</span><span><i class="bar" style="--c:var(--accent)"></i>weighted histogram of the simulated <em>W</em>(<em>T</em>)</span><span><i class="ln" style="--c:var(--path)"></i><em>Z</em>(<em>T</em>) as a function of <em>W</em>(<em>T</em>)</span></div>
+        </div>
+        <div class="idea" id="rn-gidea" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec" id="rn-bm">
+      <div class="head"><h3>Two Brownian motions on the same paths</h3><span class="tex" data-inline data-tex="\widetilde W(t) = W(t) + \Theta t" style="color:var(--ink-2)"><i>W̃</i>(<i>t</i>) = <i>W</i>(<i>t</i>) + Θ<i>t</i></span></div>
+      <p class="sub">Girsanov's theorem names the process that becomes a Brownian motion once the weights change. Top: on the highlighted path, <i>W</i> and <i>W̃</i> = <i>W</i> + Θ<i>t</i>, together with their weighted averages over all paths. Under <i>P</i> (λ = 0), <i>W</i> averages to 0 and <i>W̃</i> drifts up at Θ. Under <i>P̃</i> (λ = 1) the roles swap. Bottom: the weight process <i>Z</i>(<i>t</i>) = <i>E</i>[<i>Z</i>(<i>T</i>) | ℱ(<i>t</i>)] along 60 paths. It is a <i>P</i>-martingale, so its average stays at 1, while the typical path's weight melts away.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <div class="field" style="width:150px"><label for="rn-hl">Highlighted path</label><input id="rn-hl" type="number" min="1" max="150" step="1" value="1"></div>
+        <button class="btn" id="rn-hlnext" type="button">Next path</button>
+      </div>
+      <div class="c2-split">
+        <div style="min-width:0">
+          <div class="rw-chart" id="rn-w" style="height:440px"><canvas></canvas><canvas class="ov" role="img" aria-label="One path of W and of W tilde with their weighted averages, and a fan of Radon-Nikodym derivative processes Z(t)"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--ink-2)"></i><em>W</em>(<em>t</em>) on the path</span><span><i class="ln" style="--c:var(--accent)"></i><em>W̃</em>(<em>t</em>) on the path</span><span><i class="dash" style="--c:var(--ink-2)"></i>weighted average of <em>W</em></span><span><i class="dash" style="--c:var(--accent)"></i>weighted average of <em>W̃</em></span><span><i class="ln" style="--c:var(--path)"></i><em>Z</em>(<em>t</em>) on the path</span><span><i class="ln" style="--c:var(--q0)"></i>mean of <em>Z</em>(<em>t</em>)</span><span><i class="dash" style="--c:var(--ink)"></i>median of <em>Z</em>(<em>t</em>)</span></div>
+        </div>
+        <div class="idea" id="rn-widea" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel c2-sec" id="rn-price">
+      <div class="head"><h3>Pricing a call: discount the payoff, average under <i>P̃</i></h3><span class="tex" data-inline data-tex="V(0) = \widetilde{\mathbb{E}}\big[e^{-rT}(S(T)-K)^+\big]" style="color:var(--ink-2)"><i>V</i>(0) = Ẽ[<i>e</i><sup>−<i>rT</i></sup>(<i>S</i>(<i>T</i>) − <i>K</i>)⁺]</span></div>
+      <p class="sub">Left: <i>S</i>(<i>T</i>) under <i>P</i> (outline) and under the chosen weights (filled), with the call payoff. Right: the discounted average payoff under <i>P</i><sub>λ</sub> as λ goes from 0 to 1. Only at λ = 1 does it equal the Black–Scholes–Merton price, the cost of the replicating portfolio. At λ = 0 you get the real-world discounted average, which depends on α and is not a price anyone can trade at.</p>
+      <div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end">
+        <div class="field"><label for="rn-K">Strike <i>K</i></label><div class="tline"><input id="rn-K" type="range" min="40" max="220" step="1" value="105"><output id="rn-Ko">105</output></div></div>
+      </div>
+      <div class="bs-agrid">
+        <div style="min-width:0"><div class="rw-chart" id="rn-h" style="height:330px"><canvas></canvas><canvas class="ov" role="img" aria-label="Histograms of S(T) under P and under the reweighted measure with the call payoff"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i style="--c:var(--ink-3)"></i>histogram under <em>P</em></span><span><i class="bar" style="--c:var(--accent)"></i>histogram, current weights</span><span><i class="ln" style="--c:var(--accent)"></i>lognormal density, current weights</span><span><i class="ln" style="--c:var(--path)"></i>payoff (<em>x</em> − <em>K</em>)⁺</span></div></div>
+        <div style="min-width:0"><div class="rw-chart" id="rn-p" style="height:330px"><canvas></canvas><canvas class="ov" role="img" aria-label="Discounted expected payoff of the call as the weights move from P to the risk-neutral measure"></canvas><div class="rw-tip" hidden></div></div>
+          <div class="legend"><span><i class="ln" style="--c:var(--path)"></i>Ẽ<sub>λ</sub>[<em>e</em><sup>−<em>rT</em></sup>(<em>S</em>(<em>T</em>) − <em>K</em>)⁺], exact</span><span><i class="dash" style="--c:var(--ink)"></i>BSM price</span><span><i style="--c:var(--accent);--b:var(--accent)"></i>Monte Carlo with weights, ± 2 s.e.</span></div></div>
+      </div>
+      <dl class="stats" style="margin-top:14px">
+        <div><dt>BSM price <i>c</i>(0, <i>S</i>(0))</dt><dd id="rn-p1"></dd></div>
+        <div><dt>Reweighted: mean of <i>Z</i>(<i>T</i>)·<i>e</i><sup>−<i>rT</i></sup>(<i>S</i>(<i>T</i>) − <i>K</i>)⁺</dt><dd id="rn-p2"></dd></div>
+        <div><dt>Simulated with drift <i>r</i> instead of α</dt><dd id="rn-p3"></dd></div>
+        <div><dt>Real-world <i>E</i>[<i>e</i><sup>−<i>rT</i></sup>(<i>S</i>(<i>T</i>) − <i>K</i>)⁺] (not a price)</dt><dd id="rn-p4"></dd></div>
+      </dl>
+      <div class="idea" id="rn-pidea" style="margin-top:14px" aria-live="polite"></div>
+    </section>
+
+    <section class="panel theory rn-theory">
+      <h3>The five definitions behind the page</h3>
+      <div class="cols">
+        <div><h4>Radon–Nikodým derivative process</h4><div class="eq"><i>Z</i>(<i>t</i>) = <i>E</i>[<i>Z</i> | ℱ(<i>t</i>)]</div><p><i>Z</i> &gt; 0 with <i>E Z</i> = 1 defines <i>P̃</i>(<i>A</i>) = ∫<sub><i>A</i></sub> <i>Z</i> d<i>P</i>, so <i>P̃</i> and <i>P</i> agree on which events are impossible. For an ℱ(<i>t</i>)-measurable <i>Y</i>: Ẽ<i>Y</i> = <i>E</i>[<i>Y Z</i>(<i>t</i>)] (Lemma 5.2.1).</p></div>
+        <div><h4>Girsanov's theorem</h4><div class="eq"><i>Z</i>(<i>t</i>) = exp(−∫₀<sup><i>t</i></sup> Θ d<i>W</i> − ½∫₀<sup><i>t</i></sup> Θ² d<i>u</i>)</div><p>Under the <i>P̃</i> this defines, <i>W̃</i>(<i>t</i>) = <i>W</i>(<i>t</i>) + ∫₀<sup><i>t</i></sup> Θ(<i>u</i>) d<i>u</i> is a Brownian motion (Theorem 5.2.3). Same paths, new law.</p></div>
+        <div><h4>Discount process</h4><div class="eq"><i>D</i>(<i>t</i>) = <i>e</i><sup>−∫₀<sup><i>t</i></sup> <i>R</i>(<i>u</i>) d<i>u</i></sup>, d<i>D</i> = −<i>RD</i> d<i>t</i></div><p>With constant <i>r</i>, <i>D</i>(<i>t</i>) = <i>e</i><sup>−<i>rt</i></sup>. Itô's product rule gives d(<i>DS</i>) = σ<i>DS</i>[Θ d<i>t</i> + d<i>W</i>] = σ<i>DS</i> d<i>W̃</i>, with Θ = (α − <i>R</i>)/σ.</p></div>
+        <div><h4>Risk-neutral measure</h4><div class="eq"><i>P̃</i> ~ <i>P</i>, &nbsp;<i>D</i>(<i>t</i>)<i>S</i>(<i>t</i>) a <i>P̃</i>-martingale</div><p>Equivalent to <i>P</i>, and every discounted asset price is a martingale. Under <i>P̃</i> the stock grows at the interest rate: d<i>S</i> = <i>rS</i> d<i>t</i> + σ<i>S</i> d<i>W̃</i>. The volatility does not change.</p></div>
+        <div><h4>Risk-neutral pricing</h4><div class="eq"><i>D</i>(<i>t</i>)<i>V</i>(<i>t</i>) = Ẽ[<i>D</i>(<i>T</i>)<i>V</i>(<i>T</i>) | ℱ(<i>t</i>)]</div><p>The discounted hedging portfolio is d(<i>DX</i>) = Δ d(<i>DS</i>), a <i>P̃</i>-martingale, so the replication cost is the discounted <i>P̃</i>-average of the payoff. For a call this reproduces <i>c</i>(<i>t</i>, <i>x</i>) of the BSM tab.</p></div>
       </div>
     </section>
   </main>
@@ -1328,12 +1482,12 @@ $('cp-txt').addEventListener('click', () => st.model && copy(report(), 'Report')
 // ---- tabs (hash routing, ready for more chapters)
 function route(){
   const tabs = [...document.querySelectorAll('[role=tab]')];
-  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc', 'ito':'tab-ito', 'black-scholes':'tab-bsm'};
+  const want = location.hash.slice(1), map = {'binomial-model':'tab-binomial', 'probability':'tab-prob', 'random-walks':'tab-rw', 'variation':'tab-calc', 'ito':'tab-ito', 'black-scholes':'tab-bsm', 'risk-neutral':'tab-rn'};
   const id = map[want] || 'tab-binomial';
   tabs.forEach(b => { const on = b.id === id; b.setAttribute('aria-selected', on); $(b.getAttribute('aria-controls')).hidden = !on; });
 }
 document.querySelectorAll('[role=tab]').forEach(b => b.addEventListener('click', () => {
-  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation', 'tab-ito':'ito', 'tab-bsm':'black-scholes'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
+  const h = {'tab-binomial':'binomial-model', 'tab-prob':'probability', 'tab-rw':'random-walks', 'tab-calc':'variation', 'tab-ito':'ito', 'tab-bsm':'black-scholes', 'tab-rn':'risk-neutral'}[b.id]; if (location.hash.slice(1) !== h) location.hash = h; route();
 }));
 addEventListener('hashchange', route);
 route();
@@ -2865,50 +3019,102 @@ function schedI(){ if (iPend) return; iPend = true; requestAnimationFrame(() => 
   gc.addEventListener('pointerleave', () => drawG());
   new ResizeObserver(() => drawI()).observe($('it-ic')); new ResizeObserver(() => drawG()).observe(gb); }
 
-// ---- Theorem 4.2.3: quadratic variation of I on the displayed path
-let qRes = null, qGrow = null;
+// ---- Theorem 4.2.3: quadratic variation of I on the displayed path, read as rate x time = units
+let qRes = null, qGrow = null, qHov = null, qMap = null;
 function calcQ(){
   const n = st.n, mx = Math.max(0, Math.floor(Math.log2(Math.max(1, Math.floor(G/n))))), sl = $('it-qm');
   sl.max = mx; if (Number(sl.value) > mx) sl.value = mx;
-  const m = 2**Number(sl.value), pts = [0], qv = [0], th = [0];
+  const m = 2**Number(sl.value), steps = [], th = [0], per = [];
   let acc = 0;
-  for (let j = 0; j < n; j++){ const a = idx(j), b = idx(j+1);
-    for (let r = 1; r <= m; r++){ const p0 = a + Math.round((r - 1)*(b - a)/m), p1 = a + Math.round(r*(b - a)/m), dI = Iat(p1) - Iat(p0); acc += dI*dI; pts.push(p1); qv.push(acc); } }
+  for (let j = 0; j < n; j++){ const a = idx(j), b = idx(j+1); let s = 0;
+    for (let r = 1; r <= m; r++){ const p0 = a + Math.round((r - 1)*(b - a)/m), p1 = a + Math.round(r*(b - a)/m); if (p1 <= p0) continue;
+      const dI = Iat(p1) - Iat(p0), q = dI*dI; acc += q; s += q; steps.push({p0, p1, j, q, rate: q/((p1 - p0)/G), acc}); }
+    per.push(s); }
   for (let j = 0; j < n; j++) th.push(th[j] + st.d[j]**2*(idx(j+1) - idx(j))/G);
-  qRes = {m, pts, qv, th};
+  qRes = {m, steps, th, per, meas: acc};
 }
+// theorem value at grid index i, and measured value from the sub-steps completed by i
+const qTh = i => { const k = period(Math.min(i, G - 1)); return qRes.th[k] + st.d[k]**2*(i - idx(k))/G; };
+function qMeas(i){ let v = 0; for (const s of qRes.steps){ if (s.p1 > i) break; v = s.acc; } return v; }
 function drawQ(){
   const box = $('it-qc'), cv = box.querySelector('canvas'), Wd = box.clientWidth, H = box.clientHeight; if (Wd < 60 || !qRes) return;
-  const c = sizeCanvas(cv, Wd, H), col = css(), L = 52, R = Wd - 14, T = 10, B = H - 24, {pts, qv, th} = qRes, n = st.n;
-  const X = t => L + t*(R - L), hi = Math.max(qv[qv.length-1], th[n], 1e-9)*1.16, Y = v => B - v/hi*(B - T);
-  c.font = `11px ${col.mono}`; c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
-  for (const v of ticks(0, hi, 4)){ const y = Math.round(Y(v)) + 0.5; if (y < T) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
-    c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
-  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.stroke();
-  c.setLineDash([2, 3]); c.globalAlpha = 0.5;
-  for (let j = 0; j <= n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); }
+  const c = sizeCanvas(cv, Wd, H), col = css(), L = 52, R = Wd - 14, gap = 26, axis = 22, n = st.n, {steps, th} = qRes;
+  const hTot = H - axis - gap - 8, hA = Math.round(hTot*0.5);
+  const bA = {T: 8, B: 8 + hA}, bB = {T: 8 + hA + gap, B: H - axis};
+  const X = t => L + t*(R - L), d2max = Math.max(...st.d.map(v => v*v));
+  const rTop = Math.max(1, d2max)*2, Ya = v => bA.B - Math.min(v, rTop)/rTop*(bA.B - bA.T);
+  const cTop = Math.max(qRes.meas, th[n], 1)*1.12, Yb = v => bB.B - v/cTop*(bB.B - bB.T);
+  qMap = {L, R};
+  const hov = qHov, hk = hov === null ? null : period(Math.min(hov, G - 1));
+  // grids and labels
+  c.font = `11px ${col.mono}`; c.lineWidth = 1;
+  for (const [b, Y, hi, name] of [[bA, Ya, rTop, 'rate: units of QV per unit time'], [bB, Yb, cTop, 'units accumulated: [I, I](t)']]){
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (const v of ticks(0, hi, 4)){ const y = Math.round(Y(v)) + 0.5; if (y < b.T) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+      c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+    c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, b.T); c.lineTo(L - 0.5, b.B); c.stroke();
+    c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, b.T); c.font = `11px ${col.mono}`;
+  }
+  // trading dates and time labels
+  c.strokeStyle = col.ink3; c.setLineDash([2, 3]); c.globalAlpha = 0.5;
+  for (let j = 0; j <= n; j++){ const x = Math.round(X(idx(j)/G)) + 0.5; c.beginPath(); c.moveTo(x, bA.T); c.lineTo(x, bB.B); c.stroke(); }
   c.setLineDash([]); c.globalAlpha = 1;
   c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = col.ink3;
   const every = Math.ceil(n/Math.max(1, Math.floor((R - L)/42)));
-  for (let j = 0; j <= n; j += every) c.fillText(n <= 12 ? 't' + String(j).replace(/\d/g, q => '₀₁₂₃₄₅₆₇₈₉'[q]) : f(idx(j)/G, 3), X(idx(j)/G), B + 6);
-  // theorem: broken line, one colour per period
+  for (let j = 0; j <= n; j += every) c.fillText(n <= 12 ? 't' + String(j).replace(/\d/g, q => '₀₁₂₃₄₅₆₇₈₉'[q]) : f(idx(j)/G, 3), X(idx(j)/G), H - axis + 6);
+  // hovered time: the area under the rate up to t, which is the height reached below
+  if (hov !== null){ c.fillStyle = col.soft; c.globalAlpha = 0.9;
+    for (let j = 0; j <= hk; j++){ const x0 = X(idx(j)/G), x1 = X(Math.min(idx(j+1), hov)/G), y = Ya(st.d[j]**2); c.fillRect(x0, y, x1 - x0, Ya(0) - y); }
+    c.globalAlpha = 1; }
+  // bars: one per sub-step, width delta, height (dI)^2/delta, area (dI)^2
+  const thin = (R - L)/steps.length < 2;
+  for (const s of steps){ const x0 = X(s.p0/G), x1 = X(s.p1/G), y = Ya(s.rate);
+    c.fillStyle = col.q[s.j % NQ]; c.globalAlpha = hov !== null && s.p1 > hov ? 0.18 : thin ? 0.4 : 0.5;
+    c.fillRect(x0 + (thin ? 0 : 0.5), y, Math.max(0.6, x1 - x0 - (thin ? 0 : 1)), Ya(0) - y);
+    if (s.rate > rTop && !thin){ c.globalAlpha = 1; c.fillRect(x0 + 0.5, bA.T, Math.max(0.6, x1 - x0 - 1), 2); } }
+  c.globalAlpha = 1;
+  // Brownian motion's rate, 1
+  c.strokeStyle = col.ink3; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(L, Ya(1)); c.lineTo(R, Ya(1)); c.stroke(); c.setLineDash([]);
+  c.font = `11px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'top'; { const tw = c.measureText('rate 1 = Brownian motion').width; c.fillStyle = col.surface; c.globalAlpha = 0.85; c.fillRect(R - 7 - tw, Ya(1) + 2, tw + 6, 14); c.globalAlpha = 1; }
+  c.fillStyle = col.ink3; c.fillText('rate 1 = Brownian motion', R - 4, Ya(1) + 3);
+  // the theorem's rate: Delta(t_j)^2, a step function
+  for (let j = 0; j < n; j++){ const x0 = X(idx(j)/G), x1 = X(idx(j+1)/G), y = Ya(st.d[j]**2);
+    c.strokeStyle = col.q[j % NQ]; c.lineWidth = j === hk ? 4.5 : 3; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+    if (n <= 12 && x1 - x0 > 44){ c.fillStyle = col.q[j % NQ]; c.font = `600 11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+      c.fillText('Δ²=' + f(st.d[j]**2, 3), (x0 + x1)/2, Math.max(bA.T + 26, y - 4)); } }
+  // bottom: [W, W](t) = t, the theorem's broken line, and the measured staircase
+  c.strokeStyle = col.ink3; c.lineWidth = 1.2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(X(0), Yb(0)); c.lineTo(X(1), Yb(1)); c.stroke(); c.setLineDash([]);
   for (let j = 0; j < n; j++){ const x0 = X(idx(j)/G), x1 = X(idx(j+1)/G);
-    c.strokeStyle = col.q[j % NQ]; c.lineWidth = 4; c.globalAlpha = 0.7; c.beginPath(); c.moveTo(x0, Y(th[j])); c.lineTo(x1, Y(th[j+1])); c.stroke(); c.globalAlpha = 1;
-    if (n <= 12 && x1 - x0 > 44){ c.fillStyle = col.q[j % NQ]; c.font = `600 11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top';
-      c.fillText('Δ²=' + f(st.d[j]**2, 2), (x0 + x1)/2, T + 2); c.font = `11px ${col.mono}`; } }
-  // measured: staircase, constant between sub-steps
-  c.strokeStyle = col.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), Y(0));
-  for (let r = 1; r < pts.length; r++){ c.lineTo(X(pts[r]/G), Y(qv[r-1])); c.lineTo(X(pts[r]/G), Y(qv[r])); } c.stroke();
+    c.strokeStyle = col.q[j % NQ]; c.lineWidth = 4; c.globalAlpha = 0.7; c.beginPath(); c.moveTo(x0, Yb(th[j])); c.lineTo(x1, Yb(th[j+1])); c.stroke(); c.globalAlpha = 1; }
+  c.strokeStyle = col.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), Yb(0)); let prev = 0;
+  for (const s of steps){ c.lineTo(X(s.p1/G), Yb(prev)); c.lineTo(X(s.p1/G), Yb(s.acc)); prev = s.acc; } c.stroke();
+  if (hov !== null){ const x = Math.round(X(hov/G)) + 0.5, tv = qTh(hov), mv = qMeas(hov);
+    c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(x, bA.T); c.lineTo(x, bB.B); c.stroke();
+    c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L, Yb(tv)); c.lineTo(x, Yb(tv)); c.stroke(); c.setLineDash([]);
+    for (const [y, cl] of [[Yb(tv), col.q[hk % NQ]], [Yb(mv), col.ink]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 4, 0, 2*Math.PI); c.fill(); c.stroke(); } }
 }
 function textQ(){
   if (!qRes) return;
-  const {m, qv, th} = qRes, n = st.n, meas = qv[qv.length-1], thv = th[n], peek = st.rule === 'peek';
+  const {m, th, per, meas: measT} = qRes, n = st.n, peek = st.rule === 'peek', sub = j => `<sub>${j}</sub>`;
+  const i = qHov === null ? G : qHov, k = i >= G ? n - 1 : period(i), t = i/G, tv = i >= G ? th[n] : qTh(i), mv = i >= G ? measT : qMeas(i);
   $('it-qmo').textContent = String(m);
-  $('it-qidea').innerHTML = `<dl class="kv"><dt>Sub-steps in total</dt><dd>${m*n}</dd><dt>Measured Σ (ΔI)² up to T</dt><dd>${f(meas, 4)}</dd><dt>∫₀ᵀ Δ² du on this path</dt><dd>${f(thv, 4)}</dd><dt>Gap</dt><dd>${fs(meas - thv, 3)} (${f(thv ? 100*Math.abs(meas - thv)/thv : 0, 2)}%)</dd></dl>
-    <h4 style="margin-top:12px">Why, one period at a time</h4>
-    <p>Inside period j the position is a constant Δ(t<sub>j</sub>), so each small increment of I is Δ(t<sub>j</sub>) times the matching increment of W. Squaring and adding gives Δ(t<sub>j</sub>)² Σ (ΔW)², and Σ (ΔW)² → t<sub>j+1</sub> − t<sub>j</sub> by [W, W](t) = t from the Variation tab. In differentials: dI dI = Δ² dW dW = Δ² dt.</p>
-    <p>${peek ? '<b>Peek still obeys it.</b> The martingale property and the isometry failed for Peek, but here the curves still meet. Peek holds a constant ±1 within each period, so [I, I](t) = t on every path. Theorem 4.2.3 is about the roughness of one path, not about averages, so it does not need adaptedness.'
-      : '<b>Same right-hand side as the isometry.</b> Average this path\'s ∫ Δ² du over many paths and you get the blue curve of the isometry section. The isometry is about E[I(t)²], a statistic over paths. The quadratic variation is measured on a single path. They agree in expectation, but only the second holds path by path.'} Try Peek, and press "New path" at the top: the measured sum follows each new path's own broken line.</p>`;
+  // the books at time t: completed periods plus the running one
+  const part = j => `${qs(j, f(st.d[j]**2, 3))}×${f((idx(j+1) - idx(j))/G, 3)}`;
+  const done = [...Array(k).keys()], shown = done.length > 4 ? [0, 1, null, k - 1] : done;
+  const books = [...shown.map(j => j === null ? '…' : part(j)), `${qs(k, f(st.d[k]**2, 3))}×${f(t - idx(k)/G, 3)}`].join(' + ');
+  const d = st.d[k], dd = d*d;
+  $('it-qidea').innerHTML = `<h4>The books at t = ${f(t, 3)}${qHov === null ? ' (hover the chart to move t)' : ''}</h4>
+    <div class="eq">[I, I](t) = Σ<sub>j&lt;${k}</sub> Δ(t<sub>j</sub>)²(t<sub>j+1</sub> − t<sub>j</sub>) + ${qs(k, `Δ(t${sub(k)})²`)}(t − t${sub(k)})</div>
+    <div class="eq" style="font-size:14px">= ${books} = <b>${f(tv, 4)}</b></div>
+    <dl class="kv" style="margin-top:8px"><dt>Units owed by the theorem</dt><dd>${f(tv, 4)}</dd><dt>Measured Σ (ΔI)², m = ${m}</dt><dd>${f(mv, 4)}</dd><dt>Brownian motion by then, [W, W](t) = t</dt><dd>${f(t, 4)}</dd><dt>Gap, measured − owed, at T</dt><dd>${fs(measT - th[n], 3)} (${f(th[n] ? 100*Math.abs(measT - th[n])/th[n] : 0, 2)}%)</dd></dl>
+    ${st.d.every(v => Math.abs(v) === 1) ? '<p class="hint" style="margin:8px 0 0">Every position here is ±1, so every rate is 1 and the gain\'s odometer runs exactly like Brownian motion\'s. Press <b>Try positions of different sizes</b>, pick "Hold W(t<sub>j</sub>) shares", or drag levels in the Δ plot at the top to see different speeds.</p>' : ''}
+    <h4 style="margin-top:12px">Reading "Δ² units per unit time"</h4>
+    <p>Right now you hold Δ(t${sub(k)}) = ${f(d, 3)} share${Math.abs(d) === 1 ? '' : 's'}. Every price wiggle is multiplied by ${f(d, 3)} and every squared wiggle by ${f(dd, 3)}, so the gain's odometer runs ${dd === 0 ? 'not at all: holding nothing collects no quadratic variation' : dd === 1 ? 'exactly as fast as Brownian motion\'s, at one unit per unit time' : dd > 1 ? `${f(dd, 3)} times as fast as Brownian motion's` : `at ${f(dd, 3)} of Brownian motion's pace`}. The coloured step in the top chart is that speed. The shaded area under it up to <i>t</i> is the distance travelled, the height of the dot below.</p>
+    <p>${peek ? '<b>Peek still obeys it.</b> The martingale property and the isometry failed for Peek, but here the curves still meet. Peek holds a constant ±1 within each period, and the rate is Δ² = 1 whatever the sign, so [I, I](t) = t on every path. Theorem 4.2.3 is about the roughness of one path, not about averages, so it does not need adaptedness.'
+      : '<b>Same right-hand side as the isometry.</b> Average this path\'s ∫ Δ² du over many paths and you get the blue curve of the isometry section. The isometry is about E[I(t)²], a statistic over paths. The quadratic variation is measured on a single path. They agree in expectation, but only the second holds path by path.'} Press "New path" at the top: the bars and the staircase follow each new path's own Δ².</p>`;
+  let run = 0;
+  $('it-qtab').innerHTML = st.d.map((dj, j) => { const h = (idx(j+1) - idx(j))/G, owe = dj*dj*h; run += per[j];
+    return `<tr${j === k && qHov !== null ? ' class="sel"' : ''}><td>${qs(j, '■')} ${j}</td><td>[${f(idx(j)/G, 3)}, ${f(idx(j+1)/G, 3)})</td><td>${f(h, 4)}</td><td>${f(dj, 4)}</td><td>${qs(j, `<b>${f(dj*dj, 4)}</b>`)}</td><td>${f(owe, 4)}</td><td>${f(per[j]/h, 4)}</td><td>${f(per[j], 4)}</td><td>${f(run, 4)} <small style="color:var(--ink-3)">vs ${f(th[j+1], 4)}</small></td></tr>`; }).join('');
 }
 function runQ(){ calcQ(); drawQ(); textQ(); }
 { const btn = $('it-qgrow'), stop = () => { clearTimeout(qGrow); qGrow = null; btn.innerHTML = '▶ Watch <i>m</i> grow'; };
@@ -2920,7 +3126,18 @@ function runQ(){ calcQ(); drawQ(); textQ(); }
     let k = 0; btn.innerHTML = '❚❚ Stop';
     const step = () => { sl.value = k; runQ(); k++; if (k <= mx) qGrow = setTimeout(step, 750); else stop(); };
     step(); });
-  new ResizeObserver(() => drawQ()).observe($('it-qc')); }
+  $('it-qdemo').addEventListener('click', () => { st.custom = Array.from({length: st.n}, (_, j) => [2, 0.5, 0, -1.5, 1, -0.75][j % 6]); $('it-rule').value = 'custom'; update(); });
+  const box = $('it-qc'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
+  ov.addEventListener('pointermove', e => {
+    if (!qMap || !qRes) return; const r = ov.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (px < qMap.L || px > qMap.R){ if (qHov !== null){ qHov = null; drawQ(); textQ(); } tip.hidden = true; return; }
+    qHov = Math.max(0, Math.min(G, Math.round((px - qMap.L)/(qMap.R - qMap.L)*G))); drawQ(); textQ();
+    const k = period(Math.min(qHov, G - 1)), s = qRes.steps.find(s => s.p0 <= qHov && qHov < s.p1) || qRes.steps[qRes.steps.length - 1];
+    tip.innerHTML = `t = ${f(qHov/G, 3)} <small>· period ${k}</small><br><small>this bar's rate</small> ${f(s.rate, 3)}<br><small>rate Δ²</small> ${f(st.d[k]**2, 3)}<br><small>measured Σ (ΔI)²</small> ${f(qMeas(qHov), 4)}<br><small>owed ∫ Δ² du</small> ${f(qTh(qHov), 4)}`;
+    tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = (px + 14 + tw > box.clientWidth ? px - tw - 14 : px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(box.clientHeight - th, py - th/2)) + 'px'; });
+  ov.addEventListener('pointerleave', () => { qHov = null; tip.hidden = true; drawQ(); textQ(); });
+  new ResizeObserver(() => drawQ()).observe(box); }
 
 // ---- events
 const box = $('it-c'), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip');
@@ -3259,6 +3476,404 @@ for (const id of ['bs-c', 'bs-d', 'bs-p']) new ResizeObserver(() => rd()).observ
 new MutationObserver(rd).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rd);
 all();
+})();
+</script>
+<script>
+// ---- Chapter 7: the risk-neutral measure (Shreve II, 5.2): Radon-Nikodym weights, Girsanov, discounting, pricing
+(() => {
+const $ = id => document.getElementById(id);
+function g(x, p = 6){
+  if (!isFinite(x)) return String(x);
+  if (x === 0) return '0';
+  const ex = Number(x.toExponential(p-1).split('e')[1]);
+  const trim = s => s.includes('.') ? s.replace(/0+$/,'').replace(/\.$/,'') : s;
+  if (ex < -4 || ex >= p){ const [m, e] = x.toExponential(p-1).split('e'); return trim(m) + 'e' + e; }
+  return trim(x.toFixed(Math.max(0, p-1-ex)));
+}
+const f = (x, p = 4) => g(x, p).replace(/-/g, '−');
+const fs = (x, p = 4) => (x >= 0 ? '+' : '') + f(x, p);
+const fm = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const pc = (v, d = 1) => (v < 0 ? '−' : '') + Math.abs(v*100).toFixed(d) + '%';
+function erf(x){ const s = Math.sign(x); x = Math.abs(x); const t = 1/(1 + 0.3275911*x);
+  return s*(1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x)); }
+const Nc = x => 0.5*(1 + erf(x/Math.SQRT2)), npdf = (x, m, s) => Math.exp(-0.5*((x - m)/s)**2)/(s*Math.sqrt(2*Math.PI));
+
+const M = 200, DRAW = 150, ZFAN = 60;
+const R = {S0: 100, a: 0.14, sig: 0.25, r: 0.04, T: 1, N: 2000, seed: 5, lam: 1, show: 'DS', K: 105, A: 0, hl: 0};
+let Zn = null, Wd = null, simKey = '', C = null;   // standard normals, Brownian paths, computed statistics
+
+function rng(seed){ let a = (Math.imul(seed|0, 0x9E3779B1) ^ 0x1b873593) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// path i uses the i-th block of M normals, so adding paths keeps the earlier ones
+function genNormals(){ const u = rng(R.seed), z = new Float64Array(R.N*M);
+  for (let i = 0; i < z.length; i += 2){ let a = u(); while (a <= 1e-300) a = u(); const b = u(), q = Math.sqrt(-2*Math.log(a));
+    z[i] = q*Math.cos(2*Math.PI*b); if (i + 1 < z.length) z[i+1] = q*Math.sin(2*Math.PI*b); }
+  Zn = z; }
+function genW(){ const s = Math.sqrt(R.T/M), W = new Float64Array(R.N*(M+1));
+  for (let i = 0; i < R.N; i++){ const o = i*(M+1), oz = i*M; let w = 0; for (let k = 0; k < M; k++){ w += s*Zn[oz + k]; W[o + k + 1] = w; } }
+  Wd = W; }
+const Th = () => (R.a - R.r)/R.sig;
+const Wv = (i, k) => Wd[i*(M+1) + k];
+const tk = k => k*R.T/M;
+const Sv = (i, k) => R.S0*Math.exp((R.a - R.sig*R.sig/2)*tk(k) + R.sig*Wv(i, k));
+const zl = (w, t, th) => Math.exp(-th*w - 0.5*th*th*t);
+const quant = (arr, q) => { const s = Float64Array.from(arr).sort(); return s[Math.max(0, Math.min(s.length - 1, Math.floor(q*(s.length - 1))))]; };
+
+// every statistic the charts need, under P, under P-tilde (lambda = 1) and under P_lambda
+function compute(){
+  const {N, r, lam} = R, th = Th(), tl = lam*th;
+  const mS = new Float64Array(M+1), mDS = new Float64Array(M+1), mSP = new Float64Array(M+1), mDSP = new Float64Array(M+1),
+        mW = new Float64Array(M+1), mWt = new Float64Array(M+1), mZ = new Float64Array(M+1), medZ = new Float64Array(M+1);
+  const zk = new Float64Array(N);
+  for (let k = 0; k <= M; k++){ const t = tk(k), disc = Math.exp(-r*t); let sz = 0, sS = 0, sSP = 0, sW = 0;
+    for (let i = 0; i < N; i++){ const w = Wv(i, k), z = zl(w, t, tl), S = R.S0*Math.exp((R.a - R.sig*R.sig/2)*t + R.sig*w);
+      zk[i] = z; sz += z; sS += z*S; sSP += S; sW += z*w; }
+    mS[k] = sS/sz; mDS[k] = mS[k]*disc; mSP[k] = sSP/N; mDSP[k] = mSP[k]*disc; mW[k] = sW/sz; mWt[k] = mW[k] + th*t; mZ[k] = sz/N;
+    medZ[k] = quant(zk, 0.5); }
+  const zT = new Float64Array(N), WT = new Float64Array(N); let s1 = 0, s2 = 0;
+  for (let i = 0; i < N; i++){ WT[i] = Wv(i, M); zT[i] = zl(WT[i], R.T, tl); s1 += zT[i]; s2 += zT[i]*zT[i]; }
+  C = {th, tl, mS, mDS, mSP, mDSP, mW, mWt, mZ, medZ, zT, WT, zmean: s1/N, ess: s1*s1/s2};
+}
+
+// ---- canvas helpers
+function css(){ const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  return {ink: v('--ink'), ink2: v('--ink-2'), ink3: v('--ink-3'), rule: v('--rule'), sunk: v('--sunk'), accent: v('--accent'), soft: v('--accent-soft'), path: v('--path'), psoft: v('--path-soft'), surface: v('--surface'), neg: v('--neg'), pos: v('--pos'), q0: v('--q0'), mono: v('--f-mono') || 'monospace', body: v('--f-body') || 'sans-serif'}; }
+function niceStep(raw){ const e = 10**Math.floor(Math.log10(raw)), r = raw/e; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*e; }
+function ticks(a, b, n){ const s = niceStep((b - a)/n), out = []; for (let v = Math.ceil(a/s)*s; v <= b + s*1e-9; v += s) out.push(Math.abs(v) < s*1e-9 ? 0 : v); return out; }
+function sizeCanvas(cv, W, H){ const r = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W*r) || cv.height !== Math.round(H*r)){ cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
+  const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); return c; }
+function yAxis(c, col, L, R, T, B, Y, lo, hi, name, n = 4){
+  c.font = `11px ${col.mono}`; c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ticks(lo, hi, n)){ const y = Math.round(Y(v)) + 0.5; if (y < T - 1 || y > B + 1) continue; c.strokeStyle = col.rule; c.globalAlpha = v === 0 ? 1 : 0.55;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), L - 6, y); }
+  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(L - 0.5, T); c.lineTo(L - 0.5, B); c.stroke();
+  if (name){ c.fillStyle = col.ink2; c.font = `600 12px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(name, L + 6, T); }
+}
+function xAxis(c, col, X, x0, x1, T, B, n = 6, lab){
+  c.font = `11px ${col.mono}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 1;
+  for (const v of ticks(x0, x1, n)){ const x = Math.round(X(v)) + 0.5; c.strokeStyle = col.rule; c.globalAlpha = 0.4; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); c.globalAlpha = 1; c.fillStyle = col.ink3; c.fillText(f(v, 3), x, B + 5); }
+  if (lab){ c.fillStyle = col.ink2; c.font = `12px ${col.body}`; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText(lab, X(x1), B - 3); }
+}
+function poly(c, n, X, Y){ c.beginPath(); for (let k = 0; k < n; k++){ const x = X(k), y = Y(k); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+function label(c, col, txt, x, y, color, align = 'left', base = 'middle'){
+  c.font = `12px ${col.body}`; c.textAlign = align; c.textBaseline = base;
+  const w = c.measureText(txt).width, px = align === 'left' ? x : align === 'right' ? x - w : x - w/2, py = base === 'bottom' ? y - 14 : base === 'top' ? y : y - 8;
+  c.fillStyle = col.surface; c.globalAlpha = 0.85; c.fillRect(px - 3, py, w + 6, 16); c.globalAlpha = 1; c.fillStyle = color; c.fillText(txt, x, y);
+}
+function tipAt(box, tip, px, py, html){ tip.innerHTML = html; tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = (px + 14 + tw > box.clientWidth ? px - tw - 14 : px + 14) + 'px'; tip.style.top = Math.max(0, Math.min(box.clientHeight - th, py - th/2)) + 'px'; }
+const measName = () => R.lam === 0 ? 'P' : R.lam === 1 ? 'P̃' : `P_λ, λ = ${R.lam.toFixed(2)}`;
+// the drift of S under P_lambda, and the theoretical averages
+const muL = () => R.a - R.lam*(R.a - R.r);
+const theoS = t => R.S0*Math.exp(muL()*t);
+const theoDS = t => R.S0*Math.exp((muL() - R.r)*t);
+
+// ---------- chart 1: paths shaded by weight, weighted average, weighted histogram at T
+let m1 = null, hov1 = null;
+function draw1(){
+  const box = $('rn-c'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !C) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 56, HW = Math.min(90, Math.max(50, W*0.1)), Rr = W - HW - 16, T = 12, B = H - 28;
+  const ds = R.show === 'DS', val = (i, k) => ds ? Sv(i, k)*Math.exp(-R.r*tk(k)) : Sv(i, k);
+  const mean = ds ? C.mDS : C.mS, meanP = ds ? C.mDSP : C.mSP, theo = ds ? theoDS : theoS, ref = t => ds ? R.S0 : R.S0*Math.exp(R.r*t);
+  const endv = new Float64Array(R.N); for (let i = 0; i < R.N; i++) endv[i] = val(i, M);
+  let lo = Math.min(quant(endv, 0.01), R.S0*0.9), hi = Math.max(quant(endv, 0.99), R.S0*1.1);
+  for (let k = 0; k <= M; k += 10){ lo = Math.min(lo, mean[k], meanP[k]); hi = Math.max(hi, mean[k], meanP[k]); }
+  const pad = (hi - lo)*0.06; lo -= pad; hi += pad;
+  const X = t => L + t/R.T*(Rr - L), Y = v => B - (v - lo)/(hi - lo)*(B - T);
+  m1 = {L, R: Rr, X, Y};
+  yAxis(c, col, L, Rr, T, B, Y, lo, hi, ds ? 'D(t)S(t), in today\'s money' : 'S(t)', 5);
+  xAxis(c, col, X, 0, R.T, T, B, 6, 't');
+  c.save(); c.beginPath(); c.rect(L, T, Rr - L + 1, B - T); c.clip();
+  // paths: darkness = weight Z(T) relative to the average weight
+  const nd = Math.min(DRAW, R.N); c.strokeStyle = col.ink3; c.lineWidth = 1;
+  for (let i = 0; i < nd; i++){ c.globalAlpha = Math.max(0.03, Math.min(0.9, 0.22*C.zT[i]/C.zmean)); poly(c, M + 1, k => X(tk(k)), k => Y(val(i, k))); }
+  c.globalAlpha = 1;
+  // reference level, P average, theory and weighted average
+  c.strokeStyle = col.ink3; c.lineWidth = 1.2; c.setLineDash([5, 4]); poly(c, M + 1, k => X(tk(k)), k => Y(ref(tk(k)))); c.setLineDash([]);
+  if (R.lam > 0){ c.strokeStyle = col.ink2; c.lineWidth = 1.5; poly(c, M + 1, k => X(tk(k)), k => Y(meanP[k])); }
+  c.strokeStyle = col.accent; c.lineWidth = 1.5; c.setLineDash([6, 4]); poly(c, M + 1, k => X(tk(k)), k => Y(theo(tk(k)))); c.setLineDash([]);
+  c.lineWidth = 3; poly(c, M + 1, k => X(tk(k)), k => Y(mean[k]));
+  const h = Math.min(R.hl, nd - 1); c.strokeStyle = col.path; c.lineWidth = 1.8; poly(c, M + 1, k => X(tk(k)), k => Y(val(h, k)));
+  c.restore();
+  label(c, col, ds ? 'S(0): the martingale level' : 'S(0)eʳᵗ: the bank account', L + 8, Y(ref(R.T*0.06)) + (ds ? -12 : 12), col.ink3);
+  label(c, col, `weights: ${measName()}`, Rr - 6, T + 8, col.accent, 'right');
+  // weighted histogram of the value at T, sideways
+  const nb = 34, bw = (hi - lo)/nb, hq = new Float64Array(nb), hp = new Float64Array(nb); let sz = 0;
+  for (let i = 0; i < R.N; i++){ const b = Math.floor((endv[i] - lo)/bw); sz += C.zT[i]; if (b < 0 || b >= nb) continue; hq[b] += C.zT[i]; hp[b] += 1; }
+  for (let b = 0; b < nb; b++){ hq[b] /= sz; hp[b] /= R.N; }
+  const hmax = Math.max(...hq, ...hp) || 1, x0 = Rr + 8, xw = HW - 4;
+  for (let b = 0; b < nb; b++){ const y0 = Y(lo + (b + 1)*bw), y1 = Y(lo + b*bw);
+    c.fillStyle = col.accent; c.globalAlpha = 0.45; c.fillRect(x0, y0 + 0.5, hq[b]/hmax*xw, y1 - y0 - 1); c.globalAlpha = 1; }
+  c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, Y(lo));
+  for (let b = 0; b < nb; b++){ const y0 = Y(lo + (b + 1)*bw), y1 = Y(lo + b*bw), x = x0 + hp[b]/hmax*xw; c.lineTo(x, y1); c.lineTo(x, y0); } c.lineTo(x0, Y(hi)); c.stroke();
+  c.strokeStyle = col.ink3; c.beginPath(); c.moveTo(x0 - 0.5, T); c.lineTo(x0 - 0.5, B); c.stroke();
+  c.fillStyle = col.ink3; c.font = `11px ${col.body}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('at T', x0 + 3, B + 5);
+  if (hov1 !== null){ const x = Math.round(X(tk(hov1))) + 0.5; c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke();
+    c.fillStyle = col.accent; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(x, Y(mean[hov1]), 4.5, 0, 2*Math.PI); c.fill(); c.stroke(); }
+}
+
+// ---------- chart 2: densities of W(T), the weight as a function of W(T), event A = {W(T) <= a}
+let m2 = null, hov2 = null;
+function draw2(){
+  const box = $('rn-g'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !C) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 52, Rr = W - 14, gap = 26, axis = 22, sT = Math.sqrt(R.T), tl = C.tl, mq = -tl*R.T;
+  const x0 = Math.min(0, mq, -C.th*R.T) - 3.8*sT, x1 = Math.max(0, mq, -C.th*R.T) + 3.8*sT;
+  const hA = Math.round((H - axis - gap - 8)*0.62), bA = {T: 8, B: 8 + hA}, bB = {T: 8 + hA + gap, B: H - axis};
+  const X = w => L + (w - x0)/(x1 - x0)*(Rr - L);
+  // weighted histogram as a density
+  const nb = 44, bw = (x1 - x0)/nb, hq = new Float64Array(nb); let sz = 0;
+  for (let i = 0; i < R.N; i++){ sz += C.zT[i]; const b = Math.floor((C.WT[i] - x0)/bw); if (b >= 0 && b < nb) hq[b] += C.zT[i]; }
+  for (let b = 0; b < nb; b++) hq[b] /= sz*bw;
+  const dmax = Math.max(npdf(0, 0, sT), ...hq)*1.12, Ya = v => bA.B - v/dmax*(bA.B - bA.T);
+  const zf = w => zl(w, R.T, tl), zmax = Math.max(2, Math.min(6, Math.max(zf(x0), zf(x1))))*1.08, Yb = v => bB.B - Math.min(v, zmax)/zmax*(bB.B - bB.T);
+  m2 = {L, R: Rr, X, x0, x1};
+  yAxis(c, col, L, Rr, bA.T, bA.B, Ya, 0, dmax, 'density of W(T)', 3);
+  yAxis(c, col, L, Rr, bB.T, bB.B, Yb, 0, zmax, 'weight Z(T)', 3);
+  xAxis(c, col, X, x0, x1, bB.T, bB.B, 7, 'W(T) = w');
+  const xa = X(R.A);
+  // event shading under the reweighted density
+  if (R.A > x0){ c.fillStyle = col.soft; c.beginPath(); c.moveTo(X(x0), Ya(0));
+  for (let p = 0; p <= 160; p++){ const w = x0 + (Math.min(R.A, x1) - x0)*p/160; c.lineTo(X(w), Ya(npdf(w, mq, sT))); }
+  c.lineTo(Math.min(xa, Rr), Ya(0)); c.closePath(); c.fill(); }
+  for (let b = 0; b < nb; b++){ const xl = X(x0 + b*bw), xr = X(x0 + (b + 1)*bw); c.fillStyle = col.accent; c.globalAlpha = x0 + (b + 0.5)*bw <= R.A ? 0.5 : 0.22;
+    c.fillRect(xl + 0.5, Ya(hq[b]), xr - xl - 1, Ya(0) - Ya(hq[b])); }
+  c.globalAlpha = 1;
+  const curve = (fn, Y) => { c.beginPath(); for (let p = 0; p <= 240; p++){ const w = x0 + (x1 - x0)*p/240, x = X(w), y = Y(fn(w)); p ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  c.strokeStyle = col.ink2; c.lineWidth = 1.5; c.setLineDash([5, 4]); curve(w => npdf(w, 0, sT), Ya); c.setLineDash([]);
+  c.strokeStyle = col.accent; c.lineWidth = 2.5; curve(w => npdf(w, mq, sT), Ya);
+  // the weight, with Z = 1 where the two densities cross
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(L, Yb(1)); c.lineTo(Rr, Yb(1)); c.stroke(); c.setLineDash([]);
+  c.save(); c.beginPath(); c.rect(L, bB.T, Rr - L, bB.B - bB.T); c.clip(); c.strokeStyle = col.path; c.lineWidth = 2.5; curve(zf, Yb); c.restore();
+  if (tl !== 0){ const wc = mq/2, xc = X(wc); c.strokeStyle = col.ink3; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(xc, Ya(npdf(wc, 0, sT))); c.lineTo(xc, Yb(1)); c.stroke(); c.setLineDash([]);
+    label(c, col, 'densities cross: Z = 1', xc + 6, Yb(1) - 12, col.ink3); }
+  // event boundary
+  if (xa >= L && xa <= Rr){ c.strokeStyle = col.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(xa, bA.T); c.lineTo(xa, bB.B); c.stroke();
+    label(c, col, `a = ${f(R.A, 3)}`, xa + 5, bA.T + 26, col.ink); }
+  if (hov2 !== null){ const x = X(hov2); c.strokeStyle = col.ink3; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, bA.T); c.lineTo(x, bB.B); c.stroke(); c.setLineDash([]);
+    for (const [y, cl] of [[Ya(npdf(hov2, 0, sT)), col.ink2], [Ya(npdf(hov2, mq, sT)), col.accent], [Yb(zf(hov2)), col.path]]){ c.fillStyle = cl; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 4, 0, 2*Math.PI); c.fill(); c.stroke(); } }
+}
+
+// ---------- chart 3: W and W-tilde on one path with weighted averages; the weight process Z(t)
+let m3 = null, hov3 = null;
+function draw3(){
+  const box = $('rn-w'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !C) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 52, Rr = W - 14, gap = 26, axis = 22, th = C.th, tl = C.tl, h = Math.min(R.hl, R.N - 1);
+  const hA = Math.round((H - axis - gap - 8)*0.55), bA = {T: 8, B: 8 + hA}, bB = {T: 8 + hA + gap, B: H - axis};
+  const X = t => L + t/R.T*(Rr - L);
+  const wp = k => Wv(h, k), wt = k => Wv(h, k) + th*tk(k);
+  let lo = 0, hi = 0; for (let k = 0; k <= M; k++) for (const v of [wp(k), wt(k), C.mW[k], C.mWt[k]]){ if (v < lo) lo = v; if (v > hi) hi = v; }
+  const pa = (hi - lo)*0.08 || 0.5; lo -= pa; hi += pa;
+  const Ya = v => bA.B - (v - lo)/(hi - lo)*(bA.B - bA.T);
+  const nz = Math.min(ZFAN, R.N), zend = []; for (let i = 0; i < nz; i++) zend.push(zl(Wv(i, M), R.T, tl));
+  const ztop = Math.max(2, Math.min(8, Math.max(quant(zend, 0.95)*1.15, zl(wp(M), R.T, tl)*1.1))), Yb = v => bB.B - Math.min(v, ztop)/ztop*(bB.B - bB.T);
+  m3 = {L, R: Rr, X};
+  yAxis(c, col, L, Rr, bA.T, bA.B, Ya, lo, hi, 'W(t) and W̃(t) = W(t) + Θt', 4);
+  yAxis(c, col, L, Rr, bB.T, bB.B, Yb, 0, ztop, `weight process Z(t), ${measName()}`, 3);
+  xAxis(c, col, X, 0, R.T, bB.T, bB.B, 6, 't');
+  const tx = k => X(tk(k));
+  c.strokeStyle = col.ink2; c.lineWidth = 1.4; poly(c, M + 1, tx, k => Ya(wp(k)));
+  c.strokeStyle = col.accent; c.lineWidth = 1.4; poly(c, M + 1, tx, k => Ya(wt(k)));
+  c.lineWidth = 2.5; c.setLineDash([6, 4]); c.strokeStyle = col.ink2; poly(c, M + 1, tx, k => Ya(C.mW[k])); c.strokeStyle = col.accent; poly(c, M + 1, tx, k => Ya(C.mWt[k])); c.setLineDash([]);
+  // the gap between the two curves on the path is the straight line Theta t
+  const kk = Math.round(M*0.82), xg = tx(kk); c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(xg, Ya(wp(kk))); c.lineTo(xg, Ya(wt(kk))); c.stroke();
+  if (Math.abs(Ya(wt(kk)) - Ya(wp(kk))) > 18) label(c, col, `Θt = ${f(th*tk(kk), 3)}`, xg + 5, (Ya(wp(kk)) + Ya(wt(kk)))/2, col.ink3);
+  c.save(); c.beginPath(); c.rect(L, bB.T, Rr - L, bB.B - bB.T); c.clip();
+  c.strokeStyle = col.ink3; c.lineWidth = 1; c.globalAlpha = 0.35;
+  for (let i = 0; i < nz; i++) poly(c, M + 1, tx, k => Yb(zl(Wv(i, k), tk(k), tl)));
+  c.globalAlpha = 1; c.strokeStyle = col.ink3; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(L, Yb(1)); c.lineTo(Rr, Yb(1)); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = col.path; c.lineWidth = 2; poly(c, M + 1, tx, k => Yb(zl(wp(k), tk(k), tl)));
+  c.strokeStyle = col.q0; c.lineWidth = 2.5; poly(c, M + 1, tx, k => Yb(C.mZ[k]));
+  c.strokeStyle = col.ink; c.lineWidth = 1.8; c.setLineDash([6, 4]); poly(c, M + 1, tx, k => Yb(C.medZ[k])); c.setLineDash([]);
+  c.restore();
+  if (hov3 !== null){ const x = Math.round(tx(hov3)) + 0.5; c.strokeStyle = col.ink2; c.lineWidth = 1; c.beginPath(); c.moveTo(x, bA.T); c.lineTo(x, bB.B); c.stroke(); }
+}
+
+// ---------- pricing: closed forms
+const sT = () => R.sig*Math.sqrt(R.T);
+function callMean(mu){ // e^{-rT} E[(S(T) - K)^+] when S has drift mu
+  const s = sT(), d1 = (Math.log(R.S0/R.K) + (mu + R.sig*R.sig/2)*R.T)/s, d2 = d1 - s;
+  return Math.exp(-R.r*R.T)*(R.S0*Math.exp(mu*R.T)*Nc(d1) - R.K*Nc(d2)); }
+const lnpdf = (x, mu) => x <= 0 ? 0 : npdf(Math.log(x), Math.log(R.S0) + (mu - R.sig*R.sig/2)*R.T, sT())/x;
+function mcPrice(){
+  const disc = Math.exp(-R.r*R.T), th = C.th, N = R.N; const acc = {Q: [0, 0], L: [0, 0], P: [0, 0], D: [0, 0]};
+  const add = (key, v) => { acc[key][0] += v; acc[key][1] += v*v; };
+  for (let i = 0; i < N; i++){ const w = C.WT[i], S = R.S0*Math.exp((R.a - R.sig*R.sig/2)*R.T + R.sig*w), pay = disc*Math.max(S - R.K, 0);
+    const Sd = R.S0*Math.exp((R.r - R.sig*R.sig/2)*R.T + R.sig*w);
+    add('Q', zl(w, R.T, th)*pay); add('L', C.zT[i]*pay); add('P', pay); add('D', disc*Math.max(Sd - R.K, 0)); }
+  const out = {}; for (const k in acc){ const m = acc[k][0]/N, v = Math.max(0, acc[k][1]/N - m*m); out[k] = {m, se: Math.sqrt(v/N)}; }
+  return out;
+}
+let m4 = null, hov4 = null, m5 = null, hov5 = null, MC = null;
+function draw4(){
+  const box = $('rn-h'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !C) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 48, Rr = W - 14, T = 12, B = H - 28, s = sT();
+  const ql = mu => R.S0*Math.exp((mu - R.sig*R.sig/2)*R.T - 3*s), qh = mu => R.S0*Math.exp((mu - R.sig*R.sig/2)*R.T + 3.2*s);
+  const x0 = Math.max(0, Math.min(ql(R.a), ql(R.r), R.K*0.8)), x1 = Math.max(qh(R.a), qh(R.r), R.K*1.2);
+  const nb = 40, bw = (x1 - x0)/nb, hq = new Float64Array(nb), hp = new Float64Array(nb); let sz = 0;
+  for (let i = 0; i < R.N; i++){ const S = R.S0*Math.exp((R.a - R.sig*R.sig/2)*R.T + R.sig*C.WT[i]), b = Math.floor((S - x0)/bw); sz += C.zT[i]; if (b < 0 || b >= nb) continue; hq[b] += C.zT[i]; hp[b] += 1; }
+  for (let b = 0; b < nb; b++){ hq[b] /= sz*bw; hp[b] /= R.N*bw; }
+  const mu = muL(); let dmax = 0; for (let p = 0; p <= 200; p++){ const x = x0 + (x1 - x0)*p/200; dmax = Math.max(dmax, lnpdf(x, mu), lnpdf(x, R.a)); }
+  dmax = Math.max(dmax, ...hq, ...hp)*1.1;
+  const X = x => L + (x - x0)/(x1 - x0)*(Rr - L), Y = v => B - v/dmax*(B - T);
+  m4 = {L, R: Rr, X, x0, x1};
+  yAxis(c, col, L, Rr, T, B, Y, 0, dmax, 'density of S(T)', 3);
+  xAxis(c, col, X, x0, x1, T, B, 6, 'S(T) = x');
+  for (let b = 0; b < nb; b++){ const xl = X(x0 + b*bw), xr = X(x0 + (b + 1)*bw); c.fillStyle = col.accent; c.globalAlpha = x0 + (b + 0.5)*bw > R.K ? 0.5 : 0.25; c.fillRect(xl + 0.5, Y(hq[b]), xr - xl - 1, Y(0) - Y(hq[b])); }
+  c.globalAlpha = 1; c.strokeStyle = col.ink3; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X(x0), Y(0));
+  for (let b = 0; b < nb; b++){ c.lineTo(X(x0 + b*bw), Y(hp[b])); c.lineTo(X(x0 + (b + 1)*bw), Y(hp[b])); } c.lineTo(X(x1), Y(0)); c.stroke();
+  c.strokeStyle = col.accent; c.lineWidth = 2.5; c.beginPath(); for (let p = 0; p <= 240; p++){ const x = x0 + (x1 - x0)*p/240; p ? c.lineTo(X(x), Y(lnpdf(x, mu))) : c.moveTo(X(x), Y(lnpdf(x, mu))); } c.stroke();
+  // payoff on its own scale: it reaches the top of the plot at x1
+  const pmax = Math.max(1, x1 - R.K), Yp = v => B - v/pmax*(B - T)*0.9;
+  c.strokeStyle = col.path; c.lineWidth = 2; c.beginPath(); c.moveTo(X(x0), Yp(0)); c.lineTo(X(Math.max(x0, R.K)), Yp(0)); c.lineTo(X(x1), Yp(x1 - R.K)); c.stroke();
+  label(c, col, `payoff (x − K)⁺, ${f(x1 - R.K, 3)} at the edge`, Rr - 4, Yp(x1 - R.K) + 12, col.path, 'right');
+  const xk = X(R.K); c.strokeStyle = col.ink; c.lineWidth = 1; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(xk, T); c.lineTo(xk, B); c.stroke(); c.setLineDash([]);
+  label(c, col, `K = ${R.K}`, xk + 5, T + 26, col.ink);
+  label(c, col, `weights: ${measName()}`, Rr - 4, T + 8, col.accent, 'right');
+  if (hov4 !== null){ const x = X(hov4); c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(x, T); c.lineTo(x, B); c.stroke(); }
+}
+function draw5(){
+  const box = $('rn-p'), cv = box.querySelector('canvas'), W = box.clientWidth, H = box.clientHeight; if (W < 80 || !C || !MC) return;
+  const c = sizeCanvas(cv, W, H), col = css(), L = 52, Rr = W - 14, T = 12, B = H - 28;
+  const pl = l => callMean(R.a - l*(R.a - R.r)), bsm = pl(1), mc = MC.L;
+  let lo = Math.min(pl(0), bsm, mc.m - 2*mc.se), hi = Math.max(pl(0), bsm, mc.m + 2*mc.se); for (let p = 0; p <= 20; p++){ lo = Math.min(lo, pl(p/20)); hi = Math.max(hi, pl(p/20)); }
+  const pd = (hi - lo)*0.15 || Math.max(0.5, bsm*0.1); lo = Math.max(0, lo - pd); hi += pd;
+  const X = l => L + l*(Rr - L), Y = v => B - (v - lo)/(hi - lo)*(B - T);
+  m5 = {L, R: Rr, X, pl};
+  yAxis(c, col, L, Rr, T, B, Y, lo, hi, 'discounted average payoff', 4);
+  xAxis(c, col, X, 0, 1, T, B, 5, 'λ: P → P̃');
+  c.strokeStyle = col.ink; c.lineWidth = 1.3; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(L, Y(bsm)); c.lineTo(Rr, Y(bsm)); c.stroke(); c.setLineDash([]);
+  label(c, col, `BSM price ${fm(bsm)}`, L + 8, Y(bsm) + (pl(0) > bsm ? 12 : -12), col.ink);
+  c.strokeStyle = col.path; c.lineWidth = 2.5; c.beginPath(); for (let p = 0; p <= 100; p++){ const l = p/100; p ? c.lineTo(X(l), Y(pl(l))) : c.moveTo(X(l), Y(pl(l))); } c.stroke();
+  label(c, col, `real world ${fm(pl(0))}`, X(0) + 8, Y(pl(0)) + (pl(0) > bsm ? 14 : -14), col.path);
+  const x = X(R.lam); c.strokeStyle = col.accent; c.fillStyle = col.accent; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x, Y(mc.m - 2*mc.se)); c.lineTo(x, Y(mc.m + 2*mc.se)); c.moveTo(x - 5, Y(mc.m - 2*mc.se)); c.lineTo(x + 5, Y(mc.m - 2*mc.se)); c.moveTo(x - 5, Y(mc.m + 2*mc.se)); c.lineTo(x + 5, Y(mc.m + 2*mc.se)); c.stroke();
+  c.beginPath(); c.arc(x, Y(mc.m), 4.5, 0, 2*Math.PI); c.fill();
+  c.fillStyle = col.path; c.strokeStyle = col.surface; c.lineWidth = 2; c.beginPath(); c.arc(x, Y(pl(R.lam)), 4, 0, 2*Math.PI); c.fill(); c.stroke();
+  if (hov5 !== null){ const xh = X(hov5); c.strokeStyle = col.ink3; c.lineWidth = 1; c.beginPath(); c.moveTo(xh, T); c.lineTo(xh, B); c.stroke(); }
+}
+
+// ---------- text
+function seg(lo, hi, a, b, color){ const p = v => (v - lo)/(hi - lo)*100, l = Math.min(p(a), p(b)), w = Math.abs(p(b) - p(a)); return `<i style="left:${l}%;width:${w}%;background:${color}"></i>`; }
+function text(){
+  const {th, tl} = C, a = R.a, r = R.r, s = R.sig, lam = R.lam, prem = a - r, left = (1 - lam)*prem;
+  $('rn-s1').textContent = f(th, 4);
+  const avgDS = C.mDS[M]; $('rn-s2').innerHTML = `${fm(avgDS)} <small>S(0) = ${R.S0}; theory ${fm(theoDS(R.T))}</small>`;
+  $('rn-s3').innerHTML = `${f(C.zmean, 4)} <small>should be 1: E Z(T) = 1</small>`;
+  $('rn-s4').innerHTML = `${Math.round(C.ess)} <small>of ${R.N}: the cost of reweighting</small>`;
+  $('rn-lamtxt').innerHTML = lam === 0 ? 'λ = 0: the real measure. Every path has weight 1.'
+    : `Weights Z(T) = exp(−λΘW(T) − ½λ²Θ²T) with λΘ = ${f(tl, 3)}. ${lam === 1 ? 'This is P̃: the discounted stock has no drift left.' : `Halfway measures are legitimate probability measures, but under them the discounted stock still drifts at (1 − λ)(α − r) = ${pc(left)} a year, so they are not risk-neutral.`}`;
+  // discounting derivation with live numbers
+  $('rn-dform').innerHTML = `<h4>Step 1 · Discount (Itô's product rule)</h4>
+    <div class="eq">d(DS) = S dD + D dS = −rDS dt + DS(α dt + σ dW) = DS[(α − r) dt + σ dW]</div>
+    <p>With α = ${pc(a)} and r = ${pc(r)}, the discounted stock still drifts at α − r = ${pc(prem)} a year under P. The time value of money is gone. The premium for bearing risk remains.</p>
+    <h4 style="margin-top:12px">Step 2 · Fold the premium into the Brownian motion</h4>
+    <div class="eq">d(DS) = σDS[Θ dt + dW] = σDS dW̃, &nbsp; Θ = (α − r)/σ = ${f(th, 4)}</div>
+    <p>Θ is the market price of risk, the extra return per unit of volatility. Girsanov gives a measure P̃ under which W̃ = W + Θt is a Brownian motion. Under P̃, D(t)S(t) is an Itô integral, dW̃ with no dt: a martingale. Equivalently, dS = rS dt + σS dW̃, so <b>the stock grows at the interest rate, with the same σ</b>.</p>
+    <h4 style="margin-top:12px">At λ = ${lam.toFixed(2)}</h4>
+    <p>Under P<sub>λ</sub>, W + λΘt is the Brownian motion, so d(DS) = DS[(1 − λ)(α − r) dt + σ d(W + λΘt)]. The drift left in the discounted stock is ${pc(left, 2)} a year. ${lam === 1 ? 'Zero: P̃ is risk-neutral.' : 'It is not zero, so this measure is not risk-neutral.'}</p>`;
+  const vals = [0, a, r, prem, left, r + left], lo = Math.min(...vals), hi = Math.max(...vals) + 1e-9, zero = `<i class="z" style="left:${(0 - lo)/(hi - lo)*100}%"></i>`;
+  const row = (name, v, bars) => `<div><div class="bl"><span>${name}</span><span class="v">${pc(v, 2)}</span></div><div class="tr">${bars}${zero}</div></div>`;
+  $('rn-bud').innerHTML =
+    row('<b>dS/S under P</b>: α', a, seg(lo, hi, 0, r, 'var(--q0)') + seg(lo, hi, r, a, 'var(--path)')) +
+    row('<b>d(DS)/DS under P</b>: α − r', prem, seg(lo, hi, 0, prem, 'var(--path)')) +
+    row(`<b>d(DS)/DS under P<sub>λ</sub></b>: (1 − λ)(α − r)`, left, seg(lo, hi, 0, left, 'var(--path)')) +
+    row(`<b>dS/S under P<sub>λ</sub></b>: r + (1 − λ)(α − r)`, r + left, seg(lo, hi, 0, r, 'var(--q0)') + seg(lo, hi, r, r + left, 'var(--path)')) +
+    `<p class="note">Discounting removes the teal part. Changing the measure removes the orange part, all of it at λ = 1. ${prem < 0 ? 'Here α < r, so the risk premium is negative and Θ < 0: P̃ shifts weight towards the paths that rose.' : ''}</p>`;
+  // Girsanov: event A
+  const sTT = Math.sqrt(R.T), A = R.A; let pA = 0, qA = 0, eZ = 0;
+  for (let i = 0; i < R.N; i++){ eZ += C.zT[i]; if (C.WT[i] <= A){ pA += 1; qA += C.zT[i]; } }
+  pA /= R.N; qA /= R.N; eZ /= R.N;
+  const zA = zl(A, R.T, tl);
+  $('rn-gidea').innerHTML = `<h4>The event A = {W(T) ≤ ${f(A, 3)}}</h4>
+    <dl class="kv"><dt>P(A) = N(a/√T)</dt><dd>${f(Nc(A/sTT), 4)}</dd><dt>  fraction of paths in A</dt><dd>${f(pA, 4)}</dd>
+    <dt>P<sub>λ</sub>(A) = N((a + λΘT)/√T)</dt><dd>${f(Nc((A + tl*R.T)/sTT), 4)}</dd><dt>  mean of Z(T)·1<sub>A</sub></dt><dd>${f(qA, 4)}</dd>
+    <dt>mean of Z(T) over all paths</dt><dd>${f(eZ, 4)}</dd><dt>Z(T) for a path ending at a</dt><dd>${f(zA, 4)}</dd></dl>
+    <h4 style="margin-top:12px">How to read Z</h4>
+    <p>Z(T)(ω) says how many times more likely the new measure finds the outcome ω than P does. It is the bottom curve: above 1 where P<sub>λ</sub> puts more mass, below 1 where it puts less. ${tl > 0 ? 'With Θ > 0, paths that end high carry the risk premium and are made less likely. Paths that end low are made more likely.' : tl < 0 ? 'With Θ < 0, paths that end high are made more likely.' : 'With λΘ = 0 every weight is 1 and nothing changes.'}</p>
+    <p><b>Nothing about a path changes.</b> P̃(A) = E[Z(T)·1<sub>A</sub>] is computed from the <em>same</em> sample. Z &gt; 0 means the two measures agree on which events have probability zero, which is what "equivalent" means. E Z(T) = 1 makes P̃ a probability measure.</p>`;
+  // Brownian motions
+  const h = Math.min(R.hl, R.N - 1);
+  $('rn-widea').innerHTML = `<h4>Weighted averages at T, ${measName()}</h4>
+    <dl class="kv"><dt>average of W(T)</dt><dd>${f(C.mW[M], 4)}</dd><dt>  theory −λΘT</dt><dd>${f(-tl*R.T, 4)}</dd>
+    <dt>average of W̃(T)</dt><dd>${f(C.mWt[M], 4)}</dd><dt>  theory (1 − λ)ΘT</dt><dd>${f((1 - lam)*th*R.T, 4)}</dd>
+    <dt>mean of Z(T)</dt><dd>${f(C.mZ[M], 4)}</dd><dt>median of Z(T)</dt><dd>${f(C.medZ[M], 4)} <small style="color:var(--ink-3)">theory ${f(Math.exp(-0.5*tl*tl*R.T), 4)}</small></dd>
+    <dt>Z(T) on path ${h + 1}</dt><dd>${f(zl(Wv(h, M), R.T, tl), 4)}</dd></dl>
+    <h4 style="margin-top:12px">Which one is "the" Brownian motion?</h4>
+    <p>Both are, under different measures. W has no drift under P. W̃ = W + Θt has no drift under P̃. On each path they differ by the straight line Θt, so their increments have the same squares and the same quadratic variation t. Changing the measure can shift a drift. It cannot change the volatility.</p>
+    <p><b>Z(t) is a fair game under P.</b> E[Z(t)] = 1 at every t (the teal line), yet the median e<sup>−½λ²Θ²t</sup> sinks. A few paths carry large weights and most carry small ones. ${C.ess < R.N*0.5 ? `That is why only about ${Math.round(C.ess)} of the ${R.N} paths are effectively in play.` : 'With this market, the spread is still mild.'}</p>`;
+  // pricing
+  MC = mcPrice(); const bsm = callMean(R.r), sef = o => `${fm(o.m)} <small>± ${fm(2*o.se)} (2 s.e.)</small>`;
+  $('rn-p1').textContent = fm(bsm, 3); $('rn-p2').innerHTML = sef(MC.Q); $('rn-p3').innerHTML = sef(MC.D); $('rn-p4').innerHTML = sef(MC.P);
+  $('rn-pidea').innerHTML = `<h4>Why discount and average under P̃, and not under P?</h4>
+    <p>The seller of the call replicates it by holding Δ shares and the rest in the bank, as on the BSM tab. The discounted value of that portfolio satisfies d(DX) = Δ d(DS) = Δσ DS dW̃, an Itô integral with respect to a P̃-Brownian motion, so it is a P̃-martingale. A martingale's starting value is its expected final value: X(0) = Ẽ[D(T)X(T)] = Ẽ[e<sup>−rT</sup>(S(T) − K)⁺]. That is the price, ${fm(bsm, 3)}, and α appears nowhere in it.</p>
+    <p><b>Two ways to compute the same Ẽ.</b> Reweight the real-world paths by Z(T) (${fm(MC.Q.m, 3)}), or simulate S with drift r in place of α (${fm(MC.D.m, 3)}). The second is the usual practice. The first shows that P̃ is the same set of paths with different weights.${Math.abs(MC.Q.m - bsm) > 2*MC.Q.se || MC.Q.se > 0.08*Math.max(bsm, 1e-9) ? ` <b>Reweighting is noisy here.</b> With Θ²T = ${f(C.th*C.th*R.T, 3)} the weights are very uneven: a handful of paths carry most of the probability, and the estimate has a standard error of ${fm(MC.Q.se, 2)}. Simulating with drift r does not have this problem.` : ''} The real-world average, ${fm(MC.P.m, 3)}, ${R.a > R.r ? 'is higher because under P the stock is expected to grow faster than the bank account' : R.a < R.r ? 'is lower because under P the stock grows more slowly than the bank account' : 'agrees here only because α = r'}. It depends on α, which two traders need not agree on.</p>`;
+  $('rn-Ko').textContent = R.K;
+}
+
+// ---------- wiring
+function syncOut(){ $('rn-s0o').textContent = R.S0; $('rn-ao').textContent = pc(R.a, 0); $('rn-sigo').textContent = pc(R.sig, 0); $('rn-ro').textContent = pc(R.r, 1);
+  $('rn-To').textContent = R.T.toFixed(2); $('rn-lamo').textContent = R.lam.toFixed(2);
+  $('rn-mP').setAttribute('aria-pressed', R.lam === 0); $('rn-mQ').setAttribute('aria-pressed', R.lam === 1);
+  $('rn-vDS').setAttribute('aria-pressed', R.show === 'DS'); $('rn-vS').setAttribute('aria-pressed', R.show === 'S'); }
+function drawAll(){ draw1(); draw2(); draw3(); draw4(); draw5(); }
+let pend = false;
+function update(){ if (pend) return; pend = true; requestAnimationFrame(() => { pend = false;
+  const key = `${R.N}|${R.seed}`; if (key !== simKey){ genNormals(); simKey = key; Wd = null; }
+  if (!Wd || Wd._T !== R.T){ genW(); Wd._T = R.T; }
+  compute(); syncOut(); text(); drawAll(); }); }
+for (const [id, k] of [['rn-s0', 'S0'], ['rn-a', 'a'], ['rn-sig', 'sig'], ['rn-r', 'r'], ['rn-T', 'T'], ['rn-lam', 'lam'], ['rn-K', 'K']])
+  $(id).addEventListener('input', e => { R[k] = Number(e.target.value); update(); });
+$('rn-mP').addEventListener('click', () => { R.lam = 0; $('rn-lam').value = 0; update(); });
+$('rn-mQ').addEventListener('click', () => { R.lam = 1; $('rn-lam').value = 1; update(); });
+$('rn-vDS').addEventListener('click', () => { R.show = 'DS'; syncOut(); draw1(); });
+$('rn-vS').addEventListener('click', () => { R.show = 'S'; syncOut(); draw1(); });
+function readSim(){ const N = Number($('rn-N').value), seed = Number($('rn-seed').value);
+  if (!Number.isInteger(N) || N < 100 || N > 5000 || !Number.isInteger(seed)){ $('rn-err').hidden = false; $('rn-err').textContent = 'Paths must be a whole number from 100 to 5000, and the seed a whole number.'; return; }
+  $('rn-err').hidden = true; R.N = N; R.seed = seed; setHl(R.hl); update(); }
+$('rn-N').addEventListener('change', readSim); $('rn-seed').addEventListener('input', readSim);
+$('rn-new').addEventListener('click', () => { $('rn-seed').value = 1 + Math.floor(Math.random()*99999); readSim(); });
+function setHl(i){ const mx = Math.min(DRAW, R.N); R.hl = ((i % mx) + mx) % mx; $('rn-hl').max = mx; $('rn-hl').value = R.hl + 1; }
+$('rn-hl').addEventListener('input', () => { const v = Number($('rn-hl').value); if (Number.isInteger(v) && v >= 1){ setHl(v - 1); update(); } });
+$('rn-hlnext').addEventListener('click', () => { setHl(R.hl + 1); update(); });
+// hover and click handlers
+function hook(id, onMove, onLeave, onDown){
+  const box = $(id), ov = box.querySelectorAll('canvas')[1], tip = box.querySelector('.rw-tip'); let drag = false;
+  const at = e => { const r = ov.getBoundingClientRect(); return {px: e.clientX - r.left, py: e.clientY - r.top}; };
+  ov.addEventListener('pointermove', e => { const p = at(e); if (drag && onDown) onDown(p); const html = onMove(p); if (html) tipAt(box, tip, p.px, p.py, html); else tip.hidden = true; });
+  ov.addEventListener('pointerleave', () => { if (drag) return; tip.hidden = true; onLeave(); });
+  if (onDown){ ov.addEventListener('pointerdown', e => { drag = true; ov.setPointerCapture(e.pointerId); onDown(at(e)); }); ov.addEventListener('pointerup', () => { drag = false; }); }
+}
+const kAt = (m, px) => Math.max(0, Math.min(M, Math.round((px - m.L)/(m.R - m.L)*M)));
+hook('rn-c', p => { if (!m1 || p.px < m1.L || p.px > m1.R){ if (hov1 !== null){ hov1 = null; draw1(); } return null; }
+    hov1 = kAt(m1, p.px); draw1(); const k = hov1, t = tk(k), ds = R.show === 'DS', nm = ds ? 'D(t)S(t)' : 'S(t)';
+    return `t = ${f(t, 3)}<br><small>average ${nm}, ${measName()}</small> ${fm((ds ? C.mDS : C.mS)[k])}<br><small>theory</small> ${fm((ds ? theoDS : theoS)(t))}<br><small>average under P</small> ${fm((ds ? C.mDSP : C.mSP)[k])}<br><small>${ds ? 'S(0)' : 'bank S(0)eʳᵗ'}</small> ${fm(ds ? R.S0 : R.S0*Math.exp(R.r*t))}`; },
+  () => { hov1 = null; draw1(); },
+  p => { if (!m1 || p.px < m1.L || p.px > m1.R) return; const k = kAt(m1, p.px), ds = R.show === 'DS'; let best = 0, bd = Infinity;
+    for (let i = 0; i < Math.min(DRAW, R.N); i++){ const v = ds ? Sv(i, k)*Math.exp(-R.r*tk(k)) : Sv(i, k), d = Math.abs(m1.Y(v) - p.py); if (d < bd){ bd = d; best = i; } }
+    if (best !== R.hl){ setHl(best); draw1(); draw3(); text(); } });
+hook('rn-g', p => { if (!m2 || p.px < m2.L || p.px > m2.R){ if (hov2 !== null){ hov2 = null; draw2(); } return null; }
+    const w = m2.x0 + (p.px - m2.L)/(m2.R - m2.L)*(m2.x1 - m2.x0), sTT = Math.sqrt(R.T), a = npdf(w, 0, sTT), b = npdf(w, -C.tl*R.T, sTT); hov2 = w; draw2();
+    return `w = ${f(w, 3)}<br><small>density under P</small> ${f(a, 4)}<br><small>density, ${measName()}</small> ${f(b, 4)}<br><small>ratio</small> ${f(b/a, 4)}<br><small>Z(T) = e^{−λΘw − ½λ²Θ²T}</small> ${f(zl(w, R.T, C.tl), 4)}`; },
+  () => { hov2 = null; draw2(); },
+  p => { if (!m2) return; const w = m2.x0 + (p.px - m2.L)/(m2.R - m2.L)*(m2.x1 - m2.x0); R.A = Math.round(Math.max(m2.x0, Math.min(m2.x1, w))*100)/100; draw2(); text(); });
+hook('rn-w', p => { if (!m3 || p.px < m3.L || p.px > m3.R){ if (hov3 !== null){ hov3 = null; draw3(); } return null; }
+    hov3 = kAt(m3, p.px); draw3(); const k = hov3, t = tk(k), h = Math.min(R.hl, R.N - 1), w = Wv(h, k);
+    return `t = ${f(t, 3)} <small>· path ${h + 1}</small><br><small>W(t)</small> ${f(w, 4)}<br><small>W̃(t) = W + Θt</small> ${f(w + C.th*t, 4)}<br><small>Z(t) on the path</small> ${f(zl(w, t, C.tl), 4)}<br><small>average W, W̃</small> ${f(C.mW[k], 3)}, ${f(C.mWt[k], 3)}<br><small>mean, median Z</small> ${f(C.mZ[k], 3)}, ${f(C.medZ[k], 3)}`; },
+  () => { hov3 = null; draw3(); });
+hook('rn-h', p => { if (!m4 || p.px < m4.L || p.px > m4.R){ if (hov4 !== null){ hov4 = null; draw4(); } return null; }
+    const x = m4.x0 + (p.px - m4.L)/(m4.R - m4.L)*(m4.x1 - m4.x0); hov4 = x; draw4();
+    return `x = ${fm(x)}<br><small>density under P</small> ${f(lnpdf(x, R.a), 3)}<br><small>density, ${measName()}</small> ${f(lnpdf(x, muL()), 3)}<br><small>payoff (x − K)⁺</small> ${fm(Math.max(x - R.K, 0))}`; },
+  () => { hov4 = null; draw4(); });
+hook('rn-p', p => { if (!m5 || p.px < m5.L || p.px > m5.R){ if (hov5 !== null){ hov5 = null; draw5(); } return null; }
+    const l = Math.max(0, Math.min(1, (p.px - m5.L)/(m5.R - m5.L))); hov5 = l; draw5();
+    return `λ = ${l.toFixed(2)}<br><small>drift of S</small> ${pc(R.a - l*(R.a - R.r), 2)}<br><small>discounted average payoff</small> ${fm(m5.pl(l), 3)}<br><small>click to use this λ</small>`; },
+  () => { hov5 = null; draw5(); },
+  p => { if (!m5) return; const l = Math.round(Math.max(0, Math.min(1, (p.px - m5.L)/(m5.R - m5.L)))*100)/100; if (l !== R.lam){ R.lam = l; $('rn-lam').value = l; update(); } });
+for (const id of ['rn-c', 'rn-g', 'rn-w', 'rn-h', 'rn-p']) new ResizeObserver(() => { if (C) drawAll(); }).observe($(id));
+new MutationObserver(() => { if (C) drawAll(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (C) drawAll(); });
+setHl(0); update();
 })();
 </script>
 </body>
