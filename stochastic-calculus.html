@@ -1079,6 +1079,11 @@ td.pqc{text-align:left}
       <div class="eyebrow">Chapter 7 · Risk-neutral pricing · Sections 5.2.1–5.2.5</div>
       <h2>Same paths, new weights: the risk-neutral measure</h2>
       <p>Under the real measure <i>P</i> the stock drifts at rate α, and α is a matter of opinion. Pricing should not depend on it. The way out is to keep every path and change the <em>probabilities</em> attached to them. A random variable <i>Z</i>(<i>T</i>) &gt; 0 with mean 1 reweights the paths. It is chosen so that, after discounting at the interest rate, the stock is a fair game. The new measure <i>P̃</i> is the risk-neutral measure. Under it the Brownian motion picks up a drift (Girsanov), and the price of any payoff is its discounted average. Every chart below uses the same simulated paths under <i>P</i>. The slider λ moves the weights from <i>P</i> (λ = 0) to <i>P̃</i> (λ = 1). On the Probability tab, the change of measure did the same thing on coin tosses.</p>
+      <div class="idea" style="margin-top:14px">
+        <h4>What α is, and why it is a matter of opinion</h4>
+        <p><b>Definition.</b> In d<i>S</i> = α<i>S</i> d<i>t</i> + σ<i>S</i> d<i>W</i>, α is the stock's <em>mean rate of return</em> under <i>P</i>: the expected percentage gain per unit time, so that <i>E</i>[<i>S</i>(<i>t</i>)] = <i>S</i>(0)<i>e</i><sup>α<i>t</i></sup>. It equals the interest rate <i>r</i> plus the premium investors demand for bearing risk: α = <i>r</i> + σΘ.</p>
+        <p><b>Why opinion.</b> No market price reveals α. You can only estimate it from the stock's past, and the estimate is hopelessly imprecise: from <i>T</i> years of data its standard error is about σ/√<i>T</i>. With σ = 25%, twenty years of prices pin α down only to within ±5.6%, about as large as α itself. The premium also reflects how much each investor dislikes risk, so two traders looking at the same data can reasonably disagree. σ is different. Its square is the quadratic variation rate of log <i>S</i>, and the Variation tab showed that quadratic variation can be read off a single path sampled finely enough. Volatility is measurable, and drift is not. That is why it matters that α drops out of the price.</p>
+      </div>
     </section>
 
     <div class="layout">
