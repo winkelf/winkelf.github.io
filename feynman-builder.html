@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feynman diagram builder</title>
+<meta name="claude:search" content="An interactive Feynman diagram builder for learning particle physics. Draw incoming and outgoing particles and propagators from Standard Model building blocks (leptons, quarks, photon, gluon, W, Z, Higgs), up to two loops, then press Possible? to check every vertex against the Standard Model and see the process's cross section or branching ratio and the experiments that measure it. A textbook-style white drawing sheet sits on a deep teal page beside a particle palette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=STIX+Two+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#13201f,#e6eeed);--mut:light-dark(#566664,#9fb2af);
+--band:light-dark(#0f3a40,#0a2a2f);--bink:#eef6f4;--bmut:#b3cfca;
+--sheet:light-dark(#ffffff,#0f1c1f);--line:light-dark(#dbe3e1,#243a3d);--soft:light-dark(#f0f5f4,#15282c);
+--acc:#e8481f;--sel:light-dark(rgba(232,72,31,.16),rgba(255,120,90,.22));
+--ok:light-dark(#0e7a69,#5fd3c0);--bad:light-dark(#c9301b,#ff7a63);--zero:light-dark(#9a6200,#f0c14b);
+--lep:light-dark(#1d5fbf,#86b4ff);--neu:light-dark(#5a86c0,#abc8ee);--qk:light-dark(#c2361f,#ff8f78);
+--pho:light-dark(#a06600,#f0c14b);--glu:light-dark(#0e7a69,#5fd3c0);--wz:light-dark(#6a3db5,#bea2f3);--hig:light-dark(#3a3a3a,#d6d6d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--band);color:var(--bink)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.4vw,48px)/1.05 'STIX Two Text',Georgia,serif;margin:0 0 8px}
+.lede{margin:0 0 22px;color:var(--bmut);max-width:64ch}
+.app{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.app{grid-template-columns:minmax(0,1fr) 360px}}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #ffb199;outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08)}
+.tb{min-height:44px;padding:0 15px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--bink);font-weight:500}
+.tb.o{border-color:rgba(255,255,255,.28)}
+.tb[aria-pressed=true]{background:var(--bink);color:#0f3a40}
+.tb:disabled{opacity:.4;cursor:default}
+.sp{flex:1}
+.sheet{background:var(--sheet);border-radius:14px;overflow:hidden;box-shadow:0 22px 44px -24px rgba(0,0,0,.6)}
+#cv{display:block;width:100%;aspect-ratio:1000/620;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#cv.move{cursor:grab}#cv.erase{cursor:not-allowed}
+.dot{fill:var(--line)}
+.hint{fill:var(--mut);font:15px 'IBM Plex Sans',sans-serif}.end{text-anchor:end}
+.time line{stroke:var(--mut);stroke-width:1.5}.time path{fill:var(--mut)}
+.ln{fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:10 7}
+.hl{fill:none;stroke:transparent;stroke-width:24;stroke-linecap:round}.sel .hl{stroke:var(--sel)}
+.vx{fill:var(--ink)}.ex0{fill:var(--sheet);stroke:var(--mut);stroke-width:1.6}
+.lbl{font:24px 'STIX Two Text',Georgia,serif;fill:var(--ink);text-anchor:middle;dominant-baseline:middle}
+.il{font-size:20px;fill:var(--mut)}
+.sb{font-size:15px}
+.bad{fill:none;stroke:var(--bad);stroke-width:3}.badn{fill:var(--bad);font:700 19px 'IBM Plex Sans',sans-serif}
+.good{fill:none;stroke:var(--ok);stroke-width:2.5;opacity:.8}
+#ghost{fill:none;stroke-width:2.7;opacity:.5;pointer-events:none}
+.status{margin:12px 0 0;color:var(--bink);font-size:15px}
+.help{margin:6px 0 0;color:var(--bmut);font-size:14px;max-width:80ch}
+.exs{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:thin}
+.exl{flex:none;align-self:center;color:var(--bmut);font-size:14px;margin-right:2px}
+.ex{flex:none;min-height:40px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:transparent;color:var(--bink);font-size:14px;white-space:nowrap}
+.ex:hover{background:rgba(255,255,255,.1)}
+.side{display:flex;flex-direction:column;gap:16px}
+.pal{--lep:#86b4ff;--neu:#abc8ee;--qk:#ff8f78;--pho:#f0c14b;--glu:#5fd3c0;--wz:#bea2f3;--hig:#e4e4e4}
+.gl{margin:0 0 6px;font-size:13px;color:var(--bmut)}
+.grp+.grp{margin-top:10px}
+.pg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pb{min-height:56px;display:grid;place-items:center;gap:0;padding:6px 0 4px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05)}
+.pb svg{width:40px;height:15px;overflow:visible}.pb svg path{fill:none;stroke-width:2.2;stroke-linecap:round}
+.pb span{font:22px/1 'STIX Two Text',Georgia,serif}.pb sub{font-size:13px}
+.pb[aria-pressed=true]{border:2px solid var(--bink);background:rgba(255,255,255,.18)}
+.now{margin:10px 0 0;font-size:14px;color:var(--bmut)}.now b{color:var(--bink);font-weight:600}
+.selp{border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 12px}
+.selp p{margin:0 0 8px;font-size:14px}.selp .bar{margin:0}
+#go{min-height:58px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:21px;font-weight:700;letter-spacing:.01em}
+#go:hover{filter:brightness(1.08)}
+#res{background:var(--sheet);color:var(--ink);border-radius:14px;padding:18px 18px 16px}
+#res:empty{display:none}
+.idle{margin:0;color:var(--mut)}
+.vd{border-radius:10px;padding:12px 14px;margin-bottom:12px;color:var(--sheet)}
+.vd.yes{background:var(--ok)}.vd.no{background:var(--bad)}.vd.zero{background:var(--zero)}.vd.wait{background:var(--soft);color:var(--ink)}
+.vt{margin:0;font-weight:700;font-size:18px;line-height:1.25}.vs{margin:4px 0 0;font-size:15px;line-height:1.4}
+.proc{font:26px/1.2 'STIX Two Text',Georgia,serif;margin:4px 0 12px}.proc sub{font-size:.6em}.proc sup{font-size:.6em}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0 0 12px}
+.facts div{border-top:1px solid var(--line);padding-top:6px}
+.facts dt{font-size:13px;color:var(--mut)}.facts dd{margin:0;font-weight:600}
+.vxs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.vxs li{font-size:13px;background:var(--soft);border-radius:6px;padding:3px 8px}
+.iss{margin:0 0 10px;padding-left:20px}.iss li{margin-bottom:8px}
+.tk{font-family:'STIX Two Text',Georgia,serif;font-size:18px}
+.fine{font-size:13px;color:var(--mut);margin:0 0 10px}
+.warn{font-size:14px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--soft)}
+.num{border-top:2px solid var(--ink);padding-top:12px;margin-top:6px}
+.num h3{margin:0 0 2px;font-size:16px}
+.num .hd{margin:0;font-size:13px;color:var(--mut)}
+.lab{margin:10px 0 0;font-size:13px;color:var(--mut)}
+.big{margin:0;font:600 34px/1.1 'STIX Two Text',Georgia,serif;color:var(--acc)}
+.at{margin:2px 0 8px;font-size:14px;color:var(--mut)}
+.note{margin:0 0 10px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chips li{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.pt sub,.pt sup{font-size:.68em}
+.how h2{font:600 clamp(26px,3vw,36px)/1.1 'STIX Two Text',Georgia,serif;margin:0 0 18px}
+.cols{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cols h3{margin:0 0 6px;font-size:17px;line-height:1.3}
+.cols p{margin:0;font-size:15px;color:var(--mut)}
+.cols b{color:var(--ink)}
+.src{margin:26px 0 0;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+@media(prefers-reduced-motion:no-preference){#go{transition:filter .15s}}
+</style>
+</head>
+<body>
+<div class="band top">
+ <div class="wrap">
+  <h1>Feynman diagram builder</h1>
+  <p class="lede">Draw a process with Standard Model particles, up to two loops, then ask whether nature allows it. Time runs left to right.</p>
+  <div class="app">
+   <section>
+    <div class="bar">
+     <div class="seg" role="group" aria-label="Tool">
+      <button class="tb" id="m-draw" aria-pressed="true">Draw</button>
+      <button class="tb" id="m-move" aria-pressed="false">Move</button>
+      <button class="tb" id="m-erase" aria-pressed="false">Erase</button>
+     </div>
+     <span class="sp"></span>
+     <button class="tb o" id="undo">Undo</button>
+     <button class="tb o" id="clear">Clear</button>
+    </div>
+    <div class="sheet">
+     <svg id="cv" viewBox="0 0 1000 620" role="img" aria-label="Feynman diagram drawing sheet">
+      <defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.1" class="dot"/></pattern></defs>
+      <rect width="1000" height="620" fill="url(#dots)"/>
+      <text x="22" y="34" class="hint">incoming</text>
+      <text x="978" y="34" class="hint end">outgoing</text>
+      <g class="time"><line x1="22" y1="598" x2="120" y2="598"/><path d="M120 592 L132 598 L120 604Z"/><text x="142" y="603" class="hint">time</text></g>
+      <g id="scene"></g>
+      <path id="ghost"/>
+     </svg>
+    </div>
+    <p class="status" id="st"></p>
+    <p class="help">Drag to draw a line of the chosen particle. Start or end on an existing line to put a vertex there. A fermion arrow pointing back in time is an antiparticle. Move: drag a dot, or drag a line to bend it. Click a line to select it.</p>
+    <div class="exs" id="exs"><span class="exl">Examples</span></div>
+   </section>
+   <aside class="side">
+    <div class="pal">
+     <div id="pal"></div>
+     <p class="now" id="now"></p>
+    </div>
+    <div class="selp" id="selp" hidden></div>
+    <button id="go">Possible?</button>
+    <div id="res"></div>
+   </aside>
+  </div>
+ </div>
+</div>
+
+<div class="band how">
+ <div class="wrap">
+  <h2>How the check works</h2>
+  <div class="cols">
+   <div><h3>Every vertex must be a Standard Model vertex</h3><p>Charge is conserved and fermion arrows pass through. <b>QED</b>: charged fermion + γ. <b>QCD</b>: quark + g, plus ggg and gggg. <b>Z</b>: any fermion pair of one flavour. <b>W</b>: a charged lepton with its own neutrino, or an up-type with a down-type quark (CKM). <b>Yukawa</b>: massive fermion + H. Then WWγ, WWZ, HWW, HZZ, HHH and the quartics.</p></div>
+   <div><h3>Loops are counted, orders are relative</h3><p>Loops = lines − dots + 1, free ends included. LO, NLO and NNLO are counted from the process's own leading diagram, so gg → H through a top loop is LO. A tree with one extra photon or gluon reads as the real-emission part of NLO. α counts electroweak couplings (γ, W, Z, Higgs), α<sub>s</sub> strong ones.</p></div>
+   <div><h3>Some legal diagrams are still zero</h3><p>Furry's theorem kills a fermion loop with an odd number of photons. The Landau–Yang theorem forbids Z → γγ. A decay is impossible if the products outweigh the parent, unless one W or Z can go off shell, as in H → WW*.</p></div>
+   <div><h3>The numbers describe the whole process</h3><p>Cross sections and branching ratios include every diagram and order. For a process outside the catalogue the page gives naive power counting from your diagram alone, good to an order of magnitude or two.</p></div>
+  </div>
+  <p class="src">Values are rounded, from the PDG Review of Particle Physics, the LHC Higgs Working Group and the experiments' publications; "≈" marks approximate ones. A teaching tool, not a matrix-element generator.</p>
+ </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const P={
+ e:{s:'e',q:-1,m:.000511,k:'l',gen:1,n:'Electron'},
+ m:{s:'μ',q:-1,m:.10566,k:'l',gen:2,n:'Muon'},
+ ta:{s:'τ',q:-1,m:1.777,k:'l',gen:3,n:'Tau'},
+ ne:{s:'ν',sub:'e',q:0,m:0,k:'v',gen:1,n:'Electron neutrino'},
+ nm:{s:'ν',sub:'μ',q:0,m:0,k:'v',gen:2,n:'Muon neutrino'},
+ nt:{s:'ν',sub:'τ',q:0,m:0,k:'v',gen:3,n:'Tau neutrino'},
+ u:{s:'u',q:2/3,m:.00216,k:'q',up:1,n:'Up quark'},
+ d:{s:'d',q:-1/3,m:.00467,k:'q',n:'Down quark'},
+ s:{s:'s',q:-1/3,m:.0934,k:'q',n:'Strange quark'},
+ c:{s:'c',q:2/3,m:1.27,k:'q',up:1,n:'Charm quark'},
+ b:{s:'b',q:-1/3,m:4.18,k:'q',n:'Bottom quark'},
+ t:{s:'t',q:2/3,m:172.6,k:'q',up:1,n:'Top quark'},
+ a:{s:'γ',q:0,m:0,k:'a',sc:1,n:'Photon'},
+ g:{s:'g',q:0,m:0,k:'g',sc:1,n:'Gluon'},
+ Z:{s:'Z',q:0,m:91.19,k:'Z',sc:1,n:'Z boson'},
+ W:{s:'W',q:1,m:80.37,k:'W',n:'W boson'},
+ H:{s:'H',q:0,m:125.2,k:'H',sc:1,n:'Higgs boson'}};
+const PAL=[['Leptons',['e','m','ta','ne','nm','nt']],['Quarks',['u','d','s','c','b','t']],['Bosons',['a','g','Z','W','H']]];
+const CKM={ud:.974,us:.225,ub:.0037,cd:.221,cs:.975,cb:.041,td:.0086,ts:.040,tb:.999};
+const base=t=>t.replace('~',''),anti=t=>t.endsWith('~'),conj=t=>P[base(t)].sc?t:anti(t)?base(t):t+'~';
+const chg=t=>(anti(t)?-1:1)*P[base(t)].q,isF=t=>'lvq'.includes(P[base(t)].k),isQ=t=>P[base(t)].k=='q';
+const lp=t=>t=='g'||(isQ(t)&&'udsc'.includes(base(t)));
+const col=f=>{const k=P[f].k;return k=='l'?'var(--lep)':k=='v'?'var(--neu)':k=='q'?'var(--qk)':k=='a'?'var(--pho)':k=='g'?'var(--glu)':k=='H'?'var(--hig)':'var(--wz)'};
+const f1=x=>Math.round(x*10)/10;
+const SUPS={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const supify=n=>String(n).split('').map(c=>SUPS[c]||c).join('');
+function sci(x,d=2){if(!x)return'0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<=3)return String(+x.toPrecision(d));let m=+(x/10**e).toPrecision(d),E=e;if(m>=10){m/=10;E++}return`${m}×10${supify(E)}`}
+function html(t){const f=base(t),p=P[f],a=anti(t);let s=p.s,sup='';if(p.k=='l')sup=a?'+':'−';else if(f=='W')sup=a?'−':'+';else if(a)s+='\u0304';return`<span class=pt>${s}${p.sub?`<sub>${p.sub}</sub>`:''}${sup?`<sup>${sup}</sup>`:''}</span>`}
+function stxt(x,y,t,ext){const f=base(t),p=P[f],a=anti(t);let s=p.s,sup='';if(ext){if(p.k=='l')sup=a?'+':'−';else if(f=='W')sup=a?'−':'+';else if(a)s+='\u0304'}
+ return`<text x="${f1(x)}" y="${f1(y)}" class="lbl${ext?'':' il'}">${s}${p.sub?`<tspan class=sb dy="6">${p.sub}</tspan>`:''}${sup?`<tspan class=sb dy="${p.sub?-16:-10}">${sup}</tspan>`:''}</text>`}
+const fq=q=>{const n=Math.round(q*3);return(n>0?'+':'−')+(n%3?Math.abs(n)+'/3':Math.abs(n/3))};
+const gev=m=>m>=1?m.toFixed(1)+' GeV':m>=.001?(m*1000).toPrecision(3)+' MeV':(m*1e6).toPrecision(3)+' keV';
+
+/* ---------- vertex rules ---------- */
+const G2={em:4*Math.PI/128,w:4*Math.PI*.034,s:4*Math.PI*.118};
+const B3={'g g g':['Triple gluon',[0,1],G2.s],'W W~ a':['Triple gauge (WWγ)',[1,0],G2.em],'W W~ Z':['Triple gauge (WWZ)',[1,0],G2.w],
+ 'H H H':['Higgs self-coupling',[1,0],G2.w],'H W W~':['Higgs–gauge',[1,0],G2.w],'H Z Z':['Higgs–gauge',[1,0],G2.w],
+ 'g g g g':['Four gluon',[0,2],G2.s**2],'W W W~ W~':['Quartic gauge',[2,0],G2.w**2],'W W~ Z Z':['Quartic gauge',[2,0],G2.w**2],
+ 'W W~ a a':['Quartic gauge',[2,0],G2.em**2],'W W~ Z a':['Quartic gauge',[2,0],G2.em*G2.w],'H H H H':['Higgs self-coupling',[2,0],G2.w**2],
+ 'H H W W~':['Higgs–gauge',[2,0],G2.w**2],'H H Z Z':['Higgs–gauge',[2,0],G2.w**2]};
+function vcheck(T){
+ const n=T.length;
+ if(n==2)return{err:'Only two lines meet here, which is not an interaction. Draw it as one line, or attach a third.'};
+ if(n>4)return{err:`${n} lines meet here, but Standard Model vertices join three or four.`};
+ const q=T.reduce((s,t)=>s+chg(t),0);
+ if(Math.abs(q)>1e-6)return{err:`Electric charge isn't conserved: a net charge of ${fq(q)} flows in. Check the arrow directions.`};
+ const fs=T.filter(isF),bs=T.filter(t=>!isF(t));
+ if(fs.length%2)return{err:'A fermion line stops here. Fermion lines pass through vertices: one arrow in, one arrow out.'};
+ if(fs.length==4)return{err:"Four fermions at one point is Fermi's 1934 contact theory. In the Standard Model, split it into two vertices joined by a W or Z."};
+ if(fs.length==2){
+  if(n==4)return{err:'Two fermions and two bosons at one point: no such vertex. Use two three-line vertices.'};
+  if(anti(fs[0])==anti(fs[1]))return{err:'The fermion arrows clash: one must point into this vertex and one out of it.'};
+  const pin=base(fs.find(t=>!anti(t))),pout=base(fs.find(anti)),A=P[pin],B=P[pout],b=base(bs[0]);
+  if(b=='W'){
+   if(A.k=='q'&&B.k=='q'){const up=A.up?pin:pout,dn=A.up?pout:pin,v=CKM[up+dn];
+    return{name:'Weak charged (W)',c:[1,0],g2:G2.w*v*v,note:v<.5?`CKM-suppressed ${up}–${dn} transition: |V<sub>${up}${dn}</sub>| ≈ ${v}.`:''}}
+   if(A.k!='q'&&B.k!='q'){if(A.gen!=B.gen)return{err:'Lepton flavour changes here. The W links each charged lepton only to its own neutrino: e with ν<sub>e</sub>, μ with ν<sub>μ</sub>, τ with ν<sub>τ</sub>.'};return{name:'Weak charged (W)',c:[1,0],g2:G2.w}}
+   return{err:"This W would turn a lepton into a quark. That would need a leptoquark, which the Standard Model doesn't have."}}
+  if(pin!=pout){
+   if(A.k=='q'&&B.k=='q')return{err:`The flavour changes (${A.s} ↔ ${B.s}) at a neutral vertex. The Standard Model has no tree-level flavour-changing neutral currents (the GIM mechanism); they appear only through loops, as in the b → sγ penguin.`};
+   if(A.k!='q'&&B.k!='q')return{err:A.k=='v'&&B.k=='v'?"Neutrino flavour changes here. Oscillations show neutrinos do change flavour, but that needs neutrino masses, which the Standard Model leaves out, and it never happens at a vertex.":'Lepton flavour changes here. Electron, muon and tau numbers are each conserved in the Standard Model.'};
+   return{err:'A lepton turns into a quark here. Nothing in the Standard Model does that.'}}
+  if(b=='a')return A.q?{name:'QED',c:[1,0],g2:G2.em*A.q*A.q}:{err:"Neutrinos have no electric charge, so photons don't couple to them."};
+  if(b=='g')return A.k=='q'?{name:'QCD',c:[0,1],g2:G2.s}:{err:'Leptons carry no colour charge, so gluons ignore them.'};
+  if(b=='Z')return{name:'Weak neutral (Z)',c:[1,0],g2:G2.w};
+  if(b=='H'){if(A.k=='v')return{err:'Neutrinos are massless in the Standard Model, so they have no Higgs coupling.'};const y=Math.SQRT2*A.m/246;
+   return{name:'Yukawa',c:[1,0],g2:y*y,note:A.m<2?`Small Yukawa coupling: y<sub>${A.s}</sub> ≈ ${sci(y)}, proportional to the ${A.n.toLowerCase()} mass.`:''}}
+ }
+ const k=[...T].sort().join(' ');
+ if(B3[k]){const[name,c,g2]=B3[k];return{name,c,g2}}
+ if(T.includes('g'))return{err:'Gluons couple only to quarks and to other gluons.'};
+ if(T.includes('H')&&T.includes('a'))return{err:'The Higgs has no tree-level coupling to the massless photon. H → γγ happens only through a loop of W bosons or top quarks.'};
+ if(T.includes('a'))return{err:'The photon couples only to electric charge. With no W⁺W⁻ pair at this vertex there is nothing for it to couple to (no γγγ, γZZ or Zγγ vertex).'};
+ return{err:'No vertex joins these bosons in the Standard Model.'};
+}
+
+/* ---------- process catalogue ---------- */
+const sortK=a=>[...a].sort().join(' '),key=(i,f)=>sortK(i)+' > '+sortK(f);
+const CAT=new Map();
+function add(i,f,o,cp){const I=i.split(' '),F=f.split(' ');CAT.set(key(I,F),o);if(cp)CAT.set(key(I.map(conj),F.map(conj)),o)}
+const LEP='LEP (ALEPH, DELPHI, L3, OPAL)',LHC=['ATLAS','CMS'],TEV='CDF, D0 (Tevatron)',FUT=['FCC-ee (proposed)','CEPC (proposed)','ILC (proposed)'];
+const X=(t,xs,at,exp,note,more)=>({k:'x',lo:0,C:[2,0],t,xs,at,exp,note,...more});
+const D=(t,xs,at,exp,note,more)=>({k:'d',lo:0,C:[1,0],t,xs,at,exp,note,...more});
+const NO=(t,xs,at,exp,why)=>({k:'no',t,xs,at,exp,why});
+const LN=[['e','ne'],['m','nm'],['ta','nt']];
+// e+ e- collisions
+add('e e~','m m~',X('e⁺e⁻ → μ⁺μ⁻','0.78 nb','at √s = 10.58 GeV (Belle II); about 2 nb on the Z peak',['Belle II','BaBar','BESIII',LEP],'At low energy σ = 4πα²/3s, the textbook QED result. Near 91 GeV the Z diagram takes over and the rate peaks.'));
+add('e e~','ta ta~',X('e⁺e⁻ → τ⁺τ⁻','0.92 nb','at √s = 10.58 GeV (Belle II)',['Belle II','BaBar',LEP],'B factories are also τ factories: almost a billion τ pairs per ab⁻¹. The τ itself was discovered this way at SLAC in 1975.'));
+add('e e~','e e~',X('Bhabha scattering','≈ 74 nb','inside the Belle II acceptance at 10.58 GeV',['Belle II',LEP+' luminosity monitors'],'Two diagrams: s-channel annihilation and t-channel exchange. The t-channel photon makes σ blow up at small angles, so colliders count Bhabha events to measure their luminosity.'));
+const B2={u:'1.61',d:'0.40',s:'0.38',c:'1.30'},ZP={u:'7.1',c:'7.1',d:'9.1',s:'9.1',b:'9.0'};
+for(const q of 'udscb')add('e e~',`${q} ${q}~`,X(`e⁺e⁻ → ${q}${q}\u0304`,q=='b'?'≈ 1.1 nb':B2[q]+' nb',q=='b'?'on the Υ(4S) resonance, as B-meson pairs; ≈ 9 nb on the Z peak':`at √s = 10.58 GeV; ≈ ${ZP[q]} nb on the Z peak`,q=='b'?['Belle II','BaBar',LEP]:['Belle II','BESIII','BaBar',LEP],'Quarks leave as jets of hadrons. The ratio R = σ(hadrons)/σ(μμ) ≈ 3ΣQ² counts quark colours: the factor 3 is direct evidence for colour.'));
+for(const q of 'udscb')add('e e~',`${q} ${q}~ g`,X('Three-jet events: e⁺e⁻ → qq̄g','≈ 10% of hadronic events','depends on how jets are defined',['TASSO, JADE, MARK-J, PLUTO (PETRA, 1979)',LEP],'A quark radiates a gluon. Three-jet events at DESY in 1979 were the discovery of the gluon.',{em:1}));
+add('e e~','t t~',X('e⁺e⁻ → tt̄','≈ 0.5 pb','at √s = 365 GeV (prediction)',FUT,'The threshold is 2m_t ≈ 345 GeV: no electron–positron collider has reached it yet.'));
+add('e e~','a a',X('e⁺e⁻ → γγ','≈ 3.3 nb','inside the Belle II acceptance',['Belle II',LEP],'Pure QED with an electron exchanged in the t- and u-channels. LEP used it to test QED at its highest energies.'));
+add('e e~','W W~',X('e⁺e⁻ → W⁺W⁻','≈ 17 pb','at √s ≈ 200 GeV (LEP2)',[LEP],"Three diagrams: neutrino exchange plus γ and Z in the s-channel. Each alone grows without limit with energy; their sum doesn't. LEP2 confirmed the triple-gauge couplings this way."));
+add('e e~','Z Z',X('e⁺e⁻ → ZZ','≈ 1.0 pb','at √s ≈ 200 GeV (LEP2)',[LEP],'Only t- and u-channel electron exchange: there is no ZZZ or ZZγ vertex.'));
+add('e e~','H Z',X('e⁺e⁻ → ZH','≈ 0.24 pb','at √s = 240 GeV (prediction)',FUT,'Higgsstrahlung, the workhorse of a future Higgs factory. LEP2 stopped at 209 GeV, just short of m_Z + m_H = 216 GeV.'));
+add('e e~','H',X('e⁺e⁻ → H','≈ 1.6 fb','at √s = m_H, Born level (prediction)',['FCC-ee (proposed s-channel run)'],'Tiny because the electron Yukawa coupling is only 2.9×10⁻⁶. Seeing it would show that the Higgs gives the electron its mass.',{C:[1,0]}));
+add('e e~','Z',X('e⁺e⁻ → Z','≈ 59 nb','at the peak, √s = 91.19 GeV (Born, all decays)',[LEP,'SLD (SLAC)'],'LEP recorded about 17 million Z bosons. The line shape fixes m_Z, Γ_Z and the number of light neutrino species.',{C:[1,0]}));
+for(const[,n]of LN)add('e e~',`${n} ${n}~`,X('e⁺e⁻ → νν̄','≈ 4 nb','per flavour on the Z peak (invisible)',[LEP],'Nothing visible comes out; LEP measured it through the Z width: N_ν = 2.984 ± 0.008 light neutrino species.'+(n=='ne'?' For ν_e a t-channel W diagram also contributes.':'')));
+// hadron colliders
+const DY=X('Drell–Yan: pp → Z/γ* → ℓ⁺ℓ⁻','≈ 1.9 nb','per lepton flavour, pp at 13 TeV, 66 < m(ℓℓ) < 116 GeV',['ATLAS','CMS','LHCb',TEV],'The quark and antiquark come from two different protons, so the rate folds this diagram with parton distribution functions. Dilepton pairs like these revealed the J/ψ, the Υ and the Z.');
+const ZI=X('pp → Z → νν̄','≈ 4 nb','per flavour, 13 TeV (invisible)',LHC,'Seen only as missing momentum when the Z recoils against a jet: the main background in dark-matter searches.');
+const ZQ=X('pp → Z','≈ 59 nb','13 TeV, all decays',LHC.concat(['UA1, UA2 (discovery, 1983)']),'Quark–antiquark annihilation into a real Z.',{C:[1,0]});
+const TT=X('pp → tt̄','≈ 830 pb','13 TeV; about 90% from gluon fusion',['ATLAS','CMS',TEV+' (discovery, 1995)'],'The top was found at the Tevatron, where qq̄ → tt̄ dominated (7.6 pb at 1.96 TeV). At the LHC, gluons win.',{C:[0,2]});
+const BB=X('pp → bb̄','≈ 0.5 mb','13 TeV, all rapidities',['LHCb','ATLAS','CMS'],'Hundreds of billions of b hadrons a year: the raw material of LHCb.',{C:[0,2]});
+const CC=X('pp → cc̄','≈ 2.4 mb','13 TeV, within the LHCb acceptance',['LHCb','ALICE'],'Charm is produced so copiously that LHCb records more D mesons than any experiment before it.',{C:[0,2]});
+for(const q of 'udscb'){for(const[l,n]of LN){add(`${q} ${q}~`,`${l} ${l}~`,DY);add(`${q} ${q}~`,`${n} ${n}~`,ZI)}add(`${q} ${q}~`,'Z',ZQ);add(`${q} ${q}~`,'t t~',TT);if(q!='b')add(`${q} ${q}~`,'b b~',BB);if(q!='c')add(`${q} ${q}~`,'c c~',CC)}
+add('g g','t t~',TT);add('g g','b b~',BB);add('g g','c c~',CC);
+const WP=X('pp → W⁺ → ℓ⁺ν','≈ 11.8 nb','per lepton flavour, 13 TeV',['ATLAS','CMS','LHCb',TEV,'UA1, UA2 (discovery, 1983)'],'A proton holds two u quarks and one d, so W⁺ outnumber W⁻ by about 4 to 3.');
+const WM=X('pp → W⁻ → ℓ⁻ν̄','≈ 8.8 nb','per lepton flavour, 13 TeV',WP.exp,WP.note);
+for(const U of 'uc')for(const Dq of 'dsb'){for(const[l,n]of LN){add(`${U} ${Dq}~`,`${l}~ ${n}`,WP);add(`${Dq} ${U}~`,`${l} ${n}~`,WM)}
+ add(`${U} ${Dq}~`,'W',X('pp → W⁺','≈ 110 nb','13 TeV, all decays',WP.exp,'Quark–antiquark annihilation into a real W⁺.',{C:[1,0]}));add(`${Dq} ${U}~`,'W~',X('pp → W⁻','≈ 81 nb','13 TeV, all decays',WP.exp,'Quark–antiquark annihilation into a real W⁻.',{C:[1,0]}))}
+const PIX=['PIENU (TRIUMF)','PEN (PSI)','ATLAS, CMS (as W → ℓν)'];
+add('u d~','m~ nm',X('Pion decay: π → μν','99.99%','of π± decays; lifetime 26 ns. At the LHC the same diagram is pp → W → μν.',PIX,'A pion is a bound quark–antiquark pair that annihilates into a W. It almost always picks the muon: try the electron channel.',{lab:'Branching ratio'}),true);
+add('u d~','e~ ne',X('Pion decay: π → eν','1.23×10⁻⁴','of π± decays; the rest go to μν',PIX,'Helicity suppression: the W couples only to left-handed fermions, and the spin-0 pion forces the light electron into the wrong helicity. The muon, 200 times heavier, wins by a factor of about 8000.',{lab:'Branching ratio'}),true);
+add('g g','H',X('Gluon fusion: gg → H','≈ 49 pb','13 TeV, N³LO; about 87% of LHC Higgs bosons',LHC,'There is no ggH vertex: the gluons couple through a top-quark loop, so the leading order is already one loop. Unknown heavy quarks would show up here.',{lo:1,C:[1,2]}));
+add('b b~','H',X('bb̄ → H','≈ 0.5 pb','13 TeV',LHC,'Proportional to the b-quark Yukawa coupling squared.',{C:[1,0]}));
+add('g g','H H',X('Higgs pairs: gg → HH','≈ 31 fb','13 TeV (prediction)',LHC,"A top box and a triangle through the triple-Higgs vertex interfere destructively. The rate measures the shape of the Higgs potential; it hasn't been observed yet.",{lo:1,C:[2,2]}));
+add('g g','Z Z',X('gg → ZZ','≈ 10% of ZZ production','13 TeV',LHC,'Loop-induced through a quark box: formally NNLO for pp → ZZ, but boosted by the large gluon flux.',{lo:1,C:[2,2]}));
+add('g g','W W~',X('gg → W⁺W⁻','≈ 5% of WW production','13 TeV',LHC,'Loop-induced through a quark box.',{lo:1,C:[2,2]}));
+add('g g','a a',X('gg → γγ','≈ 10% of diphotons','13 TeV',LHC,'A quark box: part of the irreducible background under the H → γγ peak.',{lo:1,C:[2,2]}));
+add('b g','t W~',X('pp → tW','≈ 72 pb','13 TeV (tW⁻ + t̄W⁺)',LHC,'Single top with a W. At NLO it overlaps with tt̄, a famous subtlety.',{C:[1,1]}),true);
+const LY="Landau–Yang theorem: a massive spin-1 particle cannot couple to two identical massless vector bosons, so every diagram cancels at every order.";
+add('Z','a a',NO('Z → γγ','zero','forbidden at every order; searched for at LEP and the LHC',['LEP','ATLAS','CMS'],LY));
+add('Z','g g',NO('Z → gg','zero','forbidden at every order',[],LY));
+add('g g','Z',NO('gg → Z','zero','forbidden for on-shell gluons',[],LY));
+add('a a','Z',NO('γγ → Z','zero','forbidden at every order',[],LY));
+add('a a','e e~',X('Breit–Wheeler: γγ → e⁺e⁻','≈ 0.17 b','peak, just above threshold',['STAR (RHIC, 2021)','ATLAS, CMS, ALICE (ultraperipheral)','SLAC E144 (multiphoton, 1997)'],'Light turning into matter. In colliders the photons come from the electric fields of heavy ions sweeping past each other.'));
+add('a a','m m~',X('γγ → μ⁺μ⁻','≈ 3 pb','pp at 13 TeV, m(μμ) > 12 GeV (ATLAS fiducial)',['ATLAS','CMS','ALICE'],'A clean QED process used to calibrate photon fluxes at hadron colliders.'));
+add('a a','W W~',X('γγ → W⁺W⁻','≈ 3 fb','pp at 13 TeV, fiducial (ATLAS, observed 2020)',LHC,'Tests the WWγ and WWγγ vertices directly.'));
+add('a a','a a',X('Light-by-light: γγ → γγ','≈ 120 nb','fiducial, Pb–Pb ultraperipheral collisions at 5.02 TeV (ATLAS)',LHC,'Classically, light passes through light. A loop of charged particles lets photons scatter; ATLAS observed it in 2017–19.',{lo:1,C:[4,0]}));
+add('a a','H',X('γγ → H','not yet observed','would need a photon collider',['Photon-collider proposals (γγ option of ILC, CLIC)'],'The H → γγ loop run backwards.',{lo:1,C:[3,0]}));
+add('a e','a e',X('Compton scattering','0.665 b','low-energy (Thomson) limit; falls like ln s / s at high energy',['Compton, 1923 (X-rays on graphite)','Laser Compton polarimeters (SLD, HERA, JLab)'],'The first proof that light carries momentum in quanta. s- and u-channel electron diagrams.'),true);
+add('e e','e e',X('Møller scattering','large','set by the angular cuts',['SLAC E158','JLab MOLLER (in construction)'],'Two identical electrons: t- and u-channel diagrams with a relative minus sign. Its tiny parity-violating asymmetry measures sin²θ_W.'),true);
+// neutrinos
+add('e nm','m ne',X('Inverse muon decay','1.7×10⁻⁴¹ cm²','× E_ν / GeV, above the 10.9 GeV threshold',['CHARM II','NuTeV','MINERvA'],'Muon decay crossed: a pure charged-current process with a precisely known rate.'));
+add('e ne','e ne',X('ν_e e⁻ scattering','9.5×10⁻⁴⁵ cm²','× E_ν / MeV',['Super-Kamiokande (solar ⁸B ν)','Borexino','SNO'],'Both W and Z exchange contribute and interfere; for ν_μ and ν_τ only the Z does.'));
+const NCE=X('ν_μ e⁻ → ν_μ e⁻','1.6×10⁻⁴⁵ cm²','× E_ν / MeV',['CHARM II','Gargamelle (CERN, 1973)'],"Purely neutral current. Gargamelle's 1973 sighting of such an event revealed neutral currents ten years before the Z itself was seen.");
+for(const n of['nm','nt','nm~','nt~'])add(`e ${n}`,`e ${n}`,NCE);
+add('e ne~','e ne~',X('ν̄_e e⁻ scattering','≈ 4×10⁻⁴⁵ cm²','× E_ν / MeV',['Reines et al. (Savannah River, 1976)','TEXONO','GEMMA'],'Reactor antineutrinos on electrons: a W in the s-channel plus Z exchange.'));
+const NUX=['MINERvA','NOvA','T2K','DUNE (future)','IceCube (high energy)','NuTeV, CCFR, CHORUS'];
+for(const[l,n]of LN)for(const Dq of 'ds')for(const U of 'uc'){
+ add(`${n} ${Dq}`,`${l} ${U}`,X('Charged-current νN scattering','0.68×10⁻³⁸ cm²','× E_ν / GeV, per nucleon',NUX,'At low energy this is quasi-elastic, ν_μ n → μ⁻ p; above a few GeV the neutrino breaks the nucleon apart.'));
+ add(`${n}~ ${U}`,`${l}~ ${Dq}`,X('Charged-current ν̄N scattering','0.34×10⁻³⁸ cm²','× E_ν / GeV, per nucleon',NUX,'Half the neutrino rate: the V−A structure suppresses antineutrinos scattering on quarks.'))}
+add('ne~ u','e~ d',X('Inverse beta decay: ν̄_e p → e⁺ n','≈ 9.5×10⁻⁴⁴ cm²','× (E_e p_e / MeV²)',['Reines–Cowan (1956)','KamLAND','Daya Bay','JUNO'],'How the neutrino was first detected. Reactor experiments still count antineutrinos this way.'));
+const NCN=X('Neutral-current νN scattering','≈ 0.3 × charged current','',['CHARM','CDHS','NuTeV'],'The NC/CC ratio measured sin²θ_W long before LEP.');
+for(const[,n]of LN)for(const q of 'udsc')for(const v of[n,n+'~'])for(const w of[q,q+'~'])add(`${v} ${w}`,`${v} ${w}`,NCN);
+const DIS=X('Deep inelastic scattering','≈ 1 nb','ep at HERA, Q² > 200 GeV²; grows like 1/Q⁴ below',['H1, ZEUS (HERA)','SLAC–MIT (1968)','EIC (future)'],'Electrons bouncing off point-like quarks revealed them at SLAC in 1968 (Nobel 1990).');
+for(const q of 'udsc')for(const w of[q,q+'~'])for(const e of['e','e~'])add(`${e} ${w}`,`${e} ${w}`,DIS);
+for(const U of 'uc')for(const Dq of 'ds'){add(`e ${U}`,`ne ${Dq}`,X('Charged-current DIS','≈ 60 pb','e⁻p at HERA, Q² > 200 GeV²',['H1, ZEUS (HERA)','EIC (future)'],"The electron turns into a neutrino, so the event has missing momentum. At high Q² it's as frequent as neutral current: electroweak unification in one plot."));
+ add(`e~ ${Dq}`,`ne~ ${U}`,X('Charged-current DIS','≈ 30 pb','e⁺p at HERA, Q² > 200 GeV²',['H1, ZEUS (HERA)','EIC (future)'],'The positron turns into an antineutrino, leaving missing momentum.'))}
+// decays
+add('m','e ne~ nm',D('Muon decay','≈ 100%','lifetime 2.197 μs',['MuLan (PSI)','TWIST (TRIUMF)'],'Defines the Fermi constant G_F, the yardstick of the weak interaction.',{C:[2,0]}),true);
+add('ta','e ne~ nt',D('τ → eνν̄','17.8%','τ lifetime 290 fs',['Belle II','BaBar',LEP],'Lepton universality: the same rate as τ → μνν̄, up to phase space.',{C:[2,0]}),true);
+add('ta','m nm~ nt',D('τ → μνν̄','17.4%','τ lifetime 290 fs',['Belle II','BaBar',LEP],'Lepton universality: the same rate as τ → eνν̄, up to phase space.',{C:[2,0]}),true);
+add('ta','nt d u~',D('τ → ν + hadrons','≈ 62%','π⁻ν, ρ⁻ν, …: the τ is heavy enough to decay to hadrons',['Belle II','BaBar',LEP],'Hadronic τ decays measure α_s at a low energy scale.',{C:[2,0]}),true);
+add('ta','nt s u~',D('τ → ν + strange hadrons','≈ 3%','K⁻ν, K*⁻ν; Cabibbo-suppressed',['Belle II','BaBar',LEP],'Used to measure |V_us|.',{C:[2,0]}),true);
+const ZX=[LEP,'SLD','ATLAS','CMS'];
+for(const[l,n]of LN){add('Z',`${l} ${l}~`,D('Z → ℓ⁺ℓ⁻','3.37%','per lepton flavour; Γ_Z = 2.4955 GeV',ZX,'Equal for e, μ and τ: lepton universality to 0.3%.'));
+ add('Z',`${n} ${n}~`,D('Z → νν̄','6.67%','per flavour; 20.0% of Z decays are invisible',[LEP],'The invisible width counts the light neutrinos: 2.984 ± 0.008.'))}
+const ZB={u:'11.6%',c:'12.0%',d:'15.6%',s:'15.6%',b:'15.1%'};
+for(const q of 'udscb')add('Z',`${q} ${q}~`,D(`Z → ${q}${q}\u0304`,ZB[q],'69.9% of Z decays give hadrons; Γ_Z = 2.4955 GeV',[LEP,'SLD'],q=='b'?'R_b, the b fraction, tests the Z–b coupling and the top quark in loops.':'Down-type quarks couple more strongly to the Z than up-type ones.'));
+const WX=['ATLAS','CMS',LEP,TEV];
+add('W','e~ ne',D('W⁺ → e⁺ν','10.7%','Γ_W = 2.085 GeV',WX,'One ninth, near enough: three lepton doublets plus two quark doublets in three colours.'),true);
+add('W','m~ nm',D('W⁺ → μ⁺ν','10.6%','Γ_W = 2.085 GeV',WX,'Lepton universality: the same as e and τ within errors.'),true);
+add('W','ta~ nt',D('W⁺ → τ⁺ν','11.4%','Γ_W = 2.085 GeV',WX,'Lepton universality: the same as e and μ within errors.'),true);
+add('W','u d~',D('W⁺ → ud̄','≈ 32%','67.4% of W decays give hadrons',WX,'Two quark doublets in three colours: hadrons beat leptons 2 to 1.'),true);
+add('W','c s~',D('W⁺ → cs̄','≈ 32%','67.4% of W decays give hadrons',WX,'Measures |V_cs| directly.'),true);
+add('W','u s~',D('W⁺ → us̄','≈ 1.7%','Cabibbo-suppressed',WX,'Suppressed by |V_us|² ≈ 0.05.'),true);
+add('W','c d~',D('W⁺ → cd̄','≈ 1.7%','Cabibbo-suppressed',WX,'Suppressed by |V_cd|² ≈ 0.05.'),true);
+const TX=['ATLAS','CMS',TEV];
+add('t','W b',D('t → bW⁺','≈ 99.8%','Γ_t ≈ 1.4 GeV: it decays within 5×10⁻²⁵ s, before it can form hadrons',TX,'|V_tb| ≈ 1. The top is the only quark ever seen bare.'),true);
+add('t','W s',D('t → sW⁺','≈ 0.2%','Γ_t ≈ 1.4 GeV',TX,'Suppressed by |V_ts|² ≈ 0.0016.'),true);
+add('t','W d',D('t → dW⁺','≈ 0.01%','Γ_t ≈ 1.4 GeV',TX,'Suppressed by |V_td|² ≈ 7×10⁻⁵.'),true);
+for(const[l,n]of LN)add('t',`b ${l}~ ${n}`,D('Semileptonic top decay','≈ 10.8%','per lepton flavour',TX,'The W in the middle is on shell: the cleanest top signature.',{C:[2,0]}),true);
+add('t','b u d~',D('Hadronic top decay','≈ 33%','t → b W⁺ → b ud̄',TX,'Three jets, one of them from a b quark.',{C:[2,0]}),true);
+add('t','b c s~',D('Hadronic top decay','≈ 33%','t → b W⁺ → b cs̄',TX,'Three jets, two of them from heavy quarks.',{C:[2,0]}),true);
+const TF='Flavour-changing neutral current: loop-only and GIM-suppressed. Any sighting at the LHC would be new physics.';
+add('t','Z c',D('t → cZ','≈ 10⁻¹⁴','SM prediction; LHC limits are near 10⁻⁴',LHC,TF,{lo:1,C:[3,0]}),true);
+add('t','a c',D('t → cγ','≈ 5×10⁻¹⁴','SM prediction; LHC limits are near 10⁻⁵',LHC,TF,{lo:1,C:[3,0]}),true);
+add('t','c g',D('t → cg','≈ 5×10⁻¹²','SM prediction',LHC,TF,{lo:1,C:[2,1]}),true);
+add('t','H c',D('t → cH','≈ 3×10⁻¹⁵','SM prediction; LHC limits are near 10⁻⁴',LHC,TF,{lo:1,C:[3,0]}),true);
+const HG='Γ_H ≈ 4.1 MeV (SM)';
+add('H','b b~',D('H → bb̄','58%',HG,LHC,'The largest decay, but buried under QCD background. Observed in 2018, with the Higgs produced alongside a W or Z.'));
+add('H','c c~',D('H → cc̄','2.9%',HG,LHC,'The next frontier: the charm Yukawa coupling.'));
+add('H','s s~',D('H → ss̄','≈ 2×10⁻⁴',HG,LHC,'Far below the LHC sensitivity.'));
+add('H','ta ta~',D('H → τ⁺τ⁻','6.3%',HG,LHC,'The first Higgs coupling to leptons to be established (2014–16).'));
+add('H','m m~',D('H → μ⁺μ⁻','2.2×10⁻⁴',HG,LHC,'CMS found evidence in 2020: the first Higgs coupling to a second-generation particle.'));
+add('H','e e~',D('H → e⁺e⁻','≈ 5×10⁻⁹',HG,LHC,'Out of reach at the LHC: the electron Yukawa is 2.9×10⁻⁶.'));
+add('H','W W~',D('H → WW*','21%',HG,LHC,'2m_W > m_H, so one W is off shell.'));
+add('H','Z Z',D('H → ZZ*','2.6%',HG,LHC,'One Z is off shell. With both Z bosons decaying to leptons this was half of the 2012 discovery.'));
+add('H','a a',D('H → γγ','0.23%',HG,LHC,'No Hγγ vertex: a W loop and a top loop interfere destructively. The other half of the 2012 discovery.',{lo:1,C:[3,0]}));
+add('H','g g',D('H → gg','8.2%',HG,LHC,'The gluon-fusion loop run backwards. It hides among ordinary jets.',{lo:1,C:[1,2]}));
+add('H','Z a',D('H → Zγ','0.15%',HG,LHC,'Loop-induced; ATLAS and CMS together found the first evidence in 2023.',{lo:1,C:[3,0]}));
+for(const[a,b]of[['e','e'],['m','m'],['e','m']])add('H',`${a} ${a}~ ${b} ${b}~`,D('H → ZZ* → 4ℓ','1.2×10⁻⁴','4e, 4μ and 2e2μ together',LHC,'Tiny but almost background-free: the golden channel of the 2012 discovery.',{C:[3,0]}));
+for(const[a,na]of LN.slice(0,2))for(const[b,nb]of LN.slice(0,2))add('H',`${a}~ ${na} ${b} ${nb}~`,D('H → WW* → ℓνℓν','≈ 1%','ℓ = e or μ',LHC,'Two leptons and missing momentum; the neutrinos hide the Higgs mass peak.',{C:[3,0]}));
+// quark-level decays
+add('d','u e ne~',D('Neutron β decay: d → u e⁻ν̄_e','≈ 100%','free-neutron lifetime ≈ 879 s',['UCNτ (LANL)','BL2/BL3 (NIST)','PERKEO','J-PARC'],'The quark-level heart of radioactivity. Beam and bottle measurements of the lifetime still disagree by about 9 s.',{C:[2,0]}),true);
+add('u','d e~ ne',D('β⁺ decay: u → d e⁺ν_e','in nuclei only','a free proton is stable: it is lighter than the neutron',['PET scanners (¹⁸F)','nuclear physics labs'],'It happens inside proton-rich nuclei, where binding energy pays for the extra mass. PET scans run on it.',{C:[2,0]}),true);
+add('s','u e ne~',D('Kaon semileptonic decay','5.1%','K⁺ → π⁰e⁺ν (K_e3)',['NA48/NA62','KLOE','KTeV'],'Cabibbo-suppressed by |V_us| ≈ 0.225, which it measures.',{C:[2,0]}),true);
+add('s','u m nm~',D('Kaon semileptonic decay','3.4%','K⁺ → π⁰μ⁺ν (K_μ3)',['NA48/NA62','KLOE','KTeV'],'Cabibbo-suppressed by |V_us| ≈ 0.225.',{C:[2,0]}),true);
+add('s','u u~ d',D('Hadronic kaon decay','most K decays','e.g. K⁺ → π⁺π⁰ (20.7%)',['NA48/NA62','KLOE','KTeV'],'s → uW⁻, then W⁻ → dū. Some channels run 20 times faster than naive counting: the puzzling ΔI = ½ rule.',{C:[2,0]}),true);
+add('c','s e~ ne',D('Charm semileptonic decay','≈ 6.5%','D⁰ → X e⁺ν; 16% for D⁺',['BESIII','CLEO-c','Belle II'],'Cabibbo-favoured: |V_cs| ≈ 0.975.',{C:[2,0]}),true);
+add('c','s m~ nm',D('Charm semileptonic decay','≈ 6.7%','D⁰ → X μ⁺ν',['BESIII','CLEO-c','Belle II'],'Cabibbo-favoured: |V_cs| ≈ 0.975.',{C:[2,0]}),true);
+add('c','s u d~',D('Hadronic charm decay','most D decays','e.g. D⁰ → K⁻π⁺ (3.9%)',['BESIII','LHCb','Belle II'],'c → sW⁺, then W⁺ → ud̄.',{C:[2,0]}),true);
+const BX=['Belle II','BaBar','LHCb'];
+add('b','c e ne~',D('Semileptonic B decay','≈ 10.5%','B → X_c e ν̄',BX,'Measures |V_cb|; inclusive and exclusive methods still disagree.',{C:[2,0]}),true);
+add('b','c m nm~',D('Semileptonic B decay','≈ 10.5%','B → X_c μ ν̄',BX,'Measures |V_cb|.',{C:[2,0]}),true);
+add('b','c ta nt~',D('B → D(*) τν','≈ 2.5%','',BX,'The ratios R(D) and R(D*) sit about 3σ above the Standard Model.',{C:[2,0]}),true);
+add('b','u e ne~',D('b → u ℓν','≈ 0.2%','B → X_u ℓ ν̄',BX,'Suppressed by |V_ub| ≈ 0.004, the smallest CKM element.',{C:[2,0]}),true);
+add('b','c d u~',D('Hadronic B decay','most B decays','e.g. B̄⁰ → D⁺π⁻ (0.25%)',BX,'b → cW⁻, then W⁻ → dū.',{C:[2,0]}),true);
+add('b','c c~ s',D('b → cc̄s','≈ 20%','includes B → J/ψ K (8.7×10⁻⁴), the golden mode for CP violation',BX,'Where BaBar and Belle first saw CP violation in B mesons (2001).',{C:[2,0]}),true);
+// loop-induced flavour physics
+add('b','a s',D('b → sγ (penguin)','3.4×10⁻⁴','inclusive B → X_s γ',['Belle II','BaBar','CLEO','LHCb'],'No tree-level flavour-changing neutral current, so a W–top loop does the job. Heavy new particles in the loop would change the rate; so far it matches.',{lo:1,C:[3,0]}),true);
+for(const l of['e','m'])add('b',`s ${l} ${l}~`,D('b → sℓ⁺ℓ⁻','≈ 4×10⁻⁶','inclusive B → X_s ℓℓ',['LHCb','Belle II','CMS'],"Penguin and box diagrams. LHCb's angular measurements in B → K*μμ still show tension with predictions.",{lo:1,C:[4,0]}),true);
+for(const[,n]of LN)add('b',`s ${n} ${n}~`,D('b → sνν̄','≈ 5×10⁻⁶','B⁺ → K⁺νν̄ (prediction); Belle II saw it in 2023, a little above',['Belle II'],'Loop-induced, with no charged leptons to spoil the theory: a clean probe of new physics.',{lo:1,C:[4,0]}),true);
+add('s b~','m m~',D('B_s → μ⁺μ⁻','3.4×10⁻⁹','branching ratio',['LHCb','CMS','ATLAS'],'Loop-induced and helicity-suppressed: among the rarest decays ever measured, and right on the prediction.',{lo:1,C:[4,0]}),true);
+add('d b~','m m~',D('B⁰ → μ⁺μ⁻','≈ 1×10⁻¹⁰','prediction; not yet observed',['LHCb','CMS'],'Like B_s → μμ, but further suppressed by |V_td|.',{lo:1,C:[4,0]}),true);
+add('d s~','m m~',D('K_L → μ⁺μ⁻','6.8×10⁻⁹','mostly through two photons',['BNL E871'],'Its smallness led Glashow, Iliopoulos and Maiani to predict the charm quark (GIM, 1970).',{lo:1,C:[4,0]}),true);
+for(const[,n]of LN)add('s',`d ${n} ${n}~`,D('K → πνν̄','≈ 8×10⁻¹¹','prediction for K⁺ → π⁺νν̄; NA62 measured ≈ 1.3×10⁻¹⁰ (2024)',['NA62 (CERN)','KOTO (J-PARC)'],'One of the cleanest rare decays in flavour physics.',{lo:1,C:[4,0]}),true);
+add('d s~','d~ s',X('K⁰–K̄⁰ mixing','3.5×10⁻¹⁵ GeV','mass difference between K_L and K_S',['CPLEAR','KTeV','NA48'],'A box with two W bosons turns a K⁰ into its antiparticle. Its size let Gaillard and Lee estimate the charm mass before charm was found.',{lo:1,C:[4,0],lab:'Measured Δm_K'}),true);
+add('d b~','d~ b',X('B⁰–B̄⁰ mixing','0.51 ps⁻¹','oscillation frequency Δm_d',['ARGUS (1987)','Belle II','LHCb'],'The fast mixing seen by ARGUS was the first sign that the top quark is very heavy.',{lo:1,C:[4,0],lab:'Measured Δm_d'}),true);
+add('s b~','s~ b',X('B_s–B̄_s mixing','17.8 ps⁻¹','oscillation frequency Δm_s',['CDF (2006)','LHCb'],'A B_s turns into its antiparticle about three trillion times a second.',{lo:1,C:[4,0],lab:'Measured Δm_s'}),true);
+// forbidden in the SM
+const LFV='Lepton flavour is conserved in the Standard Model. Adding tiny neutrino masses gives rates near 10⁻⁵⁴, so any signal would mean new physics.';
+add('m','a e',NO('μ → eγ','BR < 1.5×10⁻¹³','90% CL limit, MEG II (PSI)',['MEG II (PSI)'],LFV),true);
+add('m','e e e~',NO('μ → eee','BR < 1.0×10⁻¹²','90% CL limit, SINDRUM (1988)',['SINDRUM','Mu3e (PSI)'],LFV),true);
+add('ta','a m',NO('τ → μγ','BR < 4.2×10⁻⁸','90% CL limit (Belle)',['Belle','Belle II','BaBar'],LFV),true);
+add('d d','u u e e',NO('Neutrinoless double beta decay','T½ > 3.8×10²⁶ yr','¹³⁶Xe, KamLAND-Zen (2024)',['KamLAND-Zen','LEGEND-200','GERDA','CUORE','nEXO (future)'],"Lepton number would change by two. That needs neutrinos to be their own antiparticles (Majorana), which the Standard Model doesn't allow."));
+add('d d','u u e e ne~ ne~',X('Two-neutrino double beta decay','10¹⁹–10²¹ yr','half-life, from ¹⁰⁰Mo (7×10¹⁸ yr) to ¹³⁶Xe (2.2×10²¹ yr)',['NEMO-3','KamLAND-Zen','EXO-200'],'Two neutron decays at once inside a nucleus: among the slowest processes ever measured.',{C:[4,0],lab:'Half-life'}));
+// pattern rules
+const two=I=>I.length==2&&I.every(isQ);
+const RULES=[
+ (I,F)=>two(I)&&sortK(F)=='W W~'&&X('pp → W⁺W⁻','≈ 118 pb','13 TeV (CMS)',['ATLAS','CMS',TEV],'t-channel quark exchange plus s-channel γ and Z: the same gauge cancellation as at LEP2.'),
+ (I,F)=>two(I)&&sortK(F)=='Z Z'&&X('pp → ZZ','≈ 17 pb','13 TeV',LHC,'Only t- and u-channel quark exchange: no neutral triple-gauge vertex in the Standard Model.'),
+ (I,F)=>two(I)&&['W Z','W~ Z'].includes(sortK(F))&&X('pp → WZ','≈ 51 pb','13 TeV, W⁺Z + W⁻Z',LHC,'The s-channel diagram goes through the WWZ vertex.'),
+ (I,F)=>two(I)&&sortK(F)=='H Z'&&X('pp → ZH','≈ 0.88 pb','13 TeV',LHC,'Higgsstrahlung at a hadron collider; with H → bb̄ it gave the 2018 observation of that decay.'),
+ (I,F)=>two(I)&&['H W','H W~'].includes(sortK(F))&&X('pp → WH','≈ 1.37 pb','13 TeV, W⁺H + W⁻H',LHC,'Higgsstrahlung off a W.'),
+ (I,F)=>two(I)&&F.length==3&&F.includes('H')&&F.filter(isQ).length==2&&X('Vector-boson fusion: qq → qqH','≈ 3.8 pb','13 TeV',LHC,'Each quark radiates a W or Z and the two fuse into a Higgs; the quarks fly off as two forward jets with a quiet gap between them.',{C:[3,0]}),
+ (I,F)=>I.length==2&&I.every(lp)&&sortK(F)=='H t t~'&&X('pp → tt̄H','≈ 0.51 pb','13 TeV',LHC,'Measures the top Yukawa coupling directly; observed in 2018.',{C:[1,2]}),
+ (I,F)=>I.length==2&&I.every(lp)&&F.length==2&&F.includes('a')&&F.some(lp)&&X('Prompt photons','≈ 0.4 nb','isolated photons with E_T > 125 GeV, 13 TeV (ATLAS)',LHC,'Mostly QCD Compton scattering, qg → qγ, so it probes the gluon inside the proton.',{C:[1,1]}),
+ (I,F)=>two(I)&&sortK(F)=='a a'&&X('pp → γγ','≈ 17 pb','8 TeV, fiducial (ATLAS)',LHC,'The smooth background under the H → γγ peak.'),
+ (I,F)=>two(I)&&F.length==2&&F.every(isQ)&&F.filter(t=>base(t)=='t').length==1&&(I.some(t=>base(t)=='b')?X('Single top, t-channel','≈ 217 pb','13 TeV (t + t̄)',['ATLAS','CMS',TEV],'A light quark exchanges a W with a b quark from the proton sea and turns it into a top. Measures |V_tb| directly.',{C:[2,0]}):X('Single top, s-channel','≈ 10 pb','13 TeV',['ATLAS','CMS',TEV],'Quark–antiquark annihilation into a W*, which becomes tb̄.',{C:[2,0]})),
+ (I,F)=>I.length==2&&F.length==2&&[...I,...F].every(lp)&&X('QCD 2 → 2: dijets','≈ μb','jets above about 100 GeV at 13 TeV; far more at lower p_T',['ATLAS','CMS','ALICE','LHCb'],'The most common hard process at a hadron collider. Its jets are how quarks and gluons show up in a detector.',{C:[0,2]})];
+function find(I,F){return CAT.get(key(I,F))||RULES.reduce((r,f)=>r||f(I,F)||null,null)}
+function look(I,F){const o=find(I,F);if(o)return{o,em:!!o.em};
+ for(let i=0;i<F.length;i++)if(F[i]=='a'||F[i]=='g'){const F2=F.filter((_,j)=>j!=i);if(!F2.length)continue;const o2=find(I,F2);if(o2&&o2.k!='no')return{o:o2,em:true}}
+ return null}
+function expFor(I){
+ if(I.length==1)return({m:['PSI','J-PARC','Fermilab'],ta:['Belle II','BESIII'],Z:[LEP,'SLD','ATLAS','CMS'],W:['ATLAS','CMS',LEP],t:['ATLAS','CMS'],H:['ATLAS','CMS'],b:['Belle II','LHCb'],c:['BESIII','Belle II','LHCb'],s:['NA62','KOTO','KLOE'],d:['Neutron-lifetime experiments']})[base(I[0])]||[];
+ const s=sortK(I);
+ if(s=='e e~')return['Belle II','BESIII',LEP,'FCC-ee (proposed)'];
+ if(I.some(t=>P[base(t)].k=='v'))return['DUNE','IceCube','MINERvA','Super-Kamiokande'];
+ if(I.every(t=>t=='a'))return['ATLAS, CMS, ALICE (ultraperipheral collisions)'];
+ if(I.every(t=>isQ(t)||t=='g'))return['ATLAS','CMS','LHCb'];
+ if(I.some(t=>base(t)=='e')&&I.some(t=>isQ(t)||t=='g'))return['H1, ZEUS (HERA)','EIC (future)'];
+ return[]}
+
+/* ---------- state ---------- */
+let S={n:[],e:[]},hist=[],nid=1,sel=null,mode='draw',cur='e',checked=null,drag=null;
+const KEY='feynman-builder-v1';
+const N=id=>S.n.find(n=>n.id==id);
+const push=()=>{hist.push(JSON.stringify(S));if(hist.length>100)hist.shift();$('undo').disabled=false};
+const reId=()=>{nid=1+Math.max(0,...S.n.map(n=>n.id),...S.e.map(e=>e.id))};
+function addNode(p){const id=nid++;S.n.push({id,x:Math.round(p.x),y:Math.round(p.y)});return id}
+function addEdge(a,b,f,k){if(k===undefined){const c=S.e.filter(e=>(e.a==a&&e.b==b)||(e.a==b&&e.b==a)).length;k=c?(a<b?1:-1)*(c%2?1:-1)*80*Math.ceil(c/2):0}const id=nid++;S.e.push({id,a,b,f,k});return id}
+function geoAB(A,B,k){const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,C={x:(A.x+B.x)/2-dy/L*k,y:(A.y+B.y)/2+dx/L*k};
+ const q=t=>({x:(1-t)**2*A.x+2*(1-t)*t*C.x+t*t*B.x,y:(1-t)**2*A.y+2*(1-t)*t*C.y+t*t*B.y});
+ const d=t=>{const x=2*(1-t)*(C.x-A.x)+2*t*(B.x-C.x),y=2*(1-t)*(C.y-A.y)+2*t*(B.y-C.y),l=Math.hypot(x,y)||1;return{x:x/l,y:y/l}};
+ let len=0,p=A;for(let i=1;i<=20;i++){const r=q(i/20);len+=Math.hypot(r.x-p.x,r.y-p.y);p=r}
+ return{A,B,C,q,d,len}}
+const geo=e=>geoAB(N(e.a),N(e.b),e.k);
+const kOf=(A,B,C)=>{const L=Math.hypot(B.x-A.x,B.y-A.y)||1;return Math.round(((C.x-(A.x+B.x)/2)*-(B.y-A.y)+(C.y-(A.y+B.y)/2)*(B.x-A.x))/L)};
+function pathD(A,B,k,f){const g=geoAB(A,B,k),pts=[];
+ if(f=='a'||f=='W'||f=='Z'){const w=Math.max(1,Math.round(g.len/(f=='a'?18:22))),amp=f=='a'?5:6,m=Math.max(24,Math.round(g.len/2));
+  for(let i=0;i<=m;i++){const t=i/m,p=g.q(t),d=g.d(t),o=amp*Math.sin(2*Math.PI*w*t);pts.push([p.x-d.y*o,p.y+d.x*o])}}
+ else if(f=='g'){const n=Math.max(2,Math.round(g.len/13)),r=6.5,m=n*14;
+  for(let i=0;i<=m;i++){const t=i/m,ph=2*Math.PI*n*t,p=g.q(t),d=g.d(t),al=-r*.9*Math.sin(ph),o=r*(1-Math.cos(ph));pts.push([p.x+d.x*al-d.y*o,p.y+d.y*al+d.x*o])}}
+ else return`M${f1(A.x)},${f1(A.y)} Q${f1(g.C.x)},${f1(g.C.y)} ${f1(B.x)},${f1(B.y)}`;
+ return'M'+pts.map(p=>f1(p[0])+','+f1(p[1])).join('L')}
+function split(id,t){const e=S.e.find(x=>x.id==id),g=geo(e);t=Math.min(.88,Math.max(.12,t));const p=g.q(t),n=addNode(p),P2=N(n);
+ const c1={x:g.A.x+(g.C.x-g.A.x)*t,y:g.A.y+(g.C.y-g.A.y)*t},c2={x:g.C.x+(g.B.x-g.C.x)*t,y:g.C.y+(g.B.y-g.C.y)*t};
+ S.e=S.e.filter(x=>x!==e);S.e.push({id:nid++,a:e.a,b:n,f:e.f,k:kOf(g.A,P2,c1)},{id:nid++,a:n,b:e.b,f:e.f,k:kOf(P2,g.B,c2)});if(sel==id)sel=null;return n}
+function tidy(){for(let again=true;again;){again=false;
+ const deg={};S.n.forEach(n=>deg[n.id]=0);S.e.forEach(e=>{deg[e.a]++;deg[e.b]++});S.n=S.n.filter(n=>deg[n.id]>0);
+ for(const n of S.n){const es=S.e.filter(e=>e.a==n.id||e.b==n.id);if(es.length!=2)continue;const[e1,e2]=es;if(e1.f!=e2.f)continue;let a,b;
+  if(e1.b==n.id&&e2.a==n.id){a=e1.a;b=e2.b}else if(e2.b==n.id&&e1.a==n.id){a=e2.a;b=e1.b}else if(P[e1.f].sc){a=e1.a==n.id?e1.b:e1.a;b=e2.a==n.id?e2.b:e2.a}else continue;
+  if(a==b)continue;S.e=S.e.filter(e=>e!==e1&&e!==e2);S.e.push({id:nid++,a,b,f:e1.f,k:0});S.n=S.n.filter(x=>x!==n);again=true;break}}}
+function delNode(id){S.e=S.e.filter(e=>e.a!=id&&e.b!=id);S.n=S.n.filter(n=>n.id!=id);sel=null;tidy()}
+function delEdge(id){S.e=S.e.filter(e=>e.id!=id);if(sel==id)sel=null;tidy()}
+
+/* ---------- analysis ---------- */
+function analyze(){
+ const A={probs:[],vb:[],I:[],Fs:[],L:0,c:[0,0],nv:0,ne:S.e.length};
+ if(!S.e.length){A.empty=1;return A}
+ const adj={};S.n.forEach(n=>adj[n.id]=[]);S.e.forEach(e=>{adj[e.a].push(e);adj[e.b].push(e)});
+ const seen=new Set;let comps=0;
+ for(const n of S.n){if(seen.has(n.id))continue;comps++;const st=[n.id];while(st.length){const k=st.pop();if(seen.has(k))continue;seen.add(k);for(const e of adj[k])st.push(e.a==k?e.b:e.a)}}
+ A.L=S.e.length-S.n.length+comps;A.adj=adj;
+ if(comps>1)A.probs.push(`The drawing has ${comps} separate pieces. A Feynman diagram is one connected graph: join them or erase the extra piece.`);
+ const ext=S.n.filter(n=>adj[n.id].length==1).sort((a,b)=>a.y-b.y),vtx=S.n.filter(n=>adj[n.id].length>1).sort((a,b)=>a.x-b.x||a.y-b.y);
+ A.nv=vtx.length;let free=0;
+ for(const x of ext){const e=adj[x.id][0],v=N(e.a==x.id?e.b:e.a);if(adj[v.id].length<2){free=1;continue}
+  const dx=x.x-v.x;if(Math.abs(dx)<8){A.probs.push(`A free ${P[e.f].n.toLowerCase()} end sits straight above or below its vertex, so it is neither incoming nor outgoing. Move it to the left (incoming) or right (outgoing).`);continue}
+  if(dx<0)A.I.push(e.b==v.id?e.f:conj(e.f));else A.Fs.push(e.a==v.id?e.f:conj(e.f))}
+ if(free)A.probs.push('A line with two free ends is a particle flying by without interacting. Attach it to a vertex or erase it.');
+ if(!ext.length)A.probs.push('No free ends: this is a vacuum bubble. A process needs particles coming in and going out.');
+ else{if(!A.I.length)A.probs.push('Nothing comes in. Time runs left to right: put at least one free end to the left of its vertex.');
+  if(!A.Fs.length)A.probs.push('Nothing goes out. Put at least one free end to the right of its vertex.')}
+ let no=0;
+ for(const v of vtx){const toks=adj[v.id].map(e=>e.b==v.id?e.f:conj(e.f)),r=vcheck(toks);A.vb.push({id:v.id,toks,r,no:r.err?++no:0});if(!r.err){A.c[0]+=r.c[0];A.c[1]+=r.c[1]}}
+ const fe=S.e.filter(e=>isF(e.f)),fadj={};fe.forEach(e=>{(fadj[e.a]=fadj[e.a]||[]).push(e);(fadj[e.b]=fadj[e.b]||[]).push(e)});const done=new Set;
+ for(const e0 of fe){if(done.has(e0.id))continue;const st=[e0],nodes=new Set;
+  while(st.length){const e=st.pop();if(done.has(e.id))continue;done.add(e.id);for(const k of[e.a,e.b]){nodes.add(k);for(const e2 of fadj[k])if(!done.has(e2.id))st.push(e2)}}
+  if([...nodes].every(k=>fadj[k].length==2&&adj[k].length>2)){const bos=[];for(const k of nodes)for(const e of adj[k])if(!isF(e.f))bos.push(e.f);if(bos.length%2&&bos.every(f=>f=='a'))A.furry=bos.length}}
+ return A}
+
+const loopTxt=L=>['Tree level','One loop','Two loops'][L]||`${L} loops`;
+const pw=x=>x>1?`<sup>${x}</sup>`:'';
+const cpl=c=>(c[0]?`α${pw(c[0])}`:'')+(c[0]&&c[1]?' ':'')+(c[1]?`α<sub>s</sub>${pw(c[1])}`:'')||'1';
+const pct=v=>v>=.001?`${+(v*100).toPrecision(2)}%`:sci(v);
+function relSize(c,C,em){const f=em?1:.5,xe=(c[0]-C[0])*f,xs=(c[1]-C[1])*f;if(xe<0||xs<0||xe+xs==0||xe%1||xs%1)return'';
+ const v=(1/137/Math.PI)**xe*(.118/Math.PI)**xs;return`${xs?`(α<sub>s</sub>/π)${pw(xs)} `:''}${xe?`(α/π)${pw(xe)} `:''}≈ ${pct(v)}`}
+const chips=a=>a&&a.length?`<ul class=chips>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+const verdict=(st,t,s)=>`<div class="vd ${st}"><p class=vt>${t}</p>${s?`<p class=vs>${s}</p>`:''}</div>`;
+function info(o,head,why){return`<section class=num>${head?`<p class=hd>${head}</p>`:''}<h3>${o.t}</h3><p class=lab>${o.lab||(o.k=='d'?'Branching ratio':o.k=='no'?'Experimental limit':'Cross section')}</p><p class=big>${o.xs}</p>${o.at?`<p class=at>${o.at}</p>`:''}${o.note?`<p class=note>${o.note}</p>`:why&&o.why?`<p class=note>${o.why}</p>`:''}${chips(o.exp)}</section>`}
+function fmtX(pb){for(const[u,n]of[[1e9,'mb'],[1e6,'μb'],[1e3,'nb'],[1,'pb'],[1e-3,'fb']])if(pb>=u)return`${sci(pb/u)} ${n}`;return`${sci(pb*1e6)} ab`}
+function fmtW(g){for(const[u,n]of[[1,'GeV'],[1e-3,'MeV'],[1e-6,'keV']])if(g>=u)return`${sci(g/u)} ${n}`;return`${sci(g*1e9)} eV`}
+function estimate(A){const g2=A.vb.reduce((p,v)=>p*v.r.g2,1),lf=1/(16*Math.PI**2),I=A.I,F=A.Fs;
+ const inner=S.e.filter(e=>A.adj[e.a].length>1&&A.adj[e.b].length>1&&'WZH'.includes(e.f));
+ if(I.length==1){const M=P[base(I[0])].m;if(!M||F.length<2)return null;let w=g2*M/(16*Math.PI)*lf**(F.length-2)*lf**(2*A.L);for(const e of inner){const m=P[e.f].m;if(m>M)w*=(M/m)**4}
+  return`<p class=lab>Rough width</p><p class=big>${fmtW(w)}</p><p class=at>Lifetime ≈ ${sci(6.582e-25/w)} s. Naive power counting from this diagram alone: Γ ~ Π g² · M / 16π, with a factor 1/16π² per extra particle or loop and (M/m)⁴ for each heavy propagator. Trust it to an order of magnitude or two.</p>`}
+ if(I.length==2&&F.length>=2){const mi=I.reduce((s,t)=>s+P[base(t)].m,0),mf=F.reduce((s,t)=>s+P[base(t)].m,0),rs=Math.round(Math.max(100,1.5*mf,1.5*mi)),s=rs*rs;
+  let x=g2/(16*Math.PI*s)*lf**(F.length-2)*lf**(2*A.L);for(const e of inner){const m=P[e.f].m;if(m>rs)x*=(rs/m)**4}
+  return`<p class=lab>Rough cross section</p><p class=big>${fmtX(x*3.894e8)}</p><p class=at>At √s = ${rs} GeV. Naive power counting from this diagram alone: σ ~ Π g² / 16πs, with a factor 1/16π² per extra particle or loop; no parton distributions, no cuts. Trust it to an order of magnitude or two.</p>`}
+ return null}
+
+function report(A){
+ if(A.empty)return verdict('wait','Nothing drawn yet.','Pick a particle and drag on the sheet, or load an example.');
+ if(A.probs.length)return verdict('wait','Not a complete diagram yet.','')+`<ul class=iss>${A.probs.map(p=>`<li>${p}</li>`).join('')}</ul>`;
+ const proc=`<p class=proc>${A.I.map(html).join(' ')} → ${A.Fs.map(html).join(' ')}</p>`;
+ const hit=look(A.I,A.Fs),o=hit?.o,bad=A.vb.filter(v=>v.r.err);
+ if(bad.length){let h=verdict('no','No. This is not a Standard Model diagram.',bad.length==1?'One vertex has no Standard Model counterpart. It is ringed on the sheet.':`${bad.length} vertices have no Standard Model counterpart. They are ringed on the sheet.`)+proc+
+  `<ol class=iss>${bad.map(v=>`<li><span class=tk>${v.toks.map(html).join(' ')}</span><br>${v.r.err}</li>`).join('')}</ol><p class=fine>Lines at a vertex are listed as if all flow in, so an outgoing e⁻ appears as an incoming e⁺.</p>`;
+  if(o)h+=o.k=='no'?info(o,'What experiments find',1):info(o,'The process itself does happen, through other diagrams');
+  return h}
+ const M1=A.I.length==1?P[base(A.I[0])].m:0,sumF=A.Fs.reduce((s,t)=>s+P[base(t)].m,0);let kin='';
+ if(A.I.length==1&&!(o&&o.k!='no')){const pn=P[base(A.I[0])].n.toLowerCase();
+  if(!M1)kin=`A massless ${pn} can't decay: it has no rest frame to decay in.`;
+  else if(sumF>M1){const hv=A.Fs.filter(t=>'WZ'.includes(base(t)));if(!(hv.length==2&&M1>Math.min(...hv.map(t=>P[base(t)].m))))kin=`The products weigh ${gev(sumF)}, more than the ${pn} (${gev(M1)}).`}}
+ let st='yes',ti='Yes. This is a Standard Model diagram.',sub='';
+ if(A.furry){st='zero';ti='Legal vertices, but this diagram is exactly zero.';sub=`Furry's theorem: a closed fermion loop with an odd number of photons (${A.furry}) cancels against the same loop with its arrow reversed.`}
+ else if(o?.k=='no'){st='zero';ti='Legal vertices, but the amplitude vanishes.';sub=o.why}
+ else if(kin){st='no';ti='Legal diagram, but kinematically forbidden.';sub=kin}
+ let h=verdict(st,ti,sub)+proc;
+ const rel=o&&o.k!='no'?Math.max(0,A.L-(o.lo||0)+(hit.em?1:0)):null;
+ const facts=[['Loops',loopTxt(A.L)]];
+ if(rel!=null)facts.push(['Order',(['LO','NLO','NNLO','N³LO'][rel]||`N${supify(rel)}LO`)+(hit.em?', real emission':'')]);
+ facts.push(['This diagram',`|M|² ∝ ${cpl(A.c)}`]);
+ if(rel>0&&st=='yes'){const r=relSize(A.c,o.C,hit.em);if(r)facts.push(['Size vs. LO',r])}
+ h+=`<dl class=facts>${facts.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+ const cnt={};A.vb.forEach(v=>cnt[v.r.name]=(cnt[v.r.name]||0)+1);
+ h+=`<ul class=vxs>${Object.entries(cnt).map(([n,c])=>`<li>${c} × ${n}</li>`).join('')}</ul>`;
+ const notes=[...new Set(A.vb.map(v=>v.r.note).filter(Boolean))];if(notes.length)h+=notes.map(n=>`<p class=fine>${n}</p>`).join('');
+ if(A.L>2)h+=`<p class=warn>More than two loops: past NNLO, beyond what this builder is designed for. The vertex check still holds.</p>`;
+ if(o&&rel===0&&A.L>0&&!hit.em)h+=`<p class=fine>Loop-induced: no tree diagram exists for this process, so this loop is already the leading order.</p>`;
+ if(A.I.length>2)h+=`<p class=fine>No experiment collides three particles at once; pieces like this live inside bigger diagrams.</p>`;
+ if(o)h+=info(o,hit.em?'Real-emission correction to':o.k=='no'?'What experiments find':(rel>0?'The whole process, all orders':''));
+ else if(st=='yes'){const est=estimate(A),ex=expFor(A.I);h+=`<section class=num><h3>Not in the catalogue</h3>${est||'<p class=at>No reference value for this process.</p>'}${ex.length?`<p class=lab>Where to look</p>${chips(ex)}`:''}</section>`}
+ return h}
+
+/* ---------- drawing ---------- */
+const svg=$('cv'),scene=$('scene'),ghost=$('ghost');
+function draw(){
+ const deg={};S.n.forEach(n=>deg[n.id]=0);S.e.forEach(e=>{deg[e.a]++;deg[e.b]++});let h='';
+ for(const e of S.e){const A=N(e.a),B=N(e.b),g=geoAB(A,B,e.k);
+  h+=`<g class="${sel==e.id?'sel':''}"><path class=hl d="M${A.x},${A.y} Q${f1(g.C.x)},${f1(g.C.y)} ${B.x},${B.y}"/><path class="ln${e.f=='H'?' dash':''}" d="${pathD(A,B,e.k,e.f)}" style="stroke:${col(e.f)}"/>`;
+  if(isF(e.f)||e.f=='W'){const p=g.q(.5),d=g.d(.5),o=e.f=='W'?15:0,x=p.x-d.y*o,y=p.y+d.x*o;
+   h+=`<path d="M${f1(x+d.x*8)},${f1(y+d.y*8)} L${f1(x-d.x*6-d.y*6)},${f1(y-d.y*6+d.x*6)} L${f1(x-d.x*6+d.y*6)},${f1(y-d.y*6-d.x*6)}Z" style="fill:${col(e.f)}"/>`}
+  if(deg[e.a]>1&&deg[e.b]>1||deg[e.a]==1&&deg[e.b]==1){const p=g.q(.5),d=g.d(.5);let nx=-d.y,ny=d.x;if(ny>0||(ny==0&&nx>0)){nx=-nx;ny=-ny}const off=e.f=='g'?26:e.f=='W'?30:20;h+=stxt(p.x+nx*off,p.y+ny*off,e.f,0)}
+  h+='</g>'}
+ for(const x of S.n){if(deg[x.id]!=1)continue;const e=S.e.find(e=>e.a==x.id||e.b==x.id),v=N(e.a==x.id?e.b:e.a);if(deg[v.id]<2)continue;
+  const dx=x.x-v.x,dy=x.y-v.y,L=Math.hypot(dx,dy)||1,tok=dx<0?(e.b==v.id?e.f:conj(e.f)):(e.a==v.id?e.f:conj(e.f));h+=stxt(x.x+dx/L*26,x.y+dy/L*26,tok,1)}
+ for(const n of S.n)h+=deg[n.id]>1?`<circle cx=${n.x} cy=${n.y} r=6 class=vx />`:`<circle cx=${n.x} cy=${n.y} r=4 class=ex0 />`;
+ if(checked&&!checked.probs.length)for(const v of checked.vb){const n=N(v.id);if(!n)continue;h+=v.r.err?`<circle cx=${n.x} cy=${n.y} r=16 class=bad /><text x=${n.x+20} y=${n.y-18} class=badn>${v.no}</text>`:`<circle cx=${n.x} cy=${n.y} r=11 class=good />`}
+ scene.innerHTML=h}
+function status(){const A=analyze();let s=A.empty?'Empty sheet. Pick a particle and drag to draw.':`${A.nv} ${A.nv==1?'vertex':'vertices'} · ${A.ne} ${A.ne==1?'line':'lines'} · ${loopTxt(A.L).toLowerCase()}`;
+ if(!A.empty&&!A.probs.length)s+=` · ${A.I.map(html).join(' ')} → ${A.Fs.map(html).join(' ')}`;$('st').innerHTML=s}
+function selPanel(){const p=$('selp'),e=S.e.find(x=>x.id==sel);if(!e){p.hidden=true;p.innerHTML='';return}p.hidden=false;
+ p.innerHTML=`<p>Selected: <b>${P[e.f].n}</b> line</p><div class=bar>${P[e.f].sc?'':'<button class="tb o" id=s-flip>Flip arrow</button>'}${cur!=e.f?`<button class="tb o" id=s-swap>Make it ${P[cur].s}${P[cur].sub?`<sub>${P[cur].sub}</sub>`:''}</button>`:''}<button class="tb o" id=s-del>Delete</button></div>`;
+ $('s-flip')?.addEventListener('click',()=>{push();[e.a,e.b]=[e.b,e.a];e.k=-e.k;changed()});
+ $('s-swap')?.addEventListener('click',()=>{push();e.f=cur;changed()});
+ $('s-del').addEventListener('click',()=>{push();delEdge(e.id);changed()})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,cur}))}catch{}}
+function changed(){save();checked=null;draw();status();selPanel();$('res').innerHTML=S.e.length?'<p class=idle>Press <b>Possible?</b> to check this diagram.</p>':''}
+function check(){const A=analyze();checked=A;draw();$('res').innerHTML=report(A)}
+
+/* ---------- palette, modes, examples ---------- */
+$('pal').innerHTML=PAL.map(([g,fs])=>`<div class=grp><p class=gl>${g}</p><div class=pg>${fs.map(f=>{const y=f=='g'?1:8;return`<button class=pb id="p-${f}" data-f="${f}" title="${P[f].n}" aria-label="${P[f].n}" aria-pressed="false"><svg viewBox="0 0 44 16" aria-hidden="true"><path class="${f=='H'?'dash':''}" d="${pathD({x:3,y},{x:41,y},0,f)}" style="stroke:${col(f)}"/></svg><span>${P[f].s}${P[f].sub?`<sub>${P[f].sub}</sub>`:''}</span></button>`}).join('')}</div></div>`).join('');
+const KIND={l:'fermion line: the arrow follows your drag',v:'fermion line: the arrow follows your drag',q:'fermion line: the arrow follows your drag',a:'wavy line',g:'curly line',Z:'wavy line',W:'wavy line: the small arrow marks W⁺ flow',H:'dashed line'};
+function setCur(f){cur=f;document.querySelectorAll('.pb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==f));$('now').innerHTML=`Drawing with <b>${P[f].n}</b>, ${KIND[P[f].k]}.`;if(mode!='draw')setMode('draw');selPanel()}
+$('pal').addEventListener('click',ev=>{const b=ev.target.closest('.pb');if(b)setCur(b.dataset.f)});
+function setMode(m){mode=m;for(const x of['draw','move','erase'])$('m-'+x).setAttribute('aria-pressed',x==m);svg.classList.toggle('move',m=='move');svg.classList.toggle('erase',m=='erase')}
+for(const x of['draw','move','erase'])$('m-'+x).addEventListener('click',()=>setMode(x));
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());reId();sel=null;$('undo').disabled=!hist.length;changed()}
+$('undo').addEventListener('click',undo);
+$('clear').addEventListener('click',()=>{if(!S.e.length)return;push();S={n:[],e:[]};sel=null;changed()});
+$('go').addEventListener('click',check);
+const PRE=[
+ {t:'e⁺e⁻ → μ⁺μ⁻',n:[[150,140],[150,480],[390,310],[610,310],[850,140],[850,480]],e:[[0,2,'e'],[2,1,'e'],[2,3,'a'],[3,4,'m'],[5,3,'m']]},
+ {t:'Compton scattering',n:[[150,160],[150,470],[380,310],[620,310],[850,160],[850,470]],e:[[0,2,'e'],[1,2,'a'],[2,3,'e'],[3,4,'e'],[3,5,'a']]},
+ {t:'Muon decay',n:[[140,250],[400,250],[640,410],[880,110],[880,330],[880,540]],e:[[0,1,'m'],[1,3,'nm'],[2,1,'W'],[2,4,'e'],[5,2,'ne']]},
+ {t:'Neutron β decay',n:[[140,250],[400,250],[640,410],[880,110],[880,330],[880,540]],e:[[0,1,'d'],[1,3,'u'],[2,1,'W'],[2,4,'e'],[5,2,'ne']]},
+ {t:'gg → H (top loop)',n:[[120,150],[120,470],[380,190],[380,430],[600,310],[880,310]],e:[[0,2,'g'],[1,3,'g'],[2,3,'t'],[3,4,'t'],[4,2,'t'],[4,5,'H']]},
+ {t:'H → γγ (W loop)',n:[[130,310],[390,310],[620,170],[620,450],[880,140],[880,480]],e:[[0,1,'H'],[1,2,'W'],[2,3,'W'],[3,1,'W'],[2,4,'a'],[3,5,'a']]},
+ {t:'NLO vertex correction',n:[[130,120],[130,500],[270,205],[270,415],[420,310],[620,310],[860,140],[860,480]],e:[[0,2,'e'],[2,4,'e'],[4,3,'e'],[3,1,'e'],[2,3,'a',-40],[4,5,'a'],[5,6,'m'],[7,5,'m']]},
+ {t:'NNLO: two loops',n:[[120,140],[120,480],[280,310],[420,310],[540,210],[660,310],[540,410],[800,310],[950,140],[950,480]],e:[[0,2,'e'],[2,1,'e'],[2,3,'a'],[3,4,'u',-20],[4,5,'u',-20],[5,6,'u',-20],[6,3,'u',-20],[4,6,'g'],[5,7,'a'],[7,8,'m'],[9,7,'m']]},
+ {t:'b → sγ penguin',n:[[110,420],[300,420],[500,420],[700,420],[900,420],[860,570]],e:[[0,1,'b'],[1,2,'t'],[2,3,'t'],[3,4,'s'],[2,5,'a'],[3,1,'W',300]]},
+ {t:'Furry: e⁺e⁻ → γγ via a loop',n:[[130,140],[130,480],[290,310],[440,310],[600,190],[600,430],[880,150],[880,470]],e:[[0,2,'e'],[2,1,'e'],[2,3,'a'],[3,4,'m'],[4,5,'m'],[5,3,'m'],[4,6,'a'],[5,7,'a']]},
+ {t:'Z → γγ?',n:[[130,310],[390,310],[620,170],[620,450],[880,140],[880,480]],e:[[0,1,'Z'],[1,2,'e'],[2,3,'e'],[3,1,'e'],[2,4,'a'],[3,5,'a']]},
+ {t:'μ → eγ?',n:[[150,310],[480,310],[860,170],[860,450]],e:[[0,1,'m'],[1,2,'e'],[1,3,'a']]}];
+function loadPreset(i){const p=PRE[i];S={n:[],e:[]};nid=1;const ids=p.n.map(([x,y])=>addNode({x,y}));p.e.forEach(([a,b,f,k])=>addEdge(ids[a],ids[b],f,k||0));sel=null}
+$('exs').insertAdjacentHTML('beforeend',PRE.map((p,i)=>`<button class=ex data-i="${i}">${p.t}</button>`).join(''));
+$('exs').addEventListener('click',ev=>{const b=ev.target.closest('.ex');if(!b)return;push();loadPreset(+b.dataset.i);changed();check()});
+
+/* ---------- pointer input ---------- */
+const scale=()=>svg.getBoundingClientRect().width/1000;
+function pt(ev){const r=svg.getBoundingClientRect(),s=r.width/1000;return{x:(ev.clientX-r.left)/s,y:(ev.clientY-r.top)/s}}
+const snapG=p=>({x:Math.min(990,Math.max(10,Math.round(p.x/10)*10)),y:Math.min(610,Math.max(10,Math.round(p.y/10)*10))});
+const rad=()=>Math.max(14,Math.min(48,20/scale()));
+function hitNode(p,R){let b=null,bd=R;for(const n of S.n){const d=Math.hypot(n.x-p.x,n.y-p.y);if(d<bd){bd=d;b=n}}return b}
+function hitEdge(p,R){let b=null,bd=R;for(const e of S.e){const g=geo(e);for(let i=1;i<40;i++){const t=i/40,q=g.q(t),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b={e,t}}}}return b}
+svg.addEventListener('pointerdown',ev=>{if(ev.button>0)return;ev.preventDefault();const p=pt(ev),R=rad(),n=hitNode(p,R),h=n?null:hitEdge(p,R*.8);
+ try{svg.setPointerCapture(ev.pointerId)}catch{}drag={mode,p0:p,n,h,moved:false,pushed:false}});
+svg.addEventListener('pointermove',ev=>{if(!drag)return;const p=pt(ev);if(!drag.moved&&Math.hypot(p.x-drag.p0.x,p.y-drag.p0.y)*scale()>6)drag.moved=true;if(!drag.moved)return;
+ if(drag.mode=='draw'){const A=drag.n||(drag.h?geo(drag.h.e).q(drag.h.t):snapG(drag.p0)),m=hitNode(p,rad());ghost.setAttribute('d',pathD(A,m||p,0,cur));ghost.style.stroke=col(cur);ghost.classList.toggle('dash',cur=='H')}
+ else if(drag.mode=='move'&&(drag.n||drag.h)){if(!drag.pushed){push();drag.pushed=true}
+  if(drag.n){const q=snapG(p);drag.n.x=q.x;drag.n.y=q.y}
+  else{const e=drag.h.e,A=N(e.a),B=N(e.b),L=Math.hypot(B.x-A.x,B.y-A.y)||1;let k=2*((p.x-(A.x+B.x)/2)*-(B.y-A.y)/L+(p.y-(A.y+B.y)/2)*(B.x-A.x)/L);e.k=Math.abs(k)<14?0:Math.round(k)}
+  draw()}});
+svg.addEventListener('pointerup',ev=>{if(!drag)return;const d=drag;drag=null;ghost.setAttribute('d','');const p=pt(ev),R=rad();
+ if(!d.moved){if(d.mode=='erase'){if(d.n){push();delNode(d.n.id);changed()}else if(d.h){push();delEdge(d.h.e.id);changed()}return}
+  sel=d.h?d.h.e.id:null;draw();selPanel();return}
+ if(d.mode=='move'){if(d.pushed)changed();return}
+ if(d.mode!='draw')return;
+ push();const a=d.n?d.n.id:d.h?split(d.h.e.id,d.h.t):addNode(snapG(d.p0));
+ const m=hitNode(p,R);let b;if(m)b=m.id;else{const h2=hitEdge(p,R*.8);b=h2?split(h2.e.id,h2.t):addNode(snapG(p))}
+ if(a==b){S=JSON.parse(hist.pop());reId();draw();return}
+ addEdge(a,b,cur);changed()});
+svg.addEventListener('pointercancel',()=>{drag=null;ghost.setAttribute('d','')});
+document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()=='z'){ev.preventDefault();undo()}
+ else if((ev.key=='Delete'||ev.key=='Backspace')&&sel!=null&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)){ev.preventDefault();push();delEdge(sel);changed()}
+ else if(ev.key=='Escape'){sel=null;draw();selPanel()}});
+
+/* ---------- boot ---------- */
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,cur,mode}));
+function start(dd){let s=dd?.S,c=dd?.cur;if(!s){try{const j=JSON.parse(localStorage.getItem(KEY));s=j?.S;c=c||j?.cur}catch{}}
+ if(s&&Array.isArray(s.n)&&Array.isArray(s.e)&&s.e.every(e=>P[e.f])){S=s;reId()}else loadPreset(0);
+ setCur(c&&P[c]?c:'e');setMode(dd?.mode||'draw');$('undo').disabled=true;draw();status();selPanel();if(S.e.length)check()}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
