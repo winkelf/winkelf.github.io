@@ -57,6 +57,7 @@ table.t th{font-weight:500}
 .fig{margin:18px 0 8px}
 .fig svg{display:block;width:100%;height:280px}
 #figU{height:230px}
+#figBin{height:210px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
 .grid .fig{margin:0}
 .grid svg{height:220px}
@@ -258,6 +259,9 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 
 <h3>(a) Un Bernoulli por bin</h3>
 <p>$M=T/\delta t=5\times10^{5}$ bines con probabilidad $q=\lambda\delta t=0.02$. El total es Binomial$(M,q)\approx$ Poisson$(\lambda T)$: se esperan $10\,000\pm100$ eventos.</p>
+<div class="fig"><svg id="figBin" role="img" aria-label="Eje temporal dividido en bines de ancho delta t; los bines con evento están marcados y se indican los tiempos de espera entre eventos"></svg>
+<div class="cap">Ventana de 3 s con $\delta t=0.05$ s ($\lambda\delta t=0.1$) para que se vean los bines; la simulación usa $\delta t=0.01$ s.</div></div>
+<div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 <div class="stats" id="statsE2a"></div>
 
 <h4>¿Por qué $\delta t\ll1/\lambda$?</h4>
@@ -552,6 +556,40 @@ $('barsC').innerHTML = CASOS.map(([n, p], i) =>
   `<div class="row"><span>n = ${n}, p = ${p}</span><div class="tr"><div class="fl" style="width:${((Math.log10(diffs[i]) - lmin) / (lmax - lmin) * 100).toFixed(1)}%"></div></div><span class="v">${diffs[i].toPrecision(2)}</span></div>`).join('');
 
 
+/* ---------- ilustración 2a: bineo del tiempo ---------- */
+const TB = 3, DB = 0.05, MB = Math.round(TB / DB);
+let BIN = [];
+function sortBin() {
+  do { BIN = Array.from({ length: MB }, () => Math.random() < 2 * DB); } while (BIN.filter(Boolean).length < 3);
+  drawBin();
+}
+function drawBin() {
+  const svg = $('figBin'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = 14, cw = (W - 2 * m) / MB, x = t => m + t / TB * (W - 2 * m), cy = 78, ch = 30;
+  const lab = (t, xx, y, a, f) => { const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
+  const ev = [];
+  BIN.forEach((hit, i) => {
+    el('rect', { x: m + i * cw, y: cy, width: cw, height: ch, fill: hit ? 'var(--hi)' : 'var(--plane)', stroke: 'var(--bg)', 'stroke-width': cw > 6 ? 1 : .5 }, svg);
+    if (hit) { const xc = m + (i + .5) * cw; ev.push({ xc, t: (i + .5) * DB });
+      el('line', { x1: xc, x2: xc, y1: 34, y2: cy, stroke: 'var(--hi)', 'stroke-width': 1.5 }, svg);
+      el('circle', { cx: xc, cy: 32, r: 4, fill: 'var(--hi)' }, svg); }
+  });
+  lab('eventos: bines donde salió u < λδt', m, 16, 'start', 'var(--hi)');
+  for (let t = 0; t <= TB + 1e-9; t += 0.5) {
+    el('line', { x1: x(t), x2: x(t), y1: cy + ch, y2: cy + ch + 5, stroke: 'var(--mute)' }, svg);
+    lab(t.toFixed(1) + (t === TB ? ' s' : ''), x(t), cy + ch + 18, t === 0 ? 'start' : t === TB ? 'end' : 'middle');
+  }
+  const by = 150;
+  for (let i = 1; i < ev.length; i++) {
+    const a = ev[i - 1].xc, b = ev[i].xc;
+    el('path', { d: `M${a},${by - 5}V${by}H${b}V${by - 5}`, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.2 }, svg);
+    if (b - a > 34) lab((ev[i].t - ev[i - 1].t).toFixed(2), (a + b) / 2, by + 16, 'middle', 'var(--ink)');
+  }
+  lab('Δt entre eventos consecutivos [s]', m, by + 40, 'start');
+}
+$('rerunBin').addEventListener('click', sortBin);
+
 /* ---------- Ej. 2 ---------- */
 const LAM = 2, TT = 5000, W2 = 0.1, X2 = 3;
 // gaps entre eventos, en unidades de dt (enteros)
@@ -655,14 +693,14 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { drawU(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); }
+function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); redraw(); } }));
 const ro = new ResizeObserver(redraw);
 ro.observe(document.querySelector('main'));
 try {
   renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
 } catch (e) { console.warn(e); }
-sortU(); runA(); runC(); runE2(); runE3(); route();
+sortU(); sortBin(); runA(); runC(); runE2(); runE3(); route();
 }
 </script>
 </body>
