@@ -59,6 +59,7 @@ table.t th{font-weight:500}
 #figU{height:230px}
 #figBin{height:210px}
 #figPh{height:200px}
+#figFano{height:300px}
 .bars.cov .row{grid-template-columns:11em minmax(0,1fr) 5em}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
 .grid .fig{margin:0}
@@ -508,8 +509,9 @@ $$\frac{\sigma_{\hat P_k}}{P_k}=\sqrt{\frac{1-P_k}{N\,P_k}}\;\propto\;\frac{1}{\
 
 <h3>Pregunta 2: el factor de Fano delata a la Binomial</h3>
 <div class="ctrl"><button id="rerunE5b">Volver a simular</button></div>
-<div class="bars fano" id="barsE5b"></div>
-<p class="cap" style="font-size:14px;color:var(--mute)">Varianza / media con $N=10\,000$; la línea punteada marca Fano $=1$ (Poisson).</p>
+<div class="stats" id="statsE5b"></div>
+<div class="key"><span><i class="k-dot"></i>Toy MC, Binomial con $np=6$ ($N=10\,000$)</span><span><i class="k-solid"></i>Binomial: $F=1-p$</span><span><i class="k-line" style="border-color:var(--ink)"></i>Poisson: $F=1$</span></div>
+<div class="fig"><svg id="figFano" role="img" aria-label="Factor de Fano en función de p, en escala logarítmica: la Binomial sube como 1 menos p hacia el valor 1 de la Poisson"></svg></div>
 <p>La media es 6 en todas las filas y la varianza sube hacia 6 cuando $p\to0$: Fano $=1-p\to1$.</p>
 <p class="note">Varianza sensiblemente menor que la media (Fano $&lt;1$) descarta un Poisson: algo acota la fluctuación. Por ejemplo, un número máximo de ensayos (la Binomial no puede pasar de $n$), tiempo muerto en un detector o eventos que se excluyen entre sí.</p>
 
@@ -1188,11 +1190,34 @@ function runE5a() {
   $('barsE5a').innerHTML = rows.map(r => `<div class="row"><span>N = ${r.N.toLocaleString('es-AR')}</span><div class="tr"><div class="fl" style="width:${(r.rel / mx * 100).toFixed(1)}%"></div></div><span class="v">±${(r.rel * 100).toFixed(1)}% (teo ${(r.teo * 100).toFixed(1)}%)</span></div>`).join('')
     + `<div class="cap" style="font-size:14px;color:var(--mute)">⟨P̂₆⟩ = ${rows.map(r => r.m.toFixed(3)).join(', ')} contra P₆ = ${P6.toFixed(3)}: insesgado para todo N.</div>`;
 }
+let FANO = [];
 function runE5b() {
-  $('barsE5b').innerHTML = CASOS.map(([n, p]) => {
-    const s = stats(simBinom(10000, n, p)), f = s.v / s.m;
-    return `<div class="row"><span>n = ${n}, p = ${p}</span><div class="tr"><div class="fl" style="width:${(f / 1.2 * 100).toFixed(1)}%"></div><div class="mk" style="left:${(100 / 1.2).toFixed(1)}%"></div></div><span class="v">${f.toFixed(3)} (1−p = ${(1 - p).toFixed(3)})</span></div>`;
-  }).join('');
+  FANO = CASOS.map(([n, p]) => { const st = stats(simBinom(10000, n, p)); return { n, p, f: st.v / st.m }; });
+  const po = []; for (let i = 0; i < 10000; i++) po.push(rpois(6)); const sp = stats(po);
+  $('statsE5b').innerHTML = FANO.map(o => tile(o.f.toFixed(3), `n = ${o.n} (1−p = ${1 - o.p})`)).join('') + tile((sp.v / sp.m).toFixed(3), 'Poisson(6) simulada (1)');
+  drawFano();
+}
+function drawFano() {
+  const svg = $('figFano'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !FANO.length) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 44, r: 14, t: 14, b: 34 }, L0 = -3.3, L1 = 0, ymax = 1.15;
+  const x = p => m.l + (Math.log10(p) - L0) / (L1 - L0) * (W - m.l - m.r), y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const lab = (t, xx, yy, a, f) => { const e = el('text', { x: xx, y: yy, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
+  for (let v = 0; v <= 1.0001; v += 0.25) { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': v ? .6 : 1 }, svg); lab(v.toFixed(2), m.l - 6, y(v) + 4, 'end'); }
+  [0.001, 0.01, 0.1, 1].forEach(p => lab(String(p), x(p), H - m.b + 16, 'middle'));
+  lab('p (con np = 6)', W - m.r, H - 2, 'end');
+  lab('F = var / media', m.l + 4, m.t + 2, 'start');
+  el('line', { x1: m.l, x2: W - m.r, y1: y(1), y2: y(1), stroke: 'var(--ink)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, svg);
+  const pts = []; for (let i = 0; i <= 200; i++) { const p = 10 ** (L0 + i / 200 * (L1 - L0)); pts.push(`${x(p)},${y(1 - p)}`); }
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2.2 }, svg);
+  lab('Poisson: F = 1', x(0.0006), y(1) - 8, 'start', 'var(--ink)');
+  lab('Binomial: F = 1 − p', x(0.3) - 10, y(0.62), 'end', 'var(--acc)');
+  FANO.forEach(o => {
+    const e = o.f * Math.sqrt(2 / 10000);
+    el('line', { x1: x(o.p), x2: x(o.p), y1: y(o.f + e), y2: y(o.f - e), stroke: 'var(--ink)', 'stroke-width': 1.2 }, svg);
+    el('circle', { cx: x(o.p), cy: y(o.f), r: 4.5, fill: 'var(--ink)' }, svg);
+    lab(`n = ${o.n}`, x(o.p), y(Math.min(o.f, 1 - o.p)) + 22, 'middle');
+  });
 }
 $('rerunE5a').addEventListener('click', runE5a);
 $('rerunE5b').addEventListener('click', runE5b);
@@ -1333,7 +1358,7 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); for (const id in FIGS) { const [k, h] = FIGS[id]; (k === 'c' ? drawCont : drawMass)($(id), h); } }
+function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); drawFano(); for (const id in FIGS) { const [k, h] = FIGS[id]; (k === 'c' ? drawCont : drawMass)($(id), h); } }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); lazy(d.id); redraw(); } }));
 const ro = new ResizeObserver(redraw);
 ro.observe(document.querySelector('main'));
