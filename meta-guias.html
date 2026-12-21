@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>META guías resueltas</title>
-<meta name="claude:search" content="Guías de ejercicios resueltas de Métodos Estadísticos para el Tratamiento Avanzado de Datos (META), con una pestaña por guía o parte de guía. Cada ejercicio es plegable y muestra la consigna en LaTeX y debajo su resolución con desarrollo teórico, código Python y simulaciones toy Monte Carlo que corren en el navegador. Fondo negro. Material de enseñanza de estadística y probabilidad, estilo apunte o solucionario.">
+<meta name="claude:search" content="Guías de ejercicios resueltas de Métodos Estadísticos para el Tratamiento Avanzado de Datos (META), con una pestaña por guía o parte de guía. Cada ejercicio es plegable y muestra la consigna en LaTeX y debajo su resolución con desarrollo teórico, código Python y simulaciones toy Monte Carlo que corren en el navegador. Fondo negro. Lleva como logo una cabeza de elefante minimalista. Material de enseñanza de estadística y probabilidad, estilo apunte o solucionario.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M22%2013C10%2011%203%2019%204%2029c1%209%208%2015%2018%2013z%22%20fill%3D%22%23ffe600%22/%3E%3Cpath%20d%3D%22M42%2013c12-2%2019%206%2018%2016-1%209-8%2015-18%2013z%22%20fill%3D%22%23ffe600%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2226%22%20r%3D%2213%22%20fill%3D%22%23ecece8%22%20stroke%3D%22%23000%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M32%2036v12a5%205%200%200%200%205%205h3%22%20fill%3D%22none%22%20stroke%3D%22%23ecece8%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2226.5%22%20cy%3D%2224%22%20r%3D%222%22%20fill%3D%22%23000%22/%3E%3Ccircle%20cx%3D%2237.5%22%20cy%3D%2224%22%20r%3D%222%22%20fill%3D%22%23000%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -20,7 +21,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotes
 .wrap{max-width:1000px;margin:0 auto;padding-inline:max(5vw,16px)}
 header{border-bottom:1px solid var(--line)}
 header .wrap{padding-block:28px 0}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+h1{display:flex;align-items:center;gap:.3em;font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+h1 .logo{width:1.25em;height:1.25em;flex:none}
 header p{margin:0 0 22px;color:var(--mute);max-width:62ch}
 nav.tabs{display:flex;gap:4px;overflow-x:auto}
 nav.tabs button{flex:none;font:inherit;font-weight:500;font-size:16px;min-height:44px;padding:8px 16px;border:0;border-radius:6px 6px 0 0;background:transparent;color:var(--ink);cursor:pointer}
@@ -59,6 +61,14 @@ table.t th{font-weight:500}
 #figU{height:230px}
 #figBin{height:210px}
 #figPh{height:200px}
+:root{--c1:#4ea8ff}
+.k-c1{width:22px;border-top:3px solid var(--c1)}.k-c2{width:22px;border-top:3px solid var(--hi)}.k-c3{width:22px;border-top:3px solid var(--acc)}
+table.tb{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px;margin:10px 0}
+table.tb th,table.tb td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tb th:first-child,table.tb td:first-child{text-align:left}
+table.tb th{font-weight:500;color:var(--mute)}
+.prog{font-size:14px;color:var(--mute);margin-left:6px}
+#figJ1log,#figJ1lin{height:260px}#figJ2sum{height:180px}
 .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 16px}
 .grid5 svg{display:block;width:100%;height:150px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
@@ -125,14 +135,14 @@ svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 <body>
 <header>
 <div class="wrap">
-<h1>META</h1>
+<h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 13C10 11 3 19 4 29c1 9 8 15 18 13z" fill="var(--hi)"/><path d="M42 13c12-2 19 6 18 16-1 9-8 15-18 13z" fill="var(--hi)"/><circle cx="32" cy="26" r="13" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/><path d="M32 36v12a5 5 0 0 0 5 5h3" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><circle cx="26.5" cy="24" r="2" fill="var(--bg)"/><circle cx="37.5" cy="24" r="2" fill="var(--bg)"/></svg>META</h1>
 <p>Métodos Estadísticos para el Tratamiento Avanzado de Datos</p>
 <nav class="tabs" role="tablist" aria-label="Guías">
 <button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1 · Parte I</button>
 <button role="tab" id="t-guia-1-2" data-tab="guia-1-2" aria-selected="false">Guía 1 · Parte II</button>
 <button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2</button>
 <button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3</button>
-<button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas <small>pronto</small></button>
+<button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas</button>
 </nav>
 </div>
 </header>
@@ -1403,8 +1413,258 @@ plt.show()</pre></div></div>
 
 </section>
 <section class="panel" id="ajustes" role="tabpanel" aria-labelledby="t-ajustes" hidden>
-<p class="gtitle">Ajuste de histogramas, sesgo y cobertura</p>
-<p class="soon">Esta guía todavía no está resuelta.</p>
+<p class="gtitle">Guía: Ajuste de histogramas, sesgo y cobertura</p>
+
+<details class="ej" id="aj-intro">
+<summary><h2>Introducción</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="aj-intro-consigna" open>
+<summary>Texto de la guía <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p><b>Ajuste de un histograma.</b> Supongamos que tenemos un histograma con $N_i$ cuentas en el bin $i$ (centro $x_i$) y un modelo que predice $\mu_i(\theta)$ cuentas esperadas en ese bin. El ajuste por cuadrados mínimos busca el $\hat\theta$ que minimiza</p>
+$$\chi^2(\theta)=\sum_i\left(\frac{N_i-\mu_i(\theta)}{\sigma_i}\right)^{2}.$$
+<p>Como las cuentas son poissonianas, la varianza de $N_i$ es $\mu_i$, que es desconocida. Hay dos maneras habituales de elegir $\sigma_i^2$:</p>
+<ul>
+<li><b>Neyman:</b> $\sigma_i^2=N_i$, el valor observado. No está definida para bins vacíos, que en la práctica se excluyen del ajuste.</li>
+<li><b>Pearson:</b> $\sigma_i^2=\mu_i(\theta)$, el valor esperado según el modelo. El denominador ahora depende del parámetro y todos los bins, incluidos los vacíos, contribuyen.</li>
+</ul>
+<p>La alternativa es maximizar la verosimilitud poissoniana de los bins, es decir, minimizar</p>
+$$-2\ln L(\theta)=2\sum_i\big(\mu_i(\theta)-N_i\ln\mu_i(\theta)\big)+\text{cte}.$$
+<p>El factor 2 hace que $-2\ln L$ se comporte como un $\chi^2$: en el límite de muchas cuentas por bin ambas funciones coinciden. En los tres casos la incerteza $\hat\sigma_\theta$ se obtiene de la curvatura de la función en el mínimo: es el apartamiento de $\hat\theta$ para el cual la función aumenta en 1.</p>
+<p><b>¿Por qué en 1?</b> Si el estimador $\hat\theta$ tiene distribución gaussiana con desvío $\sigma_\theta$, la verosimilitud es $L(\theta)\propto\exp\!\big(-(\theta-\hat\theta)^2/2\sigma_\theta^2\big)$, y entonces</p>
+$$-2\ln L(\theta)=-2\ln L(\hat\theta)+\frac{(\theta-\hat\theta)^{2}}{\sigma_\theta^{2}}.$$
+<p>Es una parábola que sube 1 en $\theta=\hat\theta\pm\sigma_\theta$, sube 4 en $\hat\theta\pm2\sigma_\theta$ y, en general, sube $k^2$ en $\hat\theta\pm k\sigma_\theta$. Lo mismo vale para el $\chi^2$, que cerca del mínimo tiene esta misma forma.</p>
+<p><b>Sesgo y cobertura.</b> Si repetimos el experimento muchas veces, $\hat\theta$ fluctúa. El sesgo es $\langle\hat\theta\rangle-\theta_{\text{verd}}$. La cobertura del intervalo $[\hat\theta_-,\hat\theta_+]$ es la fracción de experimentos en que ese intervalo contiene al valor verdadero. Para un intervalo de $1\sigma$ la cobertura nominal es 68.3 %. Si la cobertura real es mayor, el intervalo es conservador; si es menor, el método subcubre y las incertezas reportadas son engañosas. Sesgo y cobertura no se pueden evaluar con un solo experimento: hace falta simularlo muchas veces.</p>
+<p><b>Nivel de confianza.</b> La cobertura depende en general del valor verdadero del parámetro. El nivel de confianza de un método para construir intervalos es la mínima cobertura sobre todos los valores posibles del parámetro:</p>
+$$\text{CL}=\min_\theta P_\theta\big(\theta\in[\hat\theta_-,\hat\theta_+]\big).$$
+<p>El método es exacto si la cobertura vale CL para todo $\theta$, y conservador si para algunos valores es mayor. Decir que un intervalo es de 68.3 % de confianza es afirmar que, sea cual sea el valor verdadero, el método lo encierra al menos en el 68.3 % de los experimentos. En esta guía evaluamos la cobertura en un único valor verdadero, así que solo podemos poner a prueba esa afirmación, no demostrarla.</p>
+</div>
+</details>
+
+</div>
+</details>
+
+<details class="ej" id="aj-ej1">
+<summary><h2>Ejercicio 1. Ajuste de una exponencial</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="aj-ej1-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Se mide el tiempo de decaimiento de $n=40$ partículas con vida media $\tau=2$. Queremos estimar $\tau$ a partir del histograma de los tiempos con los tres métodos y estudiar su sesgo y su cobertura.</p>
+<ol type="a">
+<li>Genere $n=40$ números aleatorios con distribución exponencial de parámetro $\tau=2$ y llene un histograma de 20 bins entre 0 y $8\tau$.</li>
+<li>Como modelo para las cuentas esperadas en el bin $i$ use
+$$\mu_i(\tau)=a\,e^{-x_i/\tau},$$
+evaluado en el centro del bin, con la normalización $a$ fija.
+<ol><li>¿Cuánto debe valer $a$ en términos de $n$, $\tau$ y el ancho de bin $\Delta x$? Justifique.</li>
+<li>¿Qué ocurriría con el ajuste si se fijara $a=n/\tau$ y se cambiara el número de bins?</li></ol></li>
+<li>Escriba tres funciones de $\tau$ que, dado el histograma, devuelvan: el $\chi^2$ de Neyman, el $\chi^2$ de Pearson y $-2\ln L$ poissoniana. ¿Por qué hay que excluir los bins vacíos en el caso de Neyman y no en los otros dos?</li>
+<li>Escriba una función que minimice cualquiera de las tres funciones anteriores respecto de $\tau$ y devuelva $\hat\tau$ y su incerteza.
+<ol><li>Sea $f(\tau)$ la función minimizada. La incerteza se define por la condición $f(\hat\tau\pm\hat\sigma)-f(\hat\tau)=1$. Muestre que si $f$ es aproximadamente parabólica cerca del mínimo, esto implica $\hat\sigma=\sqrt{2/f''(\hat\tau)}$.</li>
+<li>Muestre que si $\hat\tau$ tiene distribución gaussiana, $-2\ln L$ es una parábola que aumenta exactamente en 1 a una distancia $\sigma$ del mínimo. ¿Qué valor habría que usar si se minimizara $-\ln L$ en lugar de $-2\ln L$?</li></ol></li>
+<li>Grafique el histograma junto con las tres curvas ajustadas e indique en la leyenda el valor de $\hat\tau\pm\hat\sigma$ de cada método. Repita el gráfico con el eje vertical en escala logarítmica. ¿Qué bins pesan distinto en cada método? Mire en particular la cola de la distribución.</li>
+<li>Repita el experimento $M=10\,000$ veces. Para los primeros 10 experimentos muestre el gráfico del inciso anterior. Para cada método guarde $\hat\tau$ y $\hat\sigma$.</li>
+<li>Con los $M$ experimentos:
+<ol><li>Grafique superpuestos los histogramas de $\hat\tau$ de los tres métodos y marque el valor verdadero.</li>
+<li>Calcule $\langle\hat\tau\rangle$ y el sesgo de cada método.</li>
+<li>Calcule la cobertura del intervalo $\hat\tau\pm\hat\sigma$ para cada método y compárela con 68.3 %.</li></ol></li>
+<li>Interprete los resultados.
+<ol><li>¿Qué método está más sesgado y en qué dirección? Relaciónelo con qué bins reciben más peso en cada $\chi^2$.</li>
+<li>La verosimilitud resulta prácticamente insesgada, pero su cobertura está lejos de 68.3 %. ¿Es conservadora o subcubre? ¿A qué puede deberse?</li></ol></li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) y (b) Histograma y modelo</h3>
+<p>Las cuentas esperadas en el bin $i$ son $n$ por la probabilidad de caer en él, $\approx\frac1\tau e^{-x_i/\tau}\,\Delta x$:</p>
+$$a=\frac{n\,\Delta x}{\tau}=\frac{40\cdot0.8}{2}=16$$
+<p>fijo en el valor verdadero, así que sólo la forma depende de $\tau$. Con $a=n/\tau$ falta el factor $\Delta x$: la normalización queda mal por $1/\Delta x$, y como depende del número de bins, el ajuste distorsiona $\hat\tau$ para compensarla de un modo distinto según el binning.</p>
+<h3>(c) Por qué Neyman excluye los bins vacíos</h3>
+<p>Con $\sigma_i^2=N_i=0$ el término $(N_i-\mu_i)^2/N_i$ diverge. En Pearson el denominador es $\mu_i&gt;0$, y en la verosimilitud un bin vacío aporta $2\mu_i$, finito: “no vi nada donde esperaba $\mu_i$” también es información.</p>
+<h3>(d) Incerteza por $\Delta f=1$</h3>
+$$f(\tau)\approx f(\hat\tau)+\tfrac12f''(\hat\tau)(\tau-\hat\tau)^2\;\Rightarrow\;\tfrac12f''\hat\sigma^2=1\;\Rightarrow\;\hat\sigma=\sqrt{2/f''(\hat\tau)}$$
+<p>Si $\hat\tau$ es gaussiano, $-2\ln L$ es exactamente la parábola de la introducción y sube 1 en $\pm\sigma$. Con $-\ln L$ todo se divide por 2: hay que usar $\Delta(-\ln L)=1/2$. En la página el intervalo se toma de los dos cruces $f=f_{\min}+1$, que pueden ser asimétricos.</p>
+<h3>(e) Un experimento, tres ajustes</h3>
+<div class="ctrl"><button id="j1-one">Otro experimento</button><span class="prog" id="j1-cnt"></span></div>
+<div class="key" id="keyJ1"></div>
+<div class="fig"><svg id="figJ1lin" role="img" aria-label="Histograma de 40 tiempos con las tres exponenciales ajustadas"></svg></div><div class="fig"><svg id="figJ1log" role="img" aria-label="El mismo histograma en escala logarítmica, donde se ve la cola"></svg></div>
+<p>La diferencia está en la cola, con bins de 0 o 1 cuentas. Neyman le da peso $1/N_i$: un bin con 1 cuenta pesa muchísimo y los vacíos no cuentan. Pearson pesa $1/\mu_i$: le conviene subir $\mu_i$ en la cola, es decir agrandar $\tau$. La verosimilitud trata cada bin con su probabilidad de Poisson, también los vacíos.</p>
+<h3>(f) y (g) Diez mil experimentos</h3>
+<div class="ctrl" role="group" aria-label="Total de eventos">
+<span>Total de eventos</span>
+<button id="j1-fijo" data-j1="0" aria-pressed="true">fijo</button>
+<button id="j1-poi" data-j1="1" aria-pressed="false">Poisson</button>
+<button id="j1-run">Simular 10 000 experimentos</button><span class="prog" id="j1-prog"></span>
+</div><div class="scroll"><table class="tb" id="tbJ1"></table></div>
+<div class="key"><span><i class="k-c1"></i>Neyman</span><span><i class="k-c2"></i>Pearson</span><span><i class="k-c3"></i>Verosimilitud</span><span><i class="k-line" style="border-color:var(--ink)"></i>$\tau=2$</span></div><div class="fig"><svg id="figJ1h" role="img" aria-label="Histogramas de tau estimado para los tres métodos"></svg></div>
+<h3>(h) Interpretación</h3>
+<p><b>1.</b> Pearson es el más sesgado, hacia arriba ($\approx+0.35$): al poner $\mu_i$ en el denominador, el $\chi^2$ baja si el modelo predice más cuentas en la cola, y eso se logra agrandando $\tau$. Neyman queda algo por debajo: los bins que fluctuaron hacia abajo pesan más.</p>
+<p class="note"><b>2.</b> Con $n$ fijo, la verosimilitud es insesgada pero cubre $\approx85\%$: es <b>conservadora</b>. Como $a$ está fijo, el total de cuentas que predice el modelo depende de $\tau$, y la verosimilitud supone que ese total fluctúa como Poisson. Pero acá $n=40$ siempre, así que $\hat\tau$ fluctúa menos de lo que dice $\hat\sigma$. Con el botón “Poisson” la cobertura vuelve a 68 % (Pregunta final 1).</p>
+<details class="fold code-fold" id="aj-ej1-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+from scipy.optimize import minimize_scalar, brentq
+
+rng = np.random.default_rng(seed=42)
+
+def neyman(mu, N):
+    m = N &gt; 0                                   # bins vacíos excluidos
+    return np.sum((N[m] - mu[m]) ** 2 / N[m])
+def pearson(mu, N):
+    return np.sum((N - mu) ** 2 / mu)
+def m2lnL(mu, N):
+    return 2 * np.sum(mu - N * np.log(mu))
+METODOS = {"Neyman": neyman, "Pearson": pearson, "Verosimilitud": m2lnL}
+
+def ajustar(f, lo, hi):
+    """Minimiza f; el intervalo sale de f(θ) = f_min + 1 (puede ser asimétrico)."""
+    r = minimize_scalar(f, bounds=(lo, hi), method="bounded", options={"xatol": 1e-7})
+    g = lambda x: f(x) - r.fun - 1
+    a = brentq(g, lo, r.x) if g(lo) &gt; 0 else lo
+    b = brentq(g, r.x, hi) if g(hi) &gt; 0 else hi
+    return r.x, a, b
+
+n, tau0, nb = 40, 2.0, 20
+edges = np.linspace(0, 8 * tau0, nb + 1)
+x = 0.5 * (edges[1:] + edges[:-1]); dx = edges[1] - edges[0]
+A = n * dx / tau0                               # a = n Δx / τ = 16, fijo
+mu = lambda tau: A * np.exp(-x / tau)
+
+def experimento(n_fluct=False):
+    nn = rng.poisson(n) if n_fluct else n
+    N = np.histogram(rng.exponential(tau0, nn), bins=edges)[0]
+    return {k: ajustar(lambda t: f(mu(t), N), 0.3, 15) for k, f in METODOS.items()}
+
+res = [experimento() for _ in range(10_000)]
+for k in METODOS:
+    t, a, b = np.array([e[k] for e in res]).T
+    print(k, t.mean() - tau0, t.std(), np.mean((a &lt;= tau0) &amp; (tau0 &lt;= b)))</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="aj-ej2">
+<summary><h2>Ejercicio 2. Ajuste de una distribución uniforme</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="aj-ej2-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Se llena un histograma de 100 bins entre 0 y 100 con $N=1000$ números aleatorios uniformes. El modelo es una constante, $\mu_i=c$, y el valor verdadero es $c=N/100=10$.</p>
+<ol type="a">
+<li>Genere el histograma y ajuste la constante $c$ con los tres métodos.</li>
+<li>Haga una figura con dos paneles. En el superior, el histograma con sus barras de error y las tres constantes ajustadas. En el inferior, un resumen con los tres valores $\hat c\pm\hat\sigma$ y una línea horizontal en el valor verdadero.</li>
+<li>Repita el experimento $M=10\,000$ veces, mostrando los primeros 10 con la figura del inciso (b). Para cada método calcule el sesgo, la dispersión (RMS) de $\hat c$, la incerteza media $\langle\hat\sigma\rangle$ y la cobertura. Grafique los histogramas de $\hat c$ de los tres métodos.</li>
+<li>Interprete los resultados.
+<ol><li>¿Por qué Neyman subestima y Pearson sobreestima? Piense qué bins reciben más peso en cada $\chi^2$: los que fluctuaron hacia abajo o los que fluctuaron hacia arriba.</li>
+<li>Compare el sesgo con $\langle\hat\sigma\rangle$. ¿Qué implica esto para la cobertura de los $\chi^2$?</li>
+<li>La verosimilitud parece tener cobertura del 100 %. Compare su RMS con $\langle\hat\sigma\rangle$. ¿Por qué el resultado no fluctúa?</li></ol></li>
+<li>(Opcional) En este caso los estimadores pueden obtenerse analíticamente. Sea $n_b=100$ el número de bins.
+<ol><li>Muestre que el $\chi^2$ de Neyman se minimiza en $\hat c=n_b\big(\sum_i N_i^{-1}\big)^{-1}$, la media armónica de las cuentas.</li>
+<li>Muestre que el $\chi^2$ de Pearson se minimiza en $\hat c=\sqrt{\frac1{n_b}\sum_iN_i^2}$, la media cuadrática.</li>
+<li>Muestre que la verosimilitud se minimiza en $\hat c=\frac1{n_b}\sum_iN_i=N/n_b$, la media aritmética.</li>
+<li>Compare con los valores numéricos del inciso (a).</li>
+<li>Use la desigualdad entre media armónica, aritmética y cuadrática para justificar el signo de cada sesgo, y estime su orden de magnitud sabiendo que $\operatorname{Var}(N_i)\approx10$.</li></ol></li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) y (b) Un experimento</h3>
+<div class="ctrl"><button id="j2-one">Otro experimento</button><span class="prog" id="j2-cnt"></span></div>
+<div class="key" id="keyJ2"></div>
+<div class="fig"><svg id="figJ2top" role="img" aria-label="Histograma de 100 bines con barras de error y las tres constantes ajustadas"></svg></div><div class="fig"><svg id="figJ2sum" role="img" aria-label="Resumen de los tres valores ajustados con su incerteza y el valor verdadero"></svg></div>
+<h3>(c) Diez mil experimentos</h3>
+<div class="ctrl" role="group" aria-label="Total de eventos">
+<span>Total de eventos</span>
+<button id="j2-fijo" data-j2="0" aria-pressed="true">fijo</button>
+<button id="j2-poi" data-j2="1" aria-pressed="false">Poisson</button>
+<button id="j2-run">Simular 10 000 experimentos</button><span class="prog" id="j2-prog"></span>
+</div><div class="scroll"><table class="tb" id="tbJ2"></table></div>
+<div class="key"><span><i class="k-c1"></i>Neyman</span><span><i class="k-c2"></i>Pearson</span><span><i class="k-c3"></i>Verosimilitud</span><span><i class="k-line" style="border-color:var(--ink)"></i>$c=10$</span></div><div class="fig"><svg id="figJ2h" role="img" aria-label="Histogramas de c estimado para los tres métodos"></svg></div>
+<h3>(d) Interpretación</h3>
+<p><b>1.</b> Neyman pesa cada bin con $1/N_i$: los que fluctuaron hacia abajo pesan más y tiran $\hat c$ hacia abajo. Pearson minimiza $\sum N_i^2/c+n_bc$: los bins que fluctuaron hacia arriba entran al cuadrado y empujan $\hat c$ hacia arriba.</p>
+<p><b>2.</b> Con total fijo, el sesgo ($-1.1$ y $+0.5$) es varias veces $\langle\hat\sigma\rangle\approx0.3$: el intervalo casi nunca contiene a $c=10$ y la cobertura de los $\chi^2$ es prácticamente nula.</p>
+<p><b>3.</b> $\hat c_{\text{ML}}=N/n_b=10$ en todos los experimentos porque $N=1000$ está fijo: RMS $=0$ frente a $\langle\hat\sigma\rangle=0.32$, y el intervalo siempre contiene al verdadero. Con $N$ poissoniano, RMS $\approx\langle\hat\sigma\rangle$ y la cobertura vuelve a 68 %.</p>
+<h3>(e) Los tres estimadores son tres medias</h3>
+$$\frac{\partial\chi^2_N}{\partial c}=-2\sum_i\frac{N_i-c}{N_i}=0\;\Rightarrow\;\hat c=\frac{n_b}{\sum_iN_i^{-1}},\qquad\frac{\partial\chi^2_P}{\partial c}=-\frac{\sum_iN_i^2}{c^2}+n_b=0\;\Rightarrow\;\hat c=\sqrt{\tfrac1{n_b}\textstyle\sum_iN_i^2}$$
+$$\frac{\partial(-2\ln L)}{\partial c}=2\sum_i\Big(1-\frac{N_i}{c}\Big)=0\;\Rightarrow\;\hat c=\frac1{n_b}\sum_iN_i=\frac N{n_b}$$
+<div class="stats" id="statsJ2e"></div>
+<p>Armónica $\le$ aritmética $\le$ cuadrática fija los signos. A segundo orden, con $\operatorname{Var}(N_i)\approx c=10$: armónica $\approx c-\operatorname{Var}/c=9$ y cuadrática $\approx c+\operatorname{Var}/2c=10.5$. Sesgos de orden $-1$ y $+0.5$, como en la simulación.</p>
+<details class="fold code-fold" id="aj-ej2-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+
+rng = np.random.default_rng(seed=42)
+nb, Ntot, M = 100, 1000, 10_000
+
+def estimadores(N):
+    m = N &gt; 0
+    c_ney = m.sum() / np.sum(1 / N[m])          # media armónica (sin bins vacíos)
+    c_pea = np.sqrt(np.mean(N ** 2))            # media cuadrática
+    c_ml = N.mean()                             # media aritmética
+    return c_ney, c_pea, c_ml
+
+C = np.array([estimadores(np.bincount(rng.integers(0, nb, Ntot), minlength=nb))
+              for _ in range(M)])
+print(C.mean(axis=0) - 10)                      # sesgos ~ -1.1, +0.48, 0
+print(C.std(axis=0))                            # RMS: ~0.22, ~0.07, 0 (N fijo)
+
+# Con N ~ Poisson(1000) la verosimilitud recupera RMS ~ 0.32 y cobertura ~68 %
+C2 = np.array([estimadores(np.bincount(rng.integers(0, nb, rng.poisson(Ntot)), minlength=nb))
+               for _ in range(M)])
+print(C2.std(axis=0))</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="aj-fin">
+<summary><h2>Preguntas finales</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="aj-fin-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<ol>
+<li>En las simulaciones de ambos ejercicios, ¿qué cantidad se mantuvo fija que en un experimento real fluctuaría? Repita todo haciendo fluctuar esa cantidad y compare sesgos, dispersiones, incertezas y coberturas con los obtenidos antes. ¿Qué cambió y por qué?</li>
+<li>Suponga que las cuentas $N_i$ fueran variables gaussianas independientes de media $\mu_i(\theta)$ y varianza $\sigma_i^2$ conocida.
+<ol><li>Muestre que $-2\ln L(\theta)=\chi^2(\theta)+\text{cte}$, es decir, que ajustar por cuadrados mínimos es exactamente maximizar la verosimilitud.</li>
+<li>Las cuentas, sin embargo, son poissonianas. ¿En qué límite la distribución de Poisson se aproxima a una gaussiana? ¿Con qué varianza? ¿Cuál de los dos $\chi^2$, Neyman o Pearson, se obtiene de esa aproximación, y qué aproximación adicional lleva al otro?</li>
+<li>¿Cuántas cuentas por bin había en cada ejercicio? ¿Estaban en ese límite? Use esto para explicar por qué los $\chi^2$ resultaron sesgados y la verosimilitud no. ¿Qué espera que ocurra con el sesgo de los $\chi^2$, comparado con su incerteza, si se aumenta mucho el número de eventos?</li></ol></li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>1. El total de eventos estaba fijo</h3>
+<p>$n=40$ y $N=1000$ eran exactos; en un experimento real son Poisson. Con los botones “Poisson” de cada ejercicio:</p>
+<div class="scroll"><table class="tb">
+<tr><th>Verosimilitud</th><th>RMS</th><th>⟨σ̂⟩</th><th>cobertura</th></tr>
+<tr><td>Ej. 1, $n$ fijo</td><td>0.156</td><td>0.226</td><td>84.7 %</td></tr>
+<tr><td>Ej. 1, $n\sim$ Poisson</td><td>0.224</td><td>0.225</td><td>68.3 %</td></tr>
+<tr><td>Ej. 2, $N$ fijo</td><td>0</td><td>0.316</td><td>100 %</td></tr>
+<tr><td>Ej. 2, $N\sim$ Poisson</td><td>0.317</td><td>0.316</td><td>68.4 %</td></tr>
+</table></div>
+<p class="cap" style="font-size:14px;color:var(--mute)">Corrida de referencia en Python con $M=10\,000$.</p>
+<p>La verosimilitud poissoniana supone bins independientes con total fluctuante. Con el total fijo, las fluctuaciones reales son multinomiales, más chicas: $\hat\sigma$ sobreestima y la cobertura sube. Al hacer fluctuar el total, RMS $\approx\langle\hat\sigma\rangle$ y la cobertura vuelve a la nominal. Los sesgos de los $\chi^2$ casi no cambian: vienen del pesado de los bins, no del total.</p>
+<h3>2. Cuadrados mínimos es verosimilitud gaussiana</h3>
+$$-2\ln L=\sum_i\left[\frac{(N_i-\mu_i)^2}{\sigma_i^2}+\ln(2\pi\sigma_i^2)\right]=\chi^2(\theta)+\text{cte}\quad(\sigma_i\text{ conocidos})$$
+<p>Poisson$(\mu)$ se aproxima a $\mathcal N(\mu,\sqrt\mu)$ para $\mu\gg1$, con varianza $\mu_i$: eso da <b>Pearson</b> (despreciando el término $\ln\mu_i$, que ahora depende de $\theta$). Aproximar además $\mu_i\approx N_i$ en el denominador da <b>Neyman</b>.</p>
+<h3>3. No estaban en ese límite</h3>
+<p>En el Ejercicio 1 el primer bin espera $\approx13$ cuentas y desde $x\approx6$ menos de 1; en el 2, 10 por bin. Ninguno cumple $\mu_i\gg1$ en todos los bins, así que los $\chi^2$, que dependen de esa aproximación, se sesgan; la verosimilitud usa la Poisson exacta y no. Al aumentar los eventos (con bins fijos), el sesgo de los $\chi^2$ queda de orden $\operatorname{Var}(N_i)/c\sim1$ en cuentas, mientras $\hat\sigma\propto\sqrt c$ crece: la razón sesgo/incerteza cae como $1/\sqrt c$, aunque nunca se anula.</p>
+
+</div>
+</div>
+</details>
+
 </section>
 </main>
 
@@ -2014,6 +2274,120 @@ function runH4() {
 }
 Object.assign(LAZY, { 'g3-ej1': [runH1], 'g3-ej2': [runH2], 'g3-ej3': [runH3], 'g3-ej4': [runH4] });
 [['rerunH1', runH1], ['rerunH2', runH2], ['rerunH3', runH3], ['rerunH4', runH4]].forEach(([id, f]) => $(id).addEventListener('click', f));
+
+
+/* ---------- Guía de ajustes ---------- */
+const COL = ['var(--c1)', 'var(--hi)', 'var(--acc)'], MET = ['Neyman', 'Pearson', 'Verosimilitud'];
+function golden(f, a, b) { const g = (Math.sqrt(5) - 1) / 2; let c = b - g * (b - a), d = a + g * (b - a), fc = f(c), fd = f(d);
+  for (let i = 0; i < 70; i++) { if (fc < fd) { b = d; d = c; fd = fc; c = b - g * (b - a); fc = f(c); } else { a = c; c = d; fc = fd; d = a + g * (b - a); fd = f(d); } } return (a + b) / 2; }
+function bisect(g, a, b) { let ga = g(a); for (let i = 0; i < 50; i++) { const m = (a + b) / 2, gm = g(m); if ((gm > 0) === (ga > 0)) { a = m; ga = gm; } else b = m; } return (a + b) / 2; }
+function fit1(f, lo, hi, t0) { const t = t0 != null ? t0 : golden(f, lo, hi), f0 = f(t), g = x => f(x) - f0 - 1;
+  return [t, g(lo) > 0 ? bisect(g, lo, t) : lo, g(hi) > 0 ? bisect(g, t, hi) : hi]; }
+// --- Ej. 1
+const XJ = Array.from({ length: 20 }, (_, i) => 0.4 + 0.8 * i), AJ = 16;
+function histExp(n) { const N = new Array(20).fill(0); for (let i = 0; i < n; i++) { const b = Math.floor(-2 * Math.log(1 - Math.random()) / 0.8); if (b < 20) N[b]++; } return N; }
+function costsExp(N) {
+  const mu = t => XJ.map(x => AJ * Math.exp(-x / t));
+  return [t => { const m = mu(t); let s = 0; for (let i = 0; i < 20; i++) if (N[i] > 0) s += (N[i] - m[i]) ** 2 / N[i]; return s; },
+          t => { const m = mu(t); let s = 0; for (let i = 0; i < 20; i++) s += (N[i] - m[i]) ** 2 / m[i]; return s; },
+          t => { const m = mu(t); let s = 0; for (let i = 0; i < 20; i++) s += m[i] - N[i] * Math.log(m[i]); return 2 * s; }];
+}
+const fitsExp = N => costsExp(N).map(f => fit1(f, 0.3, 15));
+// --- Ej. 2
+function histUni(n) { const N = new Array(100).fill(0); for (let i = 0; i < n; i++) N[Math.floor(Math.random() * 100)]++; return N; }
+function fitsUni(N) {
+  let nz = 0, sinv = 0, s1 = 0, s2 = 0, tot = 0; for (const v of N) { tot += v; s2 += v * v; if (v > 0) { nz++; sinv += 1 / v; s1 += v; } }
+  const cn = nz / sinv, sn = 1 / Math.sqrt(sinv);
+  const fp = c => s2 / c - 2 * tot + 100 * c, fm = c => 2 * (100 * c - tot * Math.log(c));
+  return [[cn, cn - sn, cn + sn], fit1(fp, 1, 30, Math.sqrt(s2 / 100)), fit1(fm, 1, 30, tot / 100)];
+}
+const fmt = r => `${r[0].toFixed(2)} (−${(r[0] - r[1]).toFixed(2)}, +${(r[2] - r[0]).toFixed(2)})`;
+// gráfico de cuentas con curvas
+function drawFit(svg, h) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 44, r: 10, t: 10, b: 30 }, x = v => m.l + (v - h.x0) / (h.x1 - h.x0) * (W - m.l - m.r);
+  const L0 = Math.log10(0.05), L1 = Math.log10(h.ymax);
+  const y = h.log ? v => H - m.b - (Math.min(Math.max(v > 0 ? Math.log10(v) : -9, L0), L1) - L0) / (L1 - L0) * (H - m.t - m.b)
+                  : v => H - m.b - Math.max(0, Math.min(v, h.ymax)) / h.ymax * (H - m.t - m.b);
+  const ticks = h.log ? [0.1, 1, 10, 100].filter(v => v <= h.ymax) : (() => { const st = nice(h.ymax), a = []; for (let v = 0; v <= h.ymax + 1e-9; v += st) a.push(v); return a; })();
+  ticks.forEach(v => { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': .6 }, svg);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = +v.toFixed(2); });
+  for (let v = h.x0; v <= h.x1 + 1e-9; v += h.xs) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = v;
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl;
+  const w = (h.x1 - h.x0) / h.N.length;
+  h.N.forEach((n, i) => { const a = h.x0 + i * w; if (n > 0) el('rect', { x: x(a) + .5, width: Math.max(1, x(a + w) - x(a) - 1), y: y(n), height: H - m.b - y(n), fill: 'var(--bar)' }, svg);
+    if (n > 0 && h.err) { const xc = x(a + w / 2), s = Math.sqrt(n); el('line', { x1: xc, x2: xc, y1: y(n + s), y2: y(Math.max(h.log ? 0.05 : 0, n - s)), stroke: 'var(--mute)', 'stroke-width': 1 }, svg); } });
+  h.curves.forEach((f, k) => { const pts = []; for (let i = 0; i <= 200; i++) { const v = h.x0 + i / 200 * (h.x1 - h.x0); pts.push(`${x(v)},${y(f(v))}`); }
+    el('polyline', { points: pts.join(' '), fill: 'none', stroke: COL[k], 'stroke-width': 2.2, 'stroke-dasharray': k === 0 ? '7 4' : k === 1 ? '2 3' : '' }, svg); });
+}
+function drawSteps(svg, h) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 44, r: 10, t: 10, b: 30 }, x = v => m.l + (v - h.lo) / (h.nb * h.w) * (W - m.l - m.r), y = v => H - m.b - Math.min(v, h.ymax) / h.ymax * (H - m.t - m.b);
+  const st = nice(h.ymax); for (let v = 0; v <= h.ymax + 1e-9; v += st) { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': .6 }, svg);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = +v.toFixed(2); }
+  for (let v = Math.ceil(h.lo / h.xs) * h.xs; v <= h.lo + h.nb * h.w + 1e-9; v += h.xs) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = +v.toFixed(1);
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl;
+  el('line', { x1: x(h.vline), x2: x(h.vline), y1: m.t, y2: H - m.b, stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+  h.series.forEach((c, k) => { let d = `M${x(h.lo)},${y(0)}`; c.forEach((v, i) => { d += `V${y(v)}H${x(h.lo + (i + 1) * h.w)}`; }); d += `V${y(0)}`;
+    el('path', { d, fill: 'none', stroke: COL[k], 'stroke-width': 2 }, svg);
+    if (Math.max(...c) > h.ymax) { const i = c.indexOf(Math.max(...c)); el('text', { x: x(h.lo + (i + .5) * h.w), y: m.t + 12, 'text-anchor': 'middle' }, svg).textContent = `↑ ${(Math.max(...c) * 100).toFixed(0)} %`; } });
+}
+function drawSum(svg, h) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const lo = Math.min(9.5, ...h.r.map(r => r[1])) - 0.2, hi = Math.max(10.5, ...h.r.map(r => r[2])) + 0.2, m = { l: 44, r: 10, t: 10, b: 26 };
+  const y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b), x = k => m.l + (k + .5) / 3 * (W - m.l - m.r);
+  for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': .6 }, svg);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(1); }
+  el('line', { x1: m.l, x2: W - m.r, y1: y(10), y2: y(10), stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+  h.r.forEach((r, k) => { el('line', { x1: x(k), x2: x(k), y1: y(r[1]), y2: y(r[2]), stroke: COL[k], 'stroke-width': 2.5 }, svg);
+    el('circle', { cx: x(k), cy: y(r[0]), r: 5, fill: COL[k] }, svg);
+    el('text', { x: x(k), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = MET[k]; });
+}
+Object.assign(DRAWK, { fit: (a, b) => drawFit(a, b), steps: (a, b) => drawSteps(a, b), sum: (a, b) => drawSum(a, b) });
+const keyFits = (id, r, sym) => { $(id).innerHTML = `<span><i class="k-bar"></i>Datos</span>` + r.map((v, k) => `<span><i class="k-c${k + 1}"></i>${MET[k]}: ${sym} = ${fmt(v)}</span>`).join(''); };
+let cnt1 = 0, cnt2 = 0;
+function oneJ1() {
+  const N = histExp(40), r = fitsExp(N); cnt1 = cnt1 % 10 + 1; $('j1-cnt').textContent = `experimento ${cnt1}`;
+  keyFits('keyJ1', r, 'τ̂');
+  const curves = r.map(v => xx => AJ * Math.exp(-xx / v[0]));
+  const ym = Math.max(...N, 16) * 1.25;
+  fig('figJ1lin', 'fit', { N, curves, x0: 0, x1: 16, xs: 2, ymax: ym, err: true, xl: 't' });
+  fig('figJ1log', 'fit', { N, curves, x0: 0, x1: 16, xs: 2, ymax: ym * 2, log: true, err: true, xl: 't (escala log)' });
+}
+function oneJ2() {
+  const N = histUni(1000), r = fitsUni(N); cnt2 = cnt2 % 10 + 1; $('j2-cnt').textContent = `experimento ${cnt2}`;
+  keyFits('keyJ2', r, 'ĉ');
+  fig('figJ2top', 'fit', { N, curves: r.map(v => () => v[0]), x0: 0, x1: 100, xs: 20, ymax: Math.max(...N) * 1.2, err: true, xl: 'x' });
+  fig('figJ2sum', 'sum', { r });
+  $('statsJ2e').innerHTML = r.map((v, k) => tile(v[0].toFixed(3), MET[k] + ['', ' (armónica)', ' (cuadrática)', ' (aritmética)'][k + 1])).join('');
+}
+function study(key, histF, fitF, nTrue, truth, lo, w, nb, done) {
+  const fl = $(key + '-poi').getAttribute('aria-pressed') === 'true', M = 10000, R = [[], [], []]; let i = 0;
+  const btn = $(key + '-run'); btn.disabled = true;
+  const step = () => { const end = Math.min(M, i + 400);
+    for (; i < end; i++) { const n = fl ? (nTrue > 200 ? rpoisBig(nTrue) : rpois(nTrue)) : nTrue, r = fitF(histF(n)); r.forEach((v, k) => R[k].push(v)); }
+    $(key + '-prog').textContent = `${i.toLocaleString('es-AR')} / 10 000`;
+    if (i < M) return setTimeout(step, 0);
+    btn.disabled = false;
+    const rows = R.map((arr, k) => { const t = arr.map(v => v[0]), st = stats(t); let cov = 0, sg = 0; for (const v of arr) { if (v[1] <= truth && truth <= v[2]) cov++; sg += (v[2] - v[1]) / 2; }
+      return { k, m: st.m, rms: Math.sqrt(st.v * (M - 1) / M), sg: sg / M, cov: cov / M, c: histOf(t, lo, w, nb).map(v => v / M) }; });
+    $('tb' + key.toUpperCase()).innerHTML = '<tr><th>Método</th><th>⟨θ̂⟩</th><th>sesgo</th><th>RMS</th><th>⟨σ̂⟩</th><th>cobertura</th></tr>'
+      + rows.map(r => `<tr><td>${MET[r.k]}</td><td>${r.m.toFixed(3)}</td><td>${(r.m - truth >= 0 ? '+' : '') + (r.m - truth).toFixed(3)}</td><td>${r.rms.toFixed(3)}</td><td>${r.sg.toFixed(3)}</td><td>${(r.cov * 100).toFixed(1)} %</td></tr>`).join('');
+    const ys = rows.map(r => Math.max(...r.c)).sort((a, b) => a - b);
+    done(rows, ys[1] > 0 ? Math.min(ys[2], ys[1] * 1.8) * 1.1 : ys[2] * 1.1);
+  };
+  step();
+}
+const runJ1 = () => study('j1', histExp, fitsExp, 40, 2, 0.5, 0.1, 40, (rows, ym) => fig('figJ1h', 'steps', { series: rows.map(r => r.c), lo: 0.5, w: 0.1, nb: 40, ymax: ym, vline: 2, xs: 0.5, xl: 'τ̂' }));
+const runJ2 = () => study('j2', histUni, fitsUni, 1000, 10, 7.5, 0.05, 80, (rows, ym) => fig('figJ2h', 'steps', { series: rows.map(r => r.c), lo: 7.5, w: 0.05, nb: 80, ymax: ym, vline: 10, xs: 0.5, xl: 'ĉ' }));
+['j1', 'j2'].forEach(k => document.querySelectorAll(`[data-${k}]`).forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll(`[data-${k}]`).forEach(o => o.setAttribute('aria-pressed', o === b)); (k === 'j1' ? runJ1 : runJ2)(); })));
+$('j1-run').addEventListener('click', runJ1); $('j2-run').addEventListener('click', runJ2);
+$('j1-one').addEventListener('click', oneJ1); $('j2-one').addEventListener('click', oneJ2);
+Object.assign(LAZY, { 'aj-ej1': [oneJ1, runJ1], 'aj-ej2': [oneJ2, runJ2] });
 
 /* ---------- tabs + hash ---------- */
 const tabs = [...document.querySelectorAll('[role=tab]')];
