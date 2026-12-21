@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>META guías resueltas</title>
+<meta name="claude:search" content="Guías de ejercicios resueltas de Métodos Estadísticos para el Tratamiento Avanzado de Datos (META), con una pestaña por guía. Cada ejercicio es plegable y muestra la consigna en LaTeX y debajo su resolución con desarrollo teórico, código Python y simulaciones toy Monte Carlo que corren en el navegador. Fondo negro. Material de enseñanza de estadística y probabilidad, estilo apunte o solucionario.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root,:root[data-theme]{color-scheme:dark;
+--bg:#000;--ink:#ecece8;--mute:#9c9c97;
+--plane:#141414;--line:#2c2c2a;
+--bar:#3f5a72;--acc:#ff6b4f;--hi:#ffe600}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(5vw,16px)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{padding-block:28px 0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0 0 22px;color:var(--mute);max-width:62ch}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{flex:none;font:inherit;font-weight:500;font-size:16px;min-height:44px;padding:8px 16px;border:0;border-radius:6px 6px 0 0;background:transparent;color:var(--ink);cursor:pointer}
+nav.tabs button[aria-selected=true]{background:var(--hi);color:#141414}
+nav.tabs button small{font-size:13px;color:var(--mute);font-weight:400;margin-left:4px}
+nav.tabs button[aria-selected=true] small{color:#3d3d00}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding-block:32px 64px}
+.panel[hidden]{display:none}
+.gtitle{font-size:15px;color:var(--mute);margin:0 0 20px}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;margin:0 0 20px}
+h3{font-size:21px;line-height:1.25;margin:36px 0 10px}
+h4{font-size:17px;margin:26px 0 6px}
+p,li{max-width:70ch}
+.fold{background:var(--plane);border:1px solid var(--line);border-radius:10px;margin-bottom:40px}
+.fold summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px clamp(18px,3vw,30px);font-size:15px;font-weight:700;cursor:pointer;list-style:none;border-radius:10px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg);transition:transform .2s}
+.fold[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.fold summary span{font-weight:400;color:var(--mute)}
+.fold[open] summary span{display:none}
+.fold summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fold .body{padding:0 clamp(18px,3vw,30px) clamp(18px,3vw,30px)}
+.fold .body>p:first-child{margin-top:0}
+.fold.code-fold{margin:28px 0 0}
+.res .lbl{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){.fold summary::before{transition:none}}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding-block:4px}
+table.t{border-collapse:collapse;margin:8px auto}
+table.t td,table.t th{padding:4px 22px;text-align:center;border-bottom:1px solid var(--line)}
+table.t th{font-weight:500}
+.res>.lbl{font-size:14px}
+.fig{margin:18px 0 8px}
+.fig svg{display:block;width:100%;height:280px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.grid .fig{margin:0}
+.grid svg{height:220px}
+.fig .cap{font-size:14px;color:var(--mute);margin-top:4px}
+.fig .ttl{font-weight:500;font-size:15px}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:10px 0}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+.k-bar{width:14px;height:12px;background:var(--bar)}
+.k-dot{width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.k-line{width:22px;border-top:2px dashed var(--acc)}
+.k-solid{width:22px;border-top:2px solid var(--acc)}
+.ejs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 30px}
+.ejs a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 14px;min-height:40px;border:1px solid var(--line);border-radius:20px}
+.ejs a:hover{border-color:var(--ink)}
+.ej{border-bottom:1px solid var(--line)}
+.ej:first-of-type{border-top:1px solid var(--line)}
+.ej>summary{display:flex;align-items:center;gap:16px;padding:22px 0;cursor:pointer;list-style:none}
+.ej>summary::-webkit-details-marker{display:none}
+.ej>summary::before{content:"";flex:none;width:12px;height:12px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .2s}
+.ej[open]>summary::before{transform:rotate(45deg) translate(-3px,-3px)}
+.ej>summary h2{margin:0}
+.ej>summary:hover h2{color:var(--hi)}
+.ej>summary:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.ej .ejb{padding-bottom:48px}
+@media(prefers-reduced-motion:reduce){.ej>summary::before{transition:none}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.ctrl button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl span{font-size:14px;color:var(--mute);margin-right:4px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 36px;margin:14px 0}
+.stats div{font-size:14px;color:var(--mute)}
+.stats b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.stats b em{font-style:normal;color:var(--acc)}
+.bars{margin:14px 0;display:grid;gap:8px}
+.bars .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5em;gap:12px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.bars .tr{background:var(--plane);height:18px;border-radius:3px}
+.bars .fl{background:var(--acc);height:100%;border-radius:3px}
+.bars .v{text-align:end}
+.code{position:relative;margin:0}
+.code pre{margin:0;background:var(--plane);border-radius:10px;padding:18px;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+.code button{position:absolute;top:8px;right:8px;font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.note{border-left:3px solid var(--acc);padding:2px 0 2px 14px;margin:18px 0}
+.soon{padding:40px 0;color:var(--mute)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{padding-block:20px}
+svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<h1>META, guías resueltas</h1>
+<p>Métodos Estadísticos para el Tratamiento Avanzado de Datos</p>
+<nav class="tabs" role="tablist" aria-label="Guías">
+<button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1</button>
+<button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2 <small>pronto</small></button>
+<button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3 <small>pronto</small></button>
+<button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas <small>pronto</small></button>
+</nav>
+</div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= GUÍA 1 ================= -->
+<section class="panel" id="guia-1" role="tabpanel" aria-labelledby="t-guia-1">
+<p class="gtitle">Guía práctica 1 · Afianzando conceptos, parte 1 · Parte I: Repaso</p>
+
+<details class="ej" id="g1-ej1">
+<summary><h2>Ejercicio 1. De Bernoulli a Binomial (y de Binomial a Poisson)</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g1-ej1-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Un experimento de Bernoulli es un ensayo con dos resultados posibles: éxito (con probabilidad $p$) o fracaso (con probabilidad $1-p$). Si repetimos $n$ ensayos independientes y contamos el número total de éxitos $k$, ese número sigue una distribución Binomial:</p>
+$$P(k\mid n,p)=\binom{n}{k}\,p^{k}(1-p)^{n-k}. \tag{1}$$
+<h4>Parte (a): Toy Monte Carlo</h4>
+<p>Simulá $N=10\,000$ experimentos, donde cada experimento consiste en $n=20$ ensayos de Bernoulli con $p=0.3$. Para cada experimento, guardá el número de éxitos $k$.</p>
+<h4>Parte (b): Comparación con la Binomial teórica</h4>
+<p>Hacé un histograma de los $N$ valores de $k$ (usá bines de ancho 1 centrados en los enteros, y normalizá adecuadamente). Superponé la función de masa de probabilidad Binomial (pmf).</p>
+<h4>Parte (c): Límite de Poisson</h4>
+<p>Cuando $n\to\infty$ y $p\to 0$ manteniendo $\mu=np$ constante, la Binomial tiende a la distribución de Poisson:</p>
+$$P(k\mid\mu)=\frac{\mu^{k}e^{-\mu}}{k!}. \tag{2}$$
+<p>Repetí la simulación de la parte (a) manteniendo $\mu=np=6$ fijo, para las combinaciones:</p>
+<table class="t"><tr><th>$n$</th><th>$p$</th></tr>
+<tr><td>12</td><td>0.5</td></tr><tr><td>60</td><td>0.1</td></tr><tr><td>600</td><td>0.01</td></tr><tr><td>6000</td><td>0.001</td></tr></table>
+<p>Para cada caso, graficá el histograma Monte Carlo junto con la pmf Binomial y la pmf de Poisson con $\mu=6$.</p>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+
+<h3>(a) Simulación</h3>
+<p>Éxito si $u&lt;p$, con $u\sim\mathcal U(0,1)$; $k$ es la suma de los $n$ éxitos. Lo esperado:</p>
+$$\langle k\rangle=np=6,\qquad \operatorname{Var}(k)=np(1-p)=4.2$$
+<div class="stats" id="statsA"></div>
+
+<h3>(b) Histograma vs. pmf</h3>
+<p>Con bines de ancho 1, $\hat P_k=n_k/N$ estima la pmf (<code>density=True</code>). Error por bin: $\sqrt{P_k(1-P_k)/N}$.</p>
+
+<div class="ctrl" role="group" aria-label="Número de experimentos">
+<span>Experimentos $N$</span>
+<button id="nA-100" data-n="100" aria-pressed="false">100</button>
+<button id="nA-1000" data-n="1000" aria-pressed="false">1 000</button>
+<button id="nA-10000" data-n="10000" aria-pressed="true">10 000</button>
+<button id="rerunA">Volver a simular</button>
+</div>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Binomial$(20,\,0.3)$</span></div>
+<div class="fig"><svg id="figB" role="img" aria-label="Histograma Monte Carlo de k con la pmf Binomial superpuesta"></svg></div>
+
+<h3>(c) Límite de Poisson</h3>
+<p>Con $p=\mu/n$:</p>
+$$P(k\mid n,\tfrac{\mu}{n})=\frac{\mu^{k}}{k!}\;\underbrace{\frac{n(n-1)\cdots(n-k+1)}{n^{k}}}_{\to\,1}\;\underbrace{\Big(1-\frac{\mu}{n}\Big)^{n}}_{\to\,e^{-\mu}}\;\underbrace{\Big(1-\frac{\mu}{n}\Big)^{-k}}_{\to\,1}\;\xrightarrow[n\to\infty]{}\;\frac{\mu^{k}e^{-\mu}}{k!}$$
+<p>La media es siempre $\mu$; la varianza $\mu(1-p)$ sube hacia $\mu$.</p>
+
+<div class="ctrl"><button id="rerunC">Volver a simular</button></div>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Binomial$(n,p)$</span><span><i class="k-line"></i>Poisson$(6)$</span></div>
+<div class="grid" id="gridC"></div>
+
+<p>$\max_k\lvert P_{\text{Bin}}-P_{\text{Poi}}\rvert$ cae como $\sim 1/n$:</p>
+<div class="bars" id="barsC"></div>
+
+<p class="note">En (c) se muestrea la Binomial directamente (<code>rng.binomial</code>): evita sortear $6\times10^{7}$ uniformes para $n=6000$.</p>
+
+
+<details class="fold code-fold" id="g1-ej1-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+
+# --- (a) Toy Monte Carlo ---------------------------------------------
+N, n, p = 10_000, 20, 0.3
+ensayos = rng.random((N, n)) &lt; p      # N x n ensayos de Bernoulli
+k = ensayos.sum(axis=1)               # éxitos por experimento
+print(k.mean(), k.var(ddof=1))        # ~6.0 y ~4.2
+
+# --- (b) Histograma normalizado vs pmf Binomial ------------------------
+bordes = np.arange(-0.5, n + 1.5, 1)  # bines de ancho 1 centrados en enteros
+ks = np.arange(0, n + 1)
+fig, ax = plt.subplots()
+ax.hist(k, bins=bordes, density=True, alpha=0.5, label="Toy MC")
+ax.plot(ks, stats.binom.pmf(ks, n, p), "o", label="Binomial(20, 0.3)")
+ax.set_xlabel("k"); ax.set_ylabel("P(k)"); ax.legend()
+
+# --- (c) Límite de Poisson con mu = np = 6 -----------------------------
+mu = 6
+casos = [(12, 0.5), (60, 0.1), (600, 0.01), (6000, 0.001)]
+ks = np.arange(0, 21)
+bordes = np.arange(-0.5, 21.5, 1)
+fig, axs = plt.subplots(2, 2, figsize=(10, 7), sharex=True, sharey=True)
+for ax, (n, p) in zip(axs.flat, casos):
+    k = rng.binomial(n, p, size=N)    # misma distribución, sin matriz N x n
+    ax.hist(k, bins=bordes, density=True, alpha=0.5, label="Toy MC")
+    ax.plot(ks, stats.binom.pmf(ks, n, p), "o", label="Binomial")
+    ax.plot(ks, stats.poisson.pmf(ks, mu), "k--", label="Poisson(6)")
+    ax.set_title(f"n = {n}, p = {p}")
+axs[0, 0].legend()
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g1-ej2">
+<summary><h2>Ejercicio 2. Tiempos de espera: la conexión Poisson–Exponencial</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g1-ej2-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Si los eventos ocurren de manera independiente a una tasa constante $\lambda$ (un proceso de Poisson), el número de eventos en un intervalo de duración $T$ sigue una Poisson con $\mu=\lambda T$. Una consecuencia notable es que el tiempo entre eventos consecutivos $\Delta t$ sigue una distribución Exponencial:</p>
+$$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
+<p>Vamos a verificarlo por Monte Carlo, construyendo el proceso desde su definición más elemental.</p>
+<h4>Parte (a): Simular el proceso “desde los ladrillos”</h4>
+<p>Dividí el intervalo $[0,T]$ en $M$ subintervalos (bines) de ancho $\delta t=T/M$, con $\delta t\ll 1/\lambda$. En cada bin, sorteá si ocurre un evento con probabilidad $\lambda\,\delta t$: esto es, literalmente, ¡un ensayo de Bernoulli en cada bin! (esto cierra el círculo con el Ejercicio 1). Los tiempos de los bines “exitosos” son los tiempos de los eventos.</p>
+<p>Con $\lambda=2$ eventos por segundo y $T=5000$ s (elegí $\delta t$ lo bastante chico, por ejemplo $\delta t=10^{-2}$ s), simulá el proceso, extraé los tiempos de los eventos, ordenálos y calculá las diferencias consecutivas $\Delta t$.</p>
+<ol>
+<li>Verificá que el número total de eventos que obtenés es $\approx\lambda T$, como debe ser para una Poisson de media $\mu=\lambda T$.</li>
+<li>¿Por qué hace falta $\delta t\ll 1/\lambda$? ¿Qué pasa si $\delta t$ es tan grande que en un mismo bin podrían caer dos eventos, pero tu Bernoulli solo permite “sí” o “no”?</li>
+</ol>
+<h4>Parte (b): Histograma de los $\Delta t$</h4>
+<p>Hacé un histograma normalizado de los tiempos entre eventos y superponé la densidad exponencial teórica $\lambda e^{-\lambda\Delta t}$. Verificá que la media y la desviación estándar muestrales de los $\Delta t$ son ambas $\approx 1/\lambda$. ¿Es casualidad?</p>
+<h4>Parte (c): Ausencia de memoria</h4>
+<p>Seleccioná solamente los $\Delta t&gt;1/\lambda$ y restales $1/\lambda$ (es decir, el tiempo de espera adicional dado que ya esperaste $1/\lambda$). Histogramá esos tiempos residuales y compará con la misma exponencial. <b>Pregunta:</b> ¿qué observás? ¿Cómo se relaciona con la propiedad de “falta de memoria” de la exponencial, $P(\Delta t&gt;s+t\mid\Delta t&gt;s)=P(\Delta t&gt;t)$?</p>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+
+<h3>(a) Un Bernoulli por bin</h3>
+<p>$M=T/\delta t=5\times10^{5}$ bines con probabilidad $q=\lambda\delta t=0.02$. El total es Binomial$(M,q)\approx$ Poisson$(\lambda T)$: se esperan $10\,000\pm100$ eventos.</p>
+<div class="stats" id="statsE2a"></div>
+
+<h4>¿Por qué $\delta t\ll1/\lambda$?</h4>
+<p>El Bernoulli admite a lo sumo un evento por bin, y $\Delta t$ sólo toma múltiplos de $\delta t$. La espera resulta geométrica, no exponencial:</p>
+$$P(\Delta t=j\,\delta t)=q(1-q)^{j-1}\quad\Rightarrow\quad \langle\Delta t\rangle=\frac1\lambda,\qquad \sigma_{\Delta t}=\frac{\sqrt{1-\lambda\delta t}}{\lambda}.$$
+<p>La media se conserva, pero el desvío queda corto. Sólo con $\lambda\delta t\to0$ se recupera la exponencial. Probalo con los botones de (b).</p>
+
+<h3>(b) Los $\Delta t$ son exponenciales</h3>
+<div class="ctrl" role="group" aria-label="Ancho de bin">
+<span>Bin $\delta t$</span>
+<button id="dt-001" data-dt="0.01" aria-pressed="true">0.01 s</button>
+<button id="dt-01" data-dt="0.1" aria-pressed="false">0.1 s</button>
+<button id="dt-025" data-dt="0.25" aria-pressed="false">0.25 s</button>
+<button id="rerunE2">Volver a simular</button>
+</div>
+<div class="stats" id="statsE2b"></div>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-solid"></i>$\lambda e^{-\lambda\Delta t}$</span></div>
+<div class="fig"><svg id="figE2b" role="img" aria-label="Histograma de tiempos entre eventos con la exponencial superpuesta"></svg></div>
+<p>No es casualidad: la exponencial tiene un solo parámetro y $\langle\Delta t\rangle=\sigma_{\Delta t}=1/\lambda$. Desvío igual a la media es su huella, como varianza igual a media lo es de la Poisson.</p>
+
+<h3>(c) Falta de memoria</h3>
+$$P(\Delta t&gt;s+t\mid\Delta t&gt;s)=\frac{e^{-\lambda(s+t)}}{e^{-\lambda s}}=e^{-\lambda t}=P(\Delta t&gt;t)$$
+<div class="stats" id="statsE2c"></div>
+<div class="key"><span><i class="k-bar"></i>Residuales $\Delta t-1/\lambda$</span><span><i class="k-solid"></i>la misma $\lambda e^{-\lambda t}$</span></div>
+<div class="fig"><svg id="figE2c" role="img" aria-label="Histograma de tiempos residuales con la misma exponencial"></svg></div>
+<p>Los residuales siguen la misma exponencial: haber esperado $1/\lambda$ no acerca el próximo evento. En la simulación es evidente, porque cada bin sortea sin saber cuándo fue el último evento.</p>
+
+<details class="fold code-fold" id="g1-ej2-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(seed=42)
+
+# --- (a) Proceso de Poisson "desde los ladrillos" -----------------------
+lam, T, dt = 2.0, 5000.0, 1e-2
+M = int(round(T / dt))                     # 500 000 bines
+evento = rng.random(M) &lt; lam * dt          # un Bernoulli por bin
+t = (np.flatnonzero(evento) + 0.5) * dt    # tiempos de los eventos (ordenados)
+Dt = np.diff(t)
+print(evento.sum(), lam * T)               # ~10000 ± 100
+
+# --- (b) Histograma de los Dt vs exponencial -----------------------------
+print(Dt.mean(), Dt.std(ddof=1))           # ambas ~ 1/lam = 0.5
+bordes = np.arange(0, 4.05, 0.1) + dt / 2  # bordes que no caen sobre múltiplos de dt
+x = np.linspace(0, 4, 400)
+fig, ax = plt.subplots()
+ax.hist(Dt, bins=bordes, density=True, alpha=0.5, label="Toy MC")
+ax.plot(x, lam * np.exp(-lam * x), "k-", label=r"$\lambda e^{-\lambda \Delta t}$")
+ax.set_xlabel(r"$\Delta t$ [s]"); ax.legend()
+
+# --- (c) Falta de memoria ------------------------------------------------
+resid = Dt[Dt &gt; 1 / lam] - 1 / lam
+print(resid.size / Dt.size, np.exp(-1))    # fracción ~ e^-1
+fig, ax = plt.subplots()
+ax.hist(resid, bins=bordes, density=True, alpha=0.5, label="residuales")
+ax.plot(x, lam * np.exp(-lam * x), "k-", label=r"$\lambda e^{-\lambda t}$")
+ax.set_xlabel(r"$\Delta t - 1/\lambda$ [s]"); ax.legend()
+
+# --- (a).2: dt no tan chico ----------------------------------------------
+for dtb in [0.01, 0.1, 0.25]:
+    ev = rng.random(int(T / dtb)) &lt; lam * dtb
+    d = np.diff(np.flatnonzero(ev)) * dtb
+    print(dtb, d.mean(), d.std(ddof=1), np.sqrt(1 - lam * dtb) / lam)
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g1-ej3">
+<summary><h2>Ejercicio 3. La suma de Poissons es Poisson</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g1-ej3-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Si $X_1\sim\text{Poisson}(\mu_1)$ y $X_2\sim\text{Poisson}(\mu_2)$ son independientes, entonces</p>
+$$X_1+X_2\sim\text{Poisson}(\mu_1+\mu_2). \tag{4}$$
+<p>Pensalo físicamente: si un detector cuenta señal (tasa $\mu_1$) sobre un fondo (tasa $\mu_2$), el conteo total sigue siendo poissoniano.</p>
+<p>Generá $N=100\,000$ realizaciones de $X_1\sim\text{Poisson}(\mu_1=3)$ y de $X_2\sim\text{Poisson}(\mu_2=5)$. Histogramá la suma $S=X_1+X_2$ y superponé la pmf de Poisson con $\mu=\mu_1+\mu_2=8$.</p>
+<p><b>Pregunta:</b> ¿la propiedad se generaliza a la suma de $k$ Poissons? Verificalo sumando 10 Poissons de $\mu=0.8$ cada una.</p>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+
+<h3>Demostración: convolución y binomio de Newton</h3>
+$$P(S=s)=\sum_{j=0}^{s}\frac{e^{-\mu_1}\mu_1^{j}}{j!}\,\frac{e^{-\mu_2}\mu_2^{s-j}}{(s-j)!}=\frac{e^{-(\mu_1+\mu_2)}}{s!}\sum_{j=0}^{s}\binom{s}{j}\mu_1^{j}\mu_2^{s-j}=\frac{e^{-(\mu_1+\mu_2)}(\mu_1+\mu_2)^{s}}{s!}$$
+<p>Por inducción vale para $k$ sumandos: $\sum_i X_i\sim\text{Poisson}\big(\sum_i\mu_i\big)$. Es exacto para cualquier $k$, no un límite como el del TCL.</p>
+
+<h3>Simulación ($N=100\,000$)</h3>
+<div class="ctrl"><button id="rerunE3">Volver a simular</button></div>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Poisson$(8)$</span></div>
+<div class="grid" id="gridE3"></div>
+<p>Las dos sumas coinciden con Poisson(8), con media y varianza $\approx8$. Cada Poisson(0.8) es muy asimétrica (45% de ceros), pero la suma de diez reproduce Poisson(8) tal cual.</p>
+
+<details class="fold code-fold" id="g1-ej3-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+N = 100_000
+ks = np.arange(0, 25)
+bordes = np.arange(-0.5, 25.5, 1)
+
+S = rng.poisson(3, N) + rng.poisson(5, N)          # X1 + X2
+S10 = rng.poisson(0.8, (N, 10)).sum(axis=1)        # 10 Poissons de mu = 0.8
+print(S.mean(), S.var(ddof=1))                     # ~8, ~8
+print(S10.mean(), S10.var(ddof=1))                 # ~8, ~8
+
+fig, axs = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
+for ax, x, titulo in [(axs[0], S, r"$X_1+X_2$"),
+                      (axs[1], S10, r"$\sum_{i=1}^{10} X_i$, $\mu_i=0.8$")]:
+    ax.hist(x, bins=bordes, density=True, alpha=0.5, label="Toy MC")
+    ax.plot(ks, stats.poisson.pmf(ks, 8), "o", label="Poisson(8)")
+    ax.set_title(titulo); ax.set_xlabel("k")
+axs[0].set_ylabel("P(k)"); axs[0].legend()
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+</section>
+
+<section class="panel" id="guia-2" role="tabpanel" aria-labelledby="t-guia-2" hidden>
+<p class="gtitle">Guía 2 · Afianzando conceptos, parte 2</p>
+<p class="soon">Esta guía todavía no está resuelta.</p>
+</section>
+<section class="panel" id="guia-3" role="tabpanel" aria-labelledby="t-guia-3" hidden>
+<p class="gtitle">Guía 3 · Afianzando conceptos, parte 3</p>
+<p class="soon">Esta guía todavía no está resuelta.</p>
+</section>
+<section class="panel" id="ajustes" role="tabpanel" aria-labelledby="t-ajustes" hidden>
+<p class="gtitle">Ajuste de histogramas, sesgo y cobertura</p>
+<p class="soon">Esta guía todavía no está resuelta.</p>
+</section>
+</main>
+
+<footer><div class="wrap">Las simulaciones cambian en cada carga.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- math ---------- */
+const LF = [0];
+for (let i = 1; i <= 7000; i++) LF[i] = LF[i - 1] + Math.log(i);
+const binom = (k, n, p) => k < 0 || k > n ? 0 : Math.exp(LF[n] - LF[k] - LF[n - k] + k * Math.log(p) + (n - k) * Math.log1p(-p));
+const poiss = (k, mu) => Math.exp(k * Math.log(mu) - mu - LF[k]);
+
+function stats(arr) {
+  const N = arr.length; let m = 0;
+  for (const x of arr) m += x; m /= N;
+  let v = 0; for (const x of arr) v += (x - m) ** 2;
+  return { m, v: v / (N - 1) };
+}
+function hist(arr, kmax) {
+  const c = new Array(kmax + 1).fill(0);
+  for (const x of arr) if (x <= kmax) c[x]++;
+  return c.map(x => x / arr.length);
+}
+// (a) literal: n ensayos de Bernoulli por experimento
+function simBernoulli(N, n, p) {
+  const k = new Int32Array(N);
+  for (let e = 0; e < N; e++) { let s = 0; for (let i = 0; i < n; i++) if (Math.random() < p) s++; k[e] = s; }
+  return k;
+}
+// (c) muestreo directo de la Binomial por inversión de la acumulada
+function simBinom(N, n, p) {
+  const cdf = []; let acc = 0;
+  for (let j = 0; j <= n && acc < 1 - 1e-12; j++) { acc += binom(j, n, p); cdf.push(acc); }
+  const k = new Int32Array(N);
+  for (let e = 0; e < N; e++) {
+    const u = Math.random(); let lo = 0, hi = cdf.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cdf[mid] < u) lo = mid + 1; else hi = mid; }
+    k[e] = lo;
+  }
+  return k;
+}
+
+/* ---------- chart ---------- */
+function el(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); parent && parent.appendChild(e); return e; }
+function draw(svg, d) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 44, r: 8, t: 10, b: 28 };
+  const kmax = d.kmax, ymax = d.ymax;
+  const x = k => m.l + (k + 0.5) / (kmax + 1) * (W - m.l - m.r);
+  const y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const bw = (W - m.l - m.r) / (kmax + 1);
+  // y grid
+  const step = ymax > 0.2 ? 0.1 : ymax > 0.1 ? 0.05 : 0.02;
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': v ? .6 : 1 }, svg);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(2);
+  }
+  // x ticks
+  const every = bw < 14 ? 4 : bw < 24 ? 2 : 1;
+  for (let k = 0; k <= kmax; k += every) el('text', { x: x(k), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = k;
+  // histogram + error bars
+  d.mc.forEach((f, k) => {
+    if (!f) return;
+    el('rect', { x: x(k) - bw * .45, width: bw * .9, y: y(f), height: y(0) - y(f), fill: 'var(--bar)' }, svg);
+    const s = Math.sqrt(f * (1 - f) / d.N);
+    el('line', { x1: x(k), x2: x(k), y1: y(Math.min(ymax, f + s)), y2: y(Math.max(0, f - s)), stroke: 'var(--mute)', 'stroke-width': 1.2 }, svg);
+  });
+  // poisson dashed
+  if (d.poi) el('polyline', { points: d.poi.map((v, k) => `${x(k)},${y(v)}`).join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2, 'stroke-dasharray': '5 4' }, svg);
+  // binomial dots
+  d.bin.forEach((v, k) => v > 1e-5 && el('circle', { cx: x(k), cy: y(v), r: bw < 14 ? 2.6 : 3.6, fill: 'var(--ink)' }, svg));
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = 'k';
+}
+
+/* ---------- (a)/(b) ---------- */
+let NA = 10000, dataB;
+function runA() {
+  const n = 20, p = 0.3, k = simBernoulli(NA, n, p), s = stats(k);
+  $('statsA').innerHTML =
+    `<div><b>${s.m.toFixed(3)}</b>media (6)</div>` +
+    `<div><b>${s.v.toFixed(3)}</b>varianza (4.2)</div>` +
+    `<div><b>${NA.toLocaleString('es-AR')}</b>experimentos</div>`;
+  const bin = Array.from({ length: n + 1 }, (_, j) => binom(j, n, p));
+  const mc = hist(k, n);
+  dataB = { mc, bin, N: NA, kmax: 16, ymax: Math.max(0.22, ...mc.map((f, j) => f + Math.sqrt(f * (1 - f) / NA))) * 1.05 };
+  draw($('figB'), dataB);
+}
+document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
+  NA = +b.dataset.n;
+  document.querySelectorAll('[data-n]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  runA();
+}));
+$('rerunA').addEventListener('click', runA);
+
+/* ---------- (c) ---------- */
+const CASOS = [[12, 0.5], [60, 0.1], [600, 0.01], [6000, 0.001]], MU = 6, NC = 10000, KC = 18;
+$('gridC').innerHTML = CASOS.map(([n, p], i) =>
+  `<div class="fig"><div class="ttl">$n=${n},\\ p=${p}$</div><svg id="figC${i}" role="img" aria-label="Histograma para n=${n}, p=${p}"></svg><div class="cap" id="capC${i}"></div></div>`).join('');
+const poi = Array.from({ length: KC + 1 }, (_, j) => poiss(j, MU));
+let dataC = [];
+function runC() {
+  dataC = CASOS.map(([n, p], i) => {
+    const k = simBinom(NC, n, p), s = stats(k);
+    $('capC' + i).textContent = `media ${s.m.toFixed(2)} · var ${s.v.toFixed(2)} (${(n * p * (1 - p)).toFixed(2)})`;
+    return { mc: hist(k, KC), bin: Array.from({ length: KC + 1 }, (_, j) => binom(j, n, p)), poi, N: NC, kmax: KC, ymax: 0.24 };
+  });
+  dataC.forEach((d, i) => draw($('figC' + i), d));
+}
+$('rerunC').addEventListener('click', runC);
+
+// diferencias máximas Bin - Poi (deterministas)
+const diffs = CASOS.map(([n, p]) => { let mx = 0; for (let j = 0; j <= 40; j++) mx = Math.max(mx, Math.abs(binom(j, n, p) - poiss(j, MU))); return mx; });
+const lmin = Math.log10(Math.min(...diffs)) - 0.5, lmax = Math.log10(Math.max(...diffs));
+$('barsC').innerHTML = CASOS.map(([n, p], i) =>
+  `<div class="row"><span>n = ${n}, p = ${p}</span><div class="tr"><div class="fl" style="width:${((Math.log10(diffs[i]) - lmin) / (lmax - lmin) * 100).toFixed(1)}%"></div></div><span class="v">${diffs[i].toPrecision(2)}</span></div>`).join('');
+
+
+/* ---------- Ej. 2 ---------- */
+const LAM = 2, TT = 5000, W2 = 0.1, X2 = 3;
+// gaps entre eventos, en unidades de dt (enteros)
+function simProc(dt) {
+  const M = Math.round(TT / dt), q = LAM * dt, gaps = [];
+  let last = -1, n = 0;
+  for (let i = 0; i < M; i++) if (Math.random() < q) { if (last >= 0) gaps.push(i - last); last = i; n++; }
+  return { gaps, n, dt };
+}
+// histograma continuo: bordes en i*w + dt/2 (nunca sobre un múltiplo de dt)
+function histCont(gaps, dt, w) {
+  const nb = Math.ceil(X2 / w), c = new Array(nb).fill(0);
+  for (const j of gaps) { const i = Math.floor((j - 0.5) * dt / w + 1e-9); if (i >= 0 && i < nb) c[i]++; }
+  return { c, nb, w, off: dt / 2, N: gaps.length };
+}
+function meanStd(gaps, dt) { const s = stats(gaps); return { m: s.m * dt, sd: Math.sqrt(s.v) * dt }; }
+function drawCont(svg, h) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 40, r: 10, t: 10, b: 30 }, ymax = 2.4;
+  const x = v => m.l + v / X2 * (W - m.l - m.r), y = v => H - m.b - Math.min(v, ymax) / ymax * (H - m.t - m.b);
+  for (let v = 0; v <= ymax + 1e-9; v += 0.5) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': v ? .6 : 1 }, svg);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(1);
+  }
+  for (let v = 0; v <= X2 + 1e-9; v += 0.5) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = v.toFixed(1);
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl;
+  h.c.forEach((n, i) => {
+    if (!n) return;
+    const d = n / (h.N * h.w), x0 = h.off + i * h.w, x1 = Math.min(X2, x0 + h.w); if (x0 >= X2) return;
+    el('rect', { x: x(x0) + .5, width: Math.max(1, x(x1) - x(x0) - 1), y: y(d), height: y(0) - y(d), fill: 'var(--bar)' }, svg);
+    const s = Math.sqrt(n) / (h.N * h.w), xc = x((x0 + x1) / 2);
+    el('line', { x1: xc, x2: xc, y1: y(d + s), y2: y(Math.max(0, d - s)), stroke: 'var(--mute)', 'stroke-width': 1.1 }, svg);
+  });
+  const pts = []; for (let i = 0; i <= 200; i++) { const v = i / 200 * X2; pts.push(`${x(v)},${y(LAM * Math.exp(-LAM * v))}`); }
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2.2 }, svg);
+}
+const tile = (v, l) => `<div><b>${v}</b>${l}</div>`;
+let DT = 0.01, hB, hC;
+function runE2b(base) {
+  const r = base && DT === 0.01 ? base : simProc(DT), ms = meanStd(r.gaps, DT);
+  $('statsE2b').innerHTML = tile(ms.m.toFixed(3), 'media (1/λ = 0.5)') + tile(ms.sd.toFixed(3), `desvío (teórico ${(Math.sqrt(1 - LAM * DT) / LAM).toFixed(3)})`);
+  hB = Object.assign(histCont(r.gaps, DT, Math.max(W2, DT)), { xl: 'Δt [s]' });
+  drawCont($('figE2b'), hB);
+}
+function runE2() {
+  const r = simProc(0.01);
+  $('statsE2a').innerHTML = tile(r.n.toLocaleString('es-AR'), 'eventos (λT = 10 000)') + tile(((r.n - 10000) / 100).toFixed(2), 'desvío en σ = √(λT)');
+  runE2b(r);
+  const k = Math.round(1 / LAM / 0.01), res = r.gaps.filter(j => j > k).map(j => j - k), ms = meanStd(res, 0.01);
+  $('statsE2c').innerHTML = tile((res.length / r.gaps.length).toFixed(3), 'fracción con Δt > 1/λ (e⁻¹ = 0.368)') + tile(ms.m.toFixed(3), 'media residual') + tile(ms.sd.toFixed(3), 'desvío residual');
+  hC = Object.assign(histCont(res, 0.01, W2), { xl: 'Δt − 1/λ [s]' });
+  drawCont($('figE2c'), hC);
+}
+document.querySelectorAll('[data-dt]').forEach(b => b.addEventListener('click', () => {
+  DT = +b.dataset.dt;
+  document.querySelectorAll('[data-dt]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  runE2b();
+}));
+$('rerunE2').addEventListener('click', () => runE2b());
+
+
+/* ---------- Ej. 3 ---------- */
+function rpois(mu) { const L = Math.exp(-mu); let k = 0, p = Math.random(); while (p > L) { k++; p *= Math.random(); } return k; }
+const E3 = [{ t: '$S=X_1+X_2$, con $\\mu_1=3,\\ \\mu_2=5$', mus: [3, 5] }, { t: '$\\sum_{i=1}^{10}X_i$, con $\\mu_i=0.8$', mus: Array(10).fill(0.8) }];
+const NE3 = 100000, KE3 = 20, poi8 = Array.from({ length: KE3 + 1 }, (_, j) => poiss(j, 8));
+$('gridE3').innerHTML = E3.map((c, i) => `<div class="fig"><div class="ttl">${c.t}</div><svg id="figE3${i}" role="img" aria-label="Histograma de la suma con Poisson(8)"></svg><div class="cap" id="capE3${i}"></div></div>`).join('');
+let dataE3 = [];
+function runE3() {
+  dataE3 = E3.map((c, i) => {
+    const x = new Int32Array(NE3);
+    for (let e = 0; e < NE3; e++) { let s = 0; for (const mu of c.mus) s += rpois(mu); x[e] = s; }
+    const st = stats(x);
+    $('capE3' + i).textContent = `media ${st.m.toFixed(3)} · var ${st.v.toFixed(3)} (8)`;
+    return { mc: hist(x, KE3), bin: poi8, N: NE3, kmax: KE3, ymax: 0.16 };
+  });
+  dataE3.forEach((d, i) => draw($('figE3' + i), d));
+}
+$('rerunE3').addEventListener('click', runE3);
+
+/* ---------- tabs + hash ---------- */
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function show(id, scroll) {
+  if (!$(id) || !$(id).classList.contains('panel')) id = 'guia-1';
+  tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id));
+  document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id);
+  redraw();
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (/^g1-/.test(h)) { show('guia-1'); const t = $(h); if (t) { const d = t.closest('.ej'); if (d) d.open = true; redraw(); t.scrollIntoView(); } } else show(h || 'guia-1');
+}
+tabs.forEach(t => t.addEventListener('click', () => { history.replaceState(null, '', '#' + t.dataset.tab); show(t.dataset.tab); }));
+addEventListener('hashchange', route);
+
+/* ---------- copy ---------- */
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(b.parentElement.querySelector('pre').textContent); e.target.textContent = 'Copiado'; }
+  catch { e.target.textContent = 'No se pudo copiar'; }
+  setTimeout(() => e.target.textContent = 'Copiar', 1600);
+}));
+
+/* ---------- boot ---------- */
+function redraw() { dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); }
+document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); redraw(); } }));
+const ro = new ResizeObserver(redraw);
+ro.observe(document.querySelector('main'));
+try {
+  renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
+} catch (e) { console.warn(e); }
+runA(); runC(); runE2(); runE3(); route();
+}
+</script>
+</body>
+</html>
