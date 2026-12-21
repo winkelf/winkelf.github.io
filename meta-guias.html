@@ -131,7 +131,7 @@ svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 <button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1 · Parte I</button>
 <button role="tab" id="t-guia-1-2" data-tab="guia-1-2" aria-selected="false">Guía 1 · Parte II</button>
 <button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2</button>
-<button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3 <small>pronto</small></button>
+<button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3</button>
 <button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas <small>pronto</small></button>
 </nav>
 </div>
@@ -1159,7 +1159,248 @@ plt.show()</pre></div></div>
 </section>
 <section class="panel" id="guia-3" role="tabpanel" aria-labelledby="t-guia-3" hidden>
 <p class="gtitle">Guía 3 · Afianzando conceptos, parte 3</p>
-<p class="soon">Esta guía todavía no está resuelta.</p>
+
+<details class="ej" id="g3-ej1">
+<summary><h2>Ejercicio 1. La masa de la Tierra con un péndulo</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g3-ej1-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>El período de oscilación de un péndulo simple de longitud $L$, para pequeñas amplitudes, es</p>
+$$T=2\pi\sqrt{\frac Lg}, \tag{1}$$
+<p>donde $g$ es la aceleración de la gravedad en la superficie terrestre. A su vez, $g$ está determinada por la masa de la Tierra $M_\oplus$ y su radio $R_\oplus$:</p>
+$$g=\frac{G\,M_\oplus}{R_\oplus^{2}}, \tag{2}$$
+<p>con $G$ la constante de gravitación universal. Reemplazando (2) en (1),</p>
+$$T=2\pi\sqrt{\frac{L\,R_\oplus^{2}}{G\,M_\oplus}}\qquad\Longrightarrow\qquad M_\oplus=\frac{4\pi^{2}L\,R_\oplus^{2}}{G\,T^{2}}. \tag{3}$$
+<p>Es decir: midiendo el período de un péndulo se puede medir la masa de la Tierra, asumiendo conocidos</p>
+$$G=6{,}674\times10^{-11}\ \text{m}^3\,\text{kg}^{-1}\,\text{s}^{-2},\qquad R_\oplus=6{,}371\times10^{6}\ \text{m},\qquad L=0{,}995\ \text{m}.$$
+<p>El experimento consiste en medir el período 200 veces. Cada medición está afectada por un error aleatorio gaussiano: los valores medidos se distribuyen alrededor de $T_0=2{,}000$ s con desviación estándar $\sigma_T=0{,}020$ s (un error del 1 %).</p>
+<ol type="a">
+<li>Simulá las 200 mediciones del período generando 200 variables aleatorias gaussianas de media 2,000 s y desviación estándar 0,020 s. Hacé el histograma de los períodos medidos y superponele la densidad gaussiana correspondiente.</li>
+<li>Calculá las 200 masas de la Tierra que resultan de evaluar la fórmula (3) en cada uno de los 200 períodos simulados. Hacé el histograma de las masas.</li>
+<li>Calculá la esperanza (media) y la desviación estándar de esa muestra de 200 masas.</li>
+<li>Compará la desviación estándar obtenida en (c) con la que predice la propagación de errores convencional aplicada a la fórmula (3), considerando que el único parámetro con error es $T$:
+$$\sigma_M=\left|\frac{\partial M_\oplus}{\partial T}\right|\sigma_T=\frac{8\pi^{2}L\,R_\oplus^{2}}{G\,T^{3}}\,\sigma_T=2\,M_\oplus\,\frac{\sigma_T}{T},$$
+es decir, el error relativo se duplica: $\sigma_M/M_\oplus=2\,\sigma_T/T=2\,\%$.</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) Los 200 períodos</h3>
+<div class="ctrl"><button id="rerunH1">Repetir las 200 mediciones</button></div><div class="key"><span><i class="k-bar"></i>200 períodos simulados</span><span><i class="k-solid"></i>$\mathcal N(2.000,\,0.020)$</span></div><div class="fig"><svg id="figH1T" role="img" aria-label="Histograma de los 200 períodos con su Gaussiana"></svg></div>
+<h3>(b) Las 200 masas</h3>
+<div class="key"><span><i class="k-bar"></i>$M_\oplus$ de cada período</span><span><i class="k-solid"></i>densidad exacta de $M_\oplus(T)$</span><span><i class="k-line" style="border-color:var(--ink)"></i>Gaussiana de la propagación lineal</span></div><div class="fig"><svg id="figH1M" role="img" aria-label="Histograma de las 200 masas de la Tierra"></svg></div>
+<p>Con $\sigma_T/T=1\%$ la transformación $M\propto T^{-2}$ es casi lineal en el rango medido: la distribución de masas sigue siendo prácticamente gaussiana.</p>
+<h3>(c) Media y desviación</h3>
+<div class="stats" id="statsH1"></div>
+<h3>(d) La propagación lineal funciona</h3>
+<p>Predice $\sigma_M=2M_\oplus\sigma_T/T=1.19\times10^{23}$ kg, un 2 %. Con 200 mediciones el desvío muestral fluctúa alrededor de ese valor (su propia incerteza relativa es $\approx1/\sqrt{2\cdot199}=5\%$); con $10^5$ coincide. El único rastro de la curvatura es un sesgo de la media de $+3(\sigma_T/T)^2=0.03\%$, invisible frente al 2 %.</p>
+
+<details class="fold code-fold" id="g3-ej1-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+G, R, L = 6.674e-11, 6.371e6, 0.995
+T0, sT = 2.000, 0.020
+M = lambda T: 4 * np.pi**2 * L * R**2 / (G * T**2)
+
+T = rng.normal(T0, sT, 200)                       # (a)
+Ms = M(T)                                         # (b)
+print(Ms.mean(), Ms.std(ddof=1))                  # (c)
+print(2 * M(T0) * sT / T0)                        # (d) propagación: 1.19e23
+
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
+a1.hist(T, bins=20, density=True, alpha=0.5)
+x = np.linspace(1.93, 2.07, 300)
+a1.plot(x, stats.norm.pdf(x, T0, sT), "r-"); a1.set_xlabel("T [s]")
+a2.hist(Ms / 1e24, bins=20, density=True, alpha=0.5)
+a2.set_xlabel(r"$M_\oplus$ [$10^{24}$ kg]")
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g3-ej2">
+<summary><h2>Ejercicio 2. ¿Con qué precisión se conoce el promedio?</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g3-ej2-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>En el experimento anterior, el resultado final que se reporta no es una medición individual sino el promedio de las 200 mediciones.</p>
+<ol type="a">
+<li>Si cada medición individual tiene desviación estándar $\sigma_T=0{,}020$ s, ¿con qué precisión queda determinado el promedio $\bar T$ de las 200 mediciones? Calculá el valor numérico, en segundos y en términos relativos, y verificalo con tu simulación de la sección anterior: repetí muchas veces el experimento completo (las 200 mediciones), calculá el promedio de cada repetición, y mirá la desviación estándar de esos promedios.</li>
+<li>Considerá ahora una estrategia alternativa: en lugar de medir 200 veces el período de una oscilación, medir una sola vez el tiempo total de 200 oscilaciones consecutivas, y luego dividir ese tiempo por 200 para estimar el período de una oscilación. Si esa única medición del tiempo total tiene el mismo error instrumental $\sigma=0{,}020$ s, ¿con qué precisión queda determinado el período? ¿Qué estrategia es más conveniente, y por qué factor?</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) $\sigma_{\bar T}=\sigma_T/\sqrt{200}$</h3>
+$$\sigma_{\bar T}=\frac{0.020\ \text{s}}{\sqrt{200}}=1.41\times10^{-3}\ \text{s}\quad(0.071\,\%)$$
+<div class="ctrl"><button id="rerunH2">Repetir 2000 experimentos</button></div><div class="stats" id="statsH2"></div><div class="key"><span><i class="k-bar"></i>$\bar T$ de cada experimento</span><span><i class="k-solid"></i>$\mathcal N(2,\,0.00141)$</span></div><div class="fig"><svg id="figH2" role="img" aria-label="Histograma de los promedios de 2000 experimentos de 200 mediciones"></svg></div>
+<h3>(b) Medir el tiempo total gana otro factor $\sqrt{200}$</h3>
+$$\sigma_{T}=\frac{0.020\ \text{s}}{200}=1.0\times10^{-4}\ \text{s}\quad(0.005\,\%)$$
+<div class="bars fl2" id="barsH2"></div>
+<p class="note">El error de una sola medición se reparte entre 200 oscilaciones y se divide por 200, mientras que promediar 200 errores independientes sólo lo divide por $\sqrt{200}$. Medir el tiempo total es $\sqrt{200}\approx14$ veces más preciso, con una sola medición.</p>
+
+<details class="fold code-fold" id="g3-ej2-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+
+rng = np.random.default_rng(seed=42)
+T0, sT = 2.000, 0.020
+
+# (a) muchas repeticiones del experimento de 200 mediciones
+Tbar = rng.normal(T0, sT, (20_000, 200)).mean(axis=1)
+print(Tbar.std(ddof=1), sT / np.sqrt(200))      # ~1.41e-3
+
+# (b) una medición del tiempo total de 200 oscilaciones
+print(sT / 200)                                 # 1e-4
+print((sT / np.sqrt(200)) / (sT / 200))         # factor sqrt(200) ~ 14.1</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g3-ej3">
+<summary><h2>Ejercicio 3. El alcance de un proyectil lanzado a 45°</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g3-ej3-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Un proyectil lanzado desde el suelo con rapidez $v$ y ángulo de elevación $\theta$ recorre, despreciando el rozamiento, un alcance horizontal</p>
+$$R=\frac{v^{2}}{g}\sin(2\theta). \tag{4}$$
+<p>La rapidez $v=20$ m/s y la gravedad $g=9{,}81$ m/s² se asumen conocidas sin error. Se mide el ángulo de lanzamiento 200 veces; las mediciones se distribuyen alrededor de $\theta_0=45^\circ$ con desviación estándar $\sigma_\theta=1^\circ$.</p>
+<ol type="a">
+<li>Simulá las 200 mediciones del ángulo generando 200 variables aleatorias gaussianas de media 45° y desviación estándar 1°. Hacé el histograma de los ángulos medidos y superponele la densidad gaussiana correspondiente.</li>
+<li>Calculá los 200 alcances que resultan de evaluar la fórmula (4) en cada uno de los 200 ángulos simulados. Hacé el histograma de los alcances. ¿Tiene forma gaussiana? ¿Hay algún valor que supere $R_{\text{máx}}=v^{2}/g$?</li>
+<li>Calculá la esperanza (media) y la desviación estándar de esa muestra de 200 alcances.</li>
+<li>Compará con la propagación de errores convencional aplicada a la fórmula (4), con $\theta$ como único parámetro con error:
+$$\sigma_R=\left|\frac{\partial R}{\partial\theta}\right|\sigma_\theta=\frac{2v^{2}}{g}\,|\cos(2\theta_0)|\,\sigma_\theta.$$
+¿Cuánto da evaluada en $\theta_0=45^\circ$? ¿Coincide con la desviación estándar Monte Carlo del punto (c)? ¿Cómo se explica el resultado?</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) Los 200 ángulos</h3>
+<div class="ctrl"><button id="rerunH3">Repetir las 200 mediciones</button></div><div class="key"><span><i class="k-bar"></i>200 ángulos simulados</span><span><i class="k-solid"></i>$\mathcal N(45^\circ,\,1^\circ)$</span></div><div class="fig"><svg id="figH3a" role="img" aria-label="Histograma de los 200 ángulos con su Gaussiana"></svg></div>
+<h3>(b) Los alcances se amontonan contra $R_{\text{máx}}$</h3>
+<div class="key"><span><i class="k-bar"></i>200 alcances</span><span><i class="k-solid"></i>densidad exacta de $R(\theta)$</span><span><i class="k-line" style="border-color:var(--hi)"></i>$R_{\text{máx}}=v^2/g=40.775$ m</span></div><div class="fig"><svg id="figH3b" role="img" aria-label="Histograma de los alcances, todo a la izquierda de R máximo y con una pared en R máximo"></svg></div>
+<p>No es gaussiana: es una distribución de un solo lado, con una pared en $R_{\text{máx}}$ y cola hacia la izquierda. Ningún valor supera $R_{\text{máx}}$, porque $\sin(2\theta)\le1$: cualquier desvío de 45°, hacia arriba o hacia abajo, acorta el alcance.</p>
+<h3>(c) Media y desviación</h3>
+<div class="stats" id="statsH3"></div>
+<h3>(d) La propagación lineal da cero</h3>
+<p>En $\theta_0=45^\circ$, $\cos(90^\circ)=0$: la fórmula predice $\sigma_R=0$, pero el Monte Carlo da unos 3.5 cm. La derivada se anula en el máximo y el primer término que sobrevive es el cuadrático. Con $\delta=\theta-45^\circ$ en radianes:</p>
+$$R=R_{\text{máx}}\cos(2\delta)\approx R_{\text{máx}}\,(1-2\delta^{2})\;\Rightarrow\;\langle R\rangle=R_{\text{máx}}(1-2\sigma_\theta^{2}),\qquad\sigma_R=2\sqrt2\,R_{\text{máx}}\,\sigma_\theta^{2}=3.5\ \text{cm}$$
+<p class="note">$R$ es lineal en $\delta^2$, que es $\sigma_\theta^2$ veces una $\chi^2_1$ (Guía 2): por eso la pared en $R_{\text{máx}}$ y la cola de un solo lado. La propagación lineal falla cuando la derivada es chica frente a la curvatura en la escala de $\sigma$.</p>
+
+<details class="fold code-fold" id="g3-ej3-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+v, g = 20.0, 9.81
+Rmax = v**2 / g
+s = np.radians(1)
+
+th = rng.normal(45, 1, 200)                       # (a) en grados
+Rs = Rmax * np.sin(2 * np.radians(th))            # (b)
+print(np.any(Rs &gt; Rmax))                          # False
+print(Rs.mean(), Rs.std(ddof=1))                  # (c)
+print(2 * v**2 / g * np.cos(np.radians(90)) * s)  # (d) lineal: 0
+print(Rmax * (1 - 2 * s**2), 2 * np.sqrt(2) * Rmax * s**2)   # 2o orden
+
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
+a1.hist(th, bins=20, density=True, alpha=0.5)
+x = np.linspace(42, 48, 300)
+a1.plot(x, stats.norm.pdf(x, 45, 1), "r-"); a1.set_xlabel("θ [°]")
+a2.hist(Rs, bins=20, alpha=0.5); a2.axvline(Rmax, ls="--")
+a2.set_xlabel("R [m]")
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g3-ej4">
+<summary><h2>Ejercicio 4. Datación radiactiva de una muestra muy antigua</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g3-ej4-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>La actividad de una muestra radiactiva decae exponencialmente, $A(t)=A_0\,e^{-t/\tau}$, de modo que midiendo la actividad remanente $A$ se puede estimar la edad de la muestra:</p>
+$$t=\tau\ln\!\left(\frac{A_0}{A}\right). \tag{5}$$
+<p>Para el carbono-14, la vida media es $T_{1/2}=5730$ años, es decir $\tau=T_{1/2}/\ln2\approx8267$ años. Se quiere datar una muestra muy antigua, cuya actividad remanente es apenas el 5 % de la inicial. Como la señal es débil, la medición es poco precisa: se mide la actividad 200 veces, y las mediciones se distribuyen alrededor de $A=0{,}05\,A_0$ con desviación estándar $\sigma_A=0{,}02\,A_0$ (un error relativo del 40 %).</p>
+<ol type="a">
+<li>Simulá las 200 mediciones de la actividad generando 200 variables aleatorias gaussianas de media $0{,}05\,A_0$ y desviación estándar $0{,}02\,A_0$. Hacé el histograma de las actividades medidas. ¿Aparece algún valor negativo o nulo? ¿Qué significa eso, y qué hacés con esos valores para el punto siguiente?</li>
+<li>Calculá las 200 edades que resultan de evaluar la fórmula (5) en cada una de las actividades simuladas. Hacé el histograma de las edades. ¿Tiene forma gaussiana? ¿Hacia dónde apunta la cola?</li>
+<li>Calculá la esperanza (media) y la desviación estándar de esa muestra de edades, y comparalas con la edad que corresponde a $A=0{,}05\,A_0$: $t_0=\tau\ln(20)\approx24\,800$ años.</li>
+<li>Compará con la propagación de errores convencional aplicada a la fórmula (5), con $A$ como único parámetro con error:
+$$\sigma_t=\left|\frac{\partial t}{\partial A}\right|\sigma_A=\tau\,\frac{\sigma_A}{A}.$$
+¿Cuánto da? ¿Coincide con la desviación estándar Monte Carlo del punto (c)? ¿Cuál de los dos números describe mejor la incerteza real de la edad?</li>
+</ol>
+<p><b>Recordar:</b> Propagar errores es calcular la varianza de una variable aleatoria $Y$ (la magnitud que se quiere determinar) que resulta de hacer un cambio de variables sobre una variable aleatoria $x$ (la magnitud medida) de varianza conocida (el cuadrado del error de medición).</p>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>(a) Actividades: alguna puede salir negativa</h3>
+<div class="ctrl"><button id="rerunH4">Repetir las 200 mediciones</button></div><div class="key"><span><i class="k-bar"></i>200 actividades [$A_0$]</span><span><i class="k-solid"></i>$\mathcal N(0.05,\,0.02)$</span><span><i class="k-line" style="border-color:var(--hi)"></i>$A=0$</span></div><div class="fig"><svg id="figH4a" role="img" aria-label="Histograma de las actividades, con la cola izquierda cerca de cero"></svg></div>
+<div class="stats" id="statsH4a"></div>
+<p>$P(A\le0)=\Phi(-2.5)=0.6\%$: se espera alrededor de un valor no positivo cada 200. No tiene sentido físico (es el ruido de medición, no una actividad negativa) y en (5) daría un logaritmo indefinido. Se descarta, sabiendo que eso recorta la cola y sesga levemente el resultado.</p>
+<h3>(b) Las edades tienen cola hacia muestras más viejas</h3>
+<div class="key"><span><i class="k-bar"></i>200 edades</span><span><i class="k-solid"></i>densidad exacta de $t(A)$</span><span><i class="k-line" style="border-color:var(--ink)"></i>Gaussiana de la propagación lineal</span></div><div class="fig"><svg id="figH4b" role="img" aria-label="Histograma de las edades, asimétrico con cola hacia edades grandes"></svg></div>
+<p>No es gaussiana: $A$ chica da edades muy grandes ($t\to\infty$ cuando $A\to0$), así que la cola apunta hacia la derecha, hacia muestras más viejas.</p>
+<h3>(c) y (d) Media, desviación y propagación</h3>
+<div class="stats" id="statsH4"></div>
+<p>La propagación lineal da $\sigma_t=\tau\cdot0.4=3307$ años, simétrico. El Monte Carlo da una media corrida hacia arriba y un desvío mayor, inflado por la cola.</p>
+<p class="note">Ninguno de los dos números alcanza: la incerteza real es asimétrica. Lo que mejor la describe es el intervalo central del 68 % de la distribución Monte Carlo, $t=24.7^{+4.1}_{-2.8}$ mil años: casi $+4100$ hacia edades mayores y sólo $-2800$ hacia menores.</p>
+
+<details class="fold code-fold" id="g3-ej4-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(seed=42)
+tau = 5730 / np.log(2)
+t0 = tau * np.log(20)
+
+A = rng.normal(0.05, 0.02, 200)                  # (a) en unidades de A0
+print(np.sum(A &lt;= 0))                             # se esperan ~1.2
+t = tau * np.log(1 / A[A &gt; 0])                    # (b) descartando A &lt;= 0
+print(t.mean(), t.std(ddof=1), t0)               # (c)
+print(tau * 0.02 / 0.05)                          # (d) lineal: 3307 años
+
+# con muchas mediciones: intervalo central del 68 %
+Ab = rng.normal(0.05, 0.02, 1_000_000)
+tb = tau * np.log(1 / Ab[Ab &gt; 0])
+print(np.percentile(tb, [16, 50, 84]))            # ~[22000, 24700, 28800]
+
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
+a1.hist(A, bins=20, alpha=0.5); a1.axvline(0, ls="--"); a1.set_xlabel("A / A0")
+a2.hist(t / 1e3, bins=20, alpha=0.5); a2.set_xlabel("t [miles de años]")
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
 </section>
 <section class="panel" id="ajustes" role="tabpanel" aria-labelledby="t-ajustes" hidden>
 <p class="gtitle">Ajuste de histogramas, sesgo y cobertura</p>
@@ -1720,6 +1961,59 @@ function runG5() {
 }
 Object.assign(LAZY, { 'g2-ej1': [runG1], 'g2-ej2': [runG2], 'g2-ej3': [runG3], 'g2-ej4': [runG4], 'g2-ej5': [runG5] });
 [['rerunG1', runG1], ['rerunG3', runG3], ['rerunG4', runG4], ['rerunG5', runG5]].forEach(([id, f]) => $(id).addEventListener('click', f));
+
+
+/* ---------- Guía 3 ---------- */
+const gs = (m, sd) => m + sd * randn();
+const tileRef = (v, l) => `<div><b>${v}</b>${l}</div>`;
+const MK = 4 * Math.PI ** 2 * 0.995 * 6.371e6 ** 2 / 6.674e-11 / 1e24;   // M = MK / T^2, en 1e24 kg
+function runH1() {
+  const T = Array.from({ length: 200 }, () => gs(2, 0.02)), M = T.map(t => MK / t ** 2), sM = stats(M);
+  const big = []; for (let i = 0; i < 100000; i++) big.push(MK / gs(2, 0.02) ** 2); const sB = stats(big);
+  const M0 = MK / 4;
+  const cT = histOf(T, 1.93, 0.007, 20), yT = Math.max(19.95, Math.max(...cT) / (200 * 0.007)) * 1.15;
+  fig('figH1T', 'c', { c: cT, N: 200, w: 0.007, off: 1.93, X0: 1.93, X: 2.07, f: v => gauss(v, 2, 0.02), ymax: yT, ys: nice(yT), xs: 0.02, xd: 2, xl: 'T [s]' });
+  const w = 0.0425, cM = histOf(M, 5.55, w, 20), fex = mm => { const t = Math.sqrt(MK / mm); return gauss(t, 2, 0.02) * t / (2 * mm); };
+  const yM = Math.max(fex(M0), Math.max(...cM) / (200 * w)) * 1.15;
+  fig('figH1M', 'c', { c: cM, N: 200, w, off: 5.55, X0: 5.55, X: 6.4, f: fex, f2: v => gauss(v, M0, 2 * M0 * 0.01), ymax: yM, ys: nice(yM), xs: 0.2, xd: 1, xl: 'M⊕ [10²⁴ kg]' });
+  $('statsH1').innerHTML = tile(sM.m.toFixed(3), 'media [10²⁴ kg] (M(T₀) = 5.972)') + tile(Math.sqrt(sM.v).toFixed(3), `desvío, ${(Math.sqrt(sM.v) / sM.m * 100).toFixed(2)} %`) + tile('0.119', 'propagación lineal, 2 %') + tile(Math.sqrt(sB.v).toFixed(3), `desvío con 10⁵, ${(Math.sqrt(sB.v) / sB.m * 100).toFixed(2)} %`);
+}
+function runH2() {
+  const means = []; for (let r = 0; r < 2000; r++) { let s = 0; for (let i = 0; i < 200; i++) s += gs(2, 0.02); means.push(s / 200); }
+  const st = stats(means), c = histOf(means, 1.995, 0.0005, 20), y = Math.max(282, Math.max(...c) / (2000 * 0.0005)) * 1.15;
+  fig('figH2', 'c', { c, N: 2000, w: 0.0005, off: 1.995, X0: 1.995, X: 2.005, f: v => gauss(v, 2, 0.02 / Math.sqrt(200)), ymax: y, ys: nice(y), xs: 0.002, xd: 3, xl: 'T̄ [s]' });
+  $('statsH2').innerHTML = tile(Math.sqrt(st.v).toExponential(2), 'desvío de los promedios [s]') + tile('1.41e-3', 'σ_T / √200');
+  const rows = [['una medición', 0.02], ['promedio de 200', 0.02 / Math.sqrt(200)], ['tiempo total / 200', 0.02 / 200]];
+  $('barsH2').innerHTML = rows.map(([l, v]) => bar(l, Math.max(0.006, Math.log10(v / 5e-5) / Math.log10(0.02 / 5e-5)), `${v.toExponential(1)} s`)).join('')
+    + '<div class="cap" style="font-size:14px;color:var(--mute)">Incerteza del período, en escala logarítmica.</div>';
+}
+const RMAX = 400 / 9.81, SR = Math.PI / 180;
+function runH3() {
+  const th = Array.from({ length: 200 }, () => gs(45, 1)), Rr = th.map(t => RMAX * Math.sin(2 * t * SR)), st = stats(Rr);
+  const cA = histOf(th, 42, 0.3, 20), yA = Math.max(0.399, Math.max(...cA) / (200 * 0.3)) * 1.15;
+  fig('figH3a', 'c', { c: cA, N: 200, w: 0.3, off: 42, X0: 42, X: 48, f: v => gauss(v, 45, 1), ymax: yA, ys: nice(yA), xs: 1, xd: 0, xl: 'θ [°]' });
+  const w = 0.0125, cR = histOf(Rr, 40.55, w, 20);
+  const fex = r => { if (r >= RMAX) return 0; const d = Math.acos(r / RMAX) / 2; return 2 * gauss(d, 0, SR) / (2 * RMAX * Math.sin(2 * d)); };
+  const yR = Math.max(...cR) / (200 * w) * 1.3;
+  fig('figH3b', 'c', { c: cR, N: 200, w, off: 40.55, X0: 40.55, X: 40.8, f: fex, ymax: yR, ys: nice(yR), xs: 0.05, xd: 2, vline: RMAX, xl: 'R [m]' });
+  $('statsH3').innerHTML = tile(st.m.toFixed(4), 'media [m] (2º orden: 40.7499)') + tile(Math.sqrt(st.v).toFixed(4), 'desvío [m] (2º orden: 0.0351)') + tile('0', 'propagación lineal [m]') + tile(Math.max(...Rr) <= RMAX ? 'no' : 'sí', '¿alguno supera R_máx?');
+}
+const TAU = 5730 / Math.LN2 / 1000;   // en miles de años
+function runH4() {
+  const A = Array.from({ length: 200 }, () => gs(0.05, 0.02)), nneg = A.filter(a => a <= 0).length, t = A.filter(a => a > 0).map(a => TAU * Math.log(1 / a)), st = stats(t);
+  const cA = histOf(A, -0.03, 0.008, 20), yA = Math.max(19.95, Math.max(...cA) / (200 * 0.008)) * 1.15;
+  fig('figH4a', 'c', { c: cA, N: 200, w: 0.008, off: -0.03, X0: -0.03, X: 0.13, f: v => gauss(v, 0.05, 0.02), ymax: yA, ys: nice(yA), xs: 0.03, xd: 2, vline: 0, xl: 'A / A₀' });
+  $('statsH4a').innerHTML = tile(nneg, 'valores con A ≤ 0 en esta tanda') + tile('1.2', 'esperados (0.62 % de 200)');
+  const w = 2.5, ct = histOf(t, 10, w, 20), fex = x => { const a = Math.exp(-x / TAU); return gauss(a, 0.05, 0.02) * a / TAU / 0.9938; };
+  const yt = Math.max(0.13, Math.max(...ct) / (t.length * w)) * 1.15;
+  fig('figH4b', 'c', { c: ct, N: t.length, w, off: 10, X0: 10, X: 60, f: fex, f2: x => gauss(x, TAU * Math.log(20), TAU * 0.4), ymax: yt, ys: nice(yt), xs: 10, xd: 0, xl: 't [miles de años]' });
+  const big = []; for (let i = 0; i < 100000; i++) { const a = gs(0.05, 0.02); if (a > 0) big.push(TAU * Math.log(1 / a)); }
+  big.sort((a, b) => a - b); const sb = stats(big), q = f => big[Math.floor(f * big.length)];
+  $('statsH4').innerHTML = tile((st.m * 1000).toFixed(0), 'media [años] (t₀ = 24 765)') + tile((Math.sqrt(st.v) * 1000).toFixed(0), 'desvío MC [años]') + tile('3 307', 'propagación lineal [años]')
+    + tile(`${(q(0.16) * 1000).toFixed(0)} – ${(q(0.84) * 1000).toFixed(0)}`, `intervalo 68 % con 10⁵ (mediana ${(q(0.5) * 1000).toFixed(0)})`);
+}
+Object.assign(LAZY, { 'g3-ej1': [runH1], 'g3-ej2': [runH2], 'g3-ej3': [runH3], 'g3-ej4': [runH4] });
+[['rerunH1', runH1], ['rerunH2', runH2], ['rerunH3', runH3], ['rerunH4', runH4]].forEach(([id, f]) => $(id).addEventListener('click', f));
 
 /* ---------- tabs + hash ---------- */
 const tabs = [...document.querySelectorAll('[role=tab]')];
