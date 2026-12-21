@@ -55,6 +55,7 @@ table.t th{font-weight:500}
 .res>.lbl{font-size:14px}
 .fig{margin:18px 0 8px}
 .fig svg{display:block;width:100%;height:280px}
+#figU{height:230px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
 .grid .fig{margin:0}
 .grid svg{height:220px}
@@ -151,7 +152,10 @@ $$P(k\mid\mu)=\frac{\mu^{k}e^{-\mu}}{k!}. \tag{2}$$
 <span class="lbl">Resolución</span>
 
 <h3>(a) Simulación</h3>
-<p>Éxito si $u&lt;p$, con $u\sim\mathcal U(0,1)$; $k$ es la suma de los $n$ éxitos. Lo esperado:</p>
+<p>Cada ensayo sortea $u_i\sim\mathcal U(0,1)$ y es éxito si $u_i&lt;p$, porque eso pasa con probabilidad $p$. $k$ cuenta los éxitos de los $n=20$ ensayos.</p>
+<div class="fig"><svg id="figU" role="img" aria-label="Veinte valores u sorteados sobre el intervalo de 0 a 1; los que caen antes de p = 0.3 son éxitos"></svg></div>
+<div class="ctrl"><button id="rerunU">Sortear otro experimento</button></div>
+<p>Lo esperado:</p>
 $$\langle k\rangle=np=6,\qquad \operatorname{Var}(k)=np(1-p)=4.2$$
 <div class="stats" id="statsA"></div>
 
@@ -473,6 +477,37 @@ function draw(svg, d) {
   el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = 'k';
 }
 
+/* ---------- ilustración (a): u ~ U(0,1) ---------- */
+let US = [];
+function sortU() { US = Array.from({ length: 20 }, Math.random); drawU(); }
+function drawU() {
+  const svg = $('figU'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const P = 0.3, m = 14, x = u => m + u * (W - 2 * m), bt = 22, bh = 56, sy = 168;
+  // banda [0,1]
+  el('rect', { x: x(0), y: bt, width: x(P) - x(0), height: bh, fill: 'var(--hi)' }, svg);
+  el('rect', { x: x(P), y: bt, width: x(1) - x(P), height: bh, fill: 'var(--plane)', stroke: 'var(--line)' }, svg);
+  const lab = (t, xx, y, a, f) => { const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
+  lab('éxito: u < p', x(0) + 6, bt - 7, 'start', 'var(--hi)');
+  lab('fracaso: u ≥ p', x(1) - 6, bt - 7, 'end');
+  [[0, '0'], [P, 'p = 0.3'], [1, '1']].forEach(([u, t]) => {
+    el('line', { x1: x(u), x2: x(u), y1: bt + bh, y2: bt + bh + 6, stroke: 'var(--mute)' }, svg);
+    lab(t, x(u), bt + bh + 19, u === 0 ? 'start' : u === 1 ? 'end' : 'middle');
+  });
+  // casilleros de los 20 ensayos
+  const g = 4, sz = Math.min(30, (W - 2 * m - 19 * g) / 20), x0 = (W - (20 * sz + 19 * g)) / 2;
+  const k = US.filter(u => u < P).length;
+  US.forEach((u, i) => {
+    const ok = u < P, cx = x0 + i * (sz + g) + sz / 2, dy = bt + 8 + (i % 5) * (bh - 16) / 4;
+    el('line', { x1: x(u), y1: dy, x2: cx, y2: sy, stroke: ok ? 'var(--hi)' : 'var(--mute)', 'stroke-width': 1, opacity: ok ? .7 : .3 }, svg);
+    el('circle', { cx: x(u), cy: dy, r: 3.6, fill: ok ? '#141414' : 'var(--ink)' }, svg);
+    el('rect', { x: cx - sz / 2, y: sy, width: sz, height: sz, rx: 3, fill: ok ? 'var(--hi)' : 'var(--bg)', stroke: ok ? 'var(--hi)' : 'var(--line)' }, svg);
+    if (sz >= 14) lab(ok ? '1' : '0', cx, sy + sz / 2 + 4, 'middle', ok ? '#141414' : 'var(--mute)');
+  });
+  const t = lab(`k = ${k} éxitos de 20`, W / 2, sy + sz + 24, 'middle', 'var(--ink)'); t.style.fontSize = '15px';
+}
+$('rerunU').addEventListener('click', sortU);
+
 /* ---------- (a)/(b) ---------- */
 let NA = 10000, dataB;
 function runA() {
@@ -619,14 +654,14 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); }
+function redraw() { drawU(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); redraw(); } }));
 const ro = new ResizeObserver(redraw);
 ro.observe(document.querySelector('main'));
 try {
   renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
 } catch (e) { console.warn(e); }
-runA(); runC(); runE2(); runE3(); route();
+sortU(); runA(); runC(); runE2(); runE3(); route();
 }
 </script>
 </body>
