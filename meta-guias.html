@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>META guías resueltas</title>
-<meta name="claude:search" content="Guías de ejercicios resueltas de Métodos Estadísticos para el Tratamiento Avanzado de Datos (META), con una pestaña por guía. Cada ejercicio es plegable y muestra la consigna en LaTeX y debajo su resolución con desarrollo teórico, código Python y simulaciones toy Monte Carlo que corren en el navegador. Fondo negro. Material de enseñanza de estadística y probabilidad, estilo apunte o solucionario.">
+<meta name="claude:search" content="Guías de ejercicios resueltas de Métodos Estadísticos para el Tratamiento Avanzado de Datos (META), con una pestaña por guía o parte de guía. Cada ejercicio es plegable y muestra la consigna en LaTeX y debajo su resolución con desarrollo teórico, código Python y simulaciones toy Monte Carlo que corren en el navegador. Fondo negro. Material de enseñanza de estadística y probabilidad, estilo apunte o solucionario.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -95,7 +95,10 @@ table.t th{font-weight:500}
 .stats b em{font-style:normal;color:var(--acc)}
 .bars{margin:14px 0;display:grid;gap:8px}
 .bars .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5em;gap:12px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
-.bars .tr{background:var(--plane);height:18px;border-radius:3px}
+.bars .tr{background:var(--plane);height:18px;border-radius:3px;position:relative}
+.bars .mk{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ink)}
+.bars.fano .row{grid-template-columns:9.5em minmax(0,1fr) 9em}
+.bars.fl2 .row{grid-template-columns:6em minmax(0,1fr) 11em}
 .bars .fl{background:var(--acc);height:100%;border-radius:3px}
 .bars .v{text-align:end}
 .code{position:relative;margin:0}
@@ -111,10 +114,11 @@ svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 <body>
 <header>
 <div class="wrap">
-<h1>META, guías resueltas</h1>
+<h1>META</h1>
 <p>Métodos Estadísticos para el Tratamiento Avanzado de Datos</p>
 <nav class="tabs" role="tablist" aria-label="Guías">
-<button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1</button>
+<button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1 · Parte I</button>
+<button role="tab" id="t-guia-1-2" data-tab="guia-1-2" aria-selected="false">Guía 1 · Parte II</button>
 <button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2 <small>pronto</small></button>
 <button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3 <small>pronto</small></button>
 <button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas <small>pronto</small></button>
@@ -463,6 +467,68 @@ plt.show()</pre></div></div>
 </details>
 </section>
 
+<section class="panel" id="guia-1-2" role="tabpanel" aria-labelledby="t-guia-1-2" hidden>
+<p class="gtitle">Guía práctica 1 · Afianzando conceptos, parte 1 · Parte II: Falsas obviedades, cuando las apariencias engañan</p>
+
+<details class="ej" id="g1-ej5">
+<summary><h2>Ejercicio 5. Fluctuaciones estadísticas y factor de Fano</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g1-ej5-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Ambas preguntas retoman el Ejercicio 1 (Bernoulli → Binomial → Poisson).</p>
+<p><b>Pregunta (sobre la parte (b) del Ejercicio 1):</b> ¿el acuerdo entre el histograma y la pmf mejora o empeora si bajás $N$ a 100? ¿Cómo escalean las fluctuaciones relativas de cada bin con $N$? Cuidado con la interpretación: ¿cambia la distribución de fondo de la que muestreás, o solo la dispersión de una realización particular alrededor de ella? (Es la distinción entre sesgo y varianza: acá el histograma es insesgado, y lo único que crece al bajar $N$ es la varianza de muestreo, $\propto 1/\sqrt N$.)</p>
+<p><b>Pregunta (sobre la parte (c) del Ejercicio 1):</b> para cada fila de la tabla, calculá la varianza muestral de $k$ y compará con la media, que fijamos en $\mu=6$. ¿Hacia qué valor tiende la varianza a medida que $p\to0$? Una Poisson tiene varianza igual a su media, mientras que la Binomial tiene varianza $np(1-p)=\mu(1-p)$. El cociente entre la varianza y la media (el factor de Fano) vale entonces 1 para la Poisson pero $1-p$ para la Binomial. Con esto en mente: si te dan una muestra de conteos y observás que su varianza es sensiblemente menor que su media, ¿qué te dice eso sobre el mecanismo que los generó? ¿Podría haber sido un proceso de Poisson, o hay algo en el proceso que “limita” la fluctuación?</p>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+
+<h3>Pregunta 1: bajar $N$ agrega ruido, no sesgo</h3>
+<div class="ctrl"><button id="rerunE5a">Volver a simular</button></div>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Binomial$(20,\,0.3)$</span></div>
+<div class="grid" id="gridE5"></div>
+<p>Con $N=100$ el acuerdo empeora a la vista, pero la pmf de la que se muestrea es la misma: $\langle\hat P_k\rangle=P_k$ para todo $N$. Lo que crece es la dispersión de cada bin:</p>
+$$\frac{\sigma_{\hat P_k}}{P_k}=\sqrt{\frac{1-P_k}{N\,P_k}}\;\propto\;\frac{1}{\sqrt N}$$
+<p>Medido con 300 histogramas independientes por cada $N$, para el bin $k=6$:</p>
+<div class="bars fl2" id="barsE5a"></div>
+
+<h3>Pregunta 2: el factor de Fano delata a la Binomial</h3>
+<div class="ctrl"><button id="rerunE5b">Volver a simular</button></div>
+<div class="bars fano" id="barsE5b"></div>
+<p class="cap" style="font-size:14px;color:var(--mute)">Varianza / media con $N=10\,000$; la línea punteada marca Fano $=1$ (Poisson).</p>
+<p>La media es 6 en todas las filas y la varianza sube hacia 6 cuando $p\to0$: Fano $=1-p\to1$.</p>
+<p class="note">Varianza sensiblemente menor que la media (Fano $&lt;1$) descarta un Poisson: algo acota la fluctuación. Por ejemplo, un número máximo de ensayos (la Binomial no puede pasar de $n$), tiempo muerto en un detector o eventos que se excluyen entre sí.</p>
+
+<details class="fold code-fold" id="g1-ej5-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+n, p, k0 = 20, 0.3, 6
+P0 = stats.binom.pmf(k0, n, p)
+
+# --- Pregunta 1: fluctuación relativa de un bin vs N ------------------
+R = 2000                                   # histogramas independientes por N
+for N in [100, 1000, 10_000]:
+    Phat = (rng.binomial(n, p, size=(R, N)) == k0).mean(axis=1)
+    print(N, Phat.mean(), Phat.std(ddof=1) / P0,     # media ~P0: insesgado
+          np.sqrt((1 - P0) / (N * P0)))              # teoría ∝ 1/sqrt(N)
+
+# --- Pregunta 2: factor de Fano de la tabla del Ejercicio 1(c) ---------
+N = 10_000
+for n, p in [(12, 0.5), (60, 0.1), (600, 0.01), (6000, 0.001)]:
+    k = rng.binomial(n, p, size=N)
+    print(n, p, k.mean(), k.var(ddof=1), k.var(ddof=1) / k.mean(), 1 - p)</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+</section>
+
 <section class="panel" id="guia-2" role="tabpanel" aria-labelledby="t-guia-2" hidden>
 <p class="gtitle">Guía 2 · Afianzando conceptos, parte 2</p>
 <p class="soon">Esta guía todavía no está resuelta.</p>
@@ -781,6 +847,33 @@ function runE4() {
 }
 $('rerunE4').addEventListener('click', runE4);
 
+
+/* ---------- Ej. 5 ---------- */
+const P6 = binom(6, 20, 0.3), NS5 = [100, 1000, 10000];
+$('gridE5').innerHTML = [100, 10000].map(N => `<div class="fig"><div class="ttl">$N=${N === 100 ? '100' : '10\\,000'}$</div><svg id="figE5${N}" role="img" aria-label="Histograma con N=${N}"></svg></div>`).join('');
+let dataE5 = [];
+function runE5a() {
+  const bin = Array.from({ length: 21 }, (_, j) => binom(j, 20, 0.3));
+  dataE5 = [100, 10000].map(N => { const k = simBinom(N, 20, 0.3); return { N, d: { mc: hist(k, 20), bin, N, kmax: 16, ymax: 0.3 } }; });
+  dataE5.forEach(o => draw($('figE5' + o.N), o.d));
+  const rows = NS5.map(N => {
+    const ph = []; for (let r = 0; r < 300; r++) { const k = simBinom(N, 20, 0.3); let c = 0; for (const x of k) if (x === 6) c++; ph.push(c / N); }
+    let mm = 0; for (const x of ph) mm += x; mm /= ph.length; let v = 0; for (const x of ph) v += (x - mm) ** 2;
+    return { N, m: mm, rel: Math.sqrt(v / (ph.length - 1)) / P6, teo: Math.sqrt((1 - P6) / (N * P6)) };
+  });
+  const mx = Math.max(...rows.map(r => r.rel));
+  $('barsE5a').innerHTML = rows.map(r => `<div class="row"><span>N = ${r.N.toLocaleString('es-AR')}</span><div class="tr"><div class="fl" style="width:${(r.rel / mx * 100).toFixed(1)}%"></div></div><span class="v">±${(r.rel * 100).toFixed(1)}% (teo ${(r.teo * 100).toFixed(1)}%)</span></div>`).join('')
+    + `<div class="cap" style="font-size:14px;color:var(--mute)">⟨P̂₆⟩ = ${rows.map(r => r.m.toFixed(3)).join(', ')} contra P₆ = ${P6.toFixed(3)}: insesgado para todo N.</div>`;
+}
+function runE5b() {
+  $('barsE5b').innerHTML = CASOS.map(([n, p]) => {
+    const s = stats(simBinom(10000, n, p)), f = s.v / s.m;
+    return `<div class="row"><span>n = ${n}, p = ${p}</span><div class="tr"><div class="fl" style="width:${(f / 1.2 * 100).toFixed(1)}%"></div><div class="mk" style="left:${(100 / 1.2).toFixed(1)}%"></div></div><span class="v">${f.toFixed(3)} (1−p = ${(1 - p).toFixed(3)})</span></div>`;
+  }).join('');
+}
+$('rerunE5a').addEventListener('click', runE5a);
+$('rerunE5b').addEventListener('click', runE5b);
+
 /* ---------- tabs + hash ---------- */
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function show(id, scroll) {
@@ -791,7 +884,8 @@ function show(id, scroll) {
 }
 function route() {
   const h = location.hash.slice(1);
-  if (/^g1-/.test(h)) { show('guia-1'); const t = $(h); if (t) { const d = t.closest('.ej'); if (d) d.open = true; redraw(); t.scrollIntoView(); } } else show(h || 'guia-1');
+  const t = h && $(h), pn = t && t.closest('.panel');
+  if (pn && !t.classList.contains('panel')) { show(pn.id); { const d = t.closest('.ej'); if (d) d.open = true; redraw(); t.scrollIntoView(); } } else show(h || 'guia-1');
 }
 tabs.forEach(t => t.addEventListener('click', () => { history.replaceState(null, '', '#' + t.dataset.tab); show(t.dataset.tab); }));
 addEventListener('hashchange', route);
@@ -804,14 +898,14 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); }
+function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); redraw(); } }));
 const ro = new ResizeObserver(redraw);
 ro.observe(document.querySelector('main'));
 try {
   renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
 } catch (e) { console.warn(e); }
-sortU(); sortBin(); runA(); runC(); runE2(); runE3(); sortPh(); runE4(); route();
+sortU(); sortBin(); runA(); runC(); runE2(); runE3(); sortPh(); runE4(); runE5a(); runE5b(); route();
 }
 </script>
 </body>
