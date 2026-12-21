@@ -59,6 +59,13 @@ table.t th{font-weight:500}
 #figU{height:230px}
 #figBin{height:210px}
 #figPh{height:200px}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 16px}
+.grid5 svg{display:block;width:100%;height:150px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px}
+.grid3 svg{display:block;width:100%;height:200px}
+.grid5 .fig,.grid3 .fig{margin:0}
+@media(max-width:900px){.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.grid3{grid-template-columns:minmax(0,1fr)}}
 #figFano{height:300px}
 .bars.cov .row{grid-template-columns:11em minmax(0,1fr) 5em}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
@@ -123,7 +130,7 @@ svg text{font:12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 <nav class="tabs" role="tablist" aria-label="Guías">
 <button role="tab" id="t-guia-1" data-tab="guia-1" aria-selected="true">Guía 1 · Parte I</button>
 <button role="tab" id="t-guia-1-2" data-tab="guia-1-2" aria-selected="false">Guía 1 · Parte II</button>
-<button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2 <small>pronto</small></button>
+<button role="tab" id="t-guia-2" data-tab="guia-2" aria-selected="false">Guía 2</button>
 <button role="tab" id="t-guia-3" data-tab="guia-3" aria-selected="false">Guía 3 <small>pronto</small></button>
 <button role="tab" id="t-ajustes" data-tab="ajustes" aria-selected="false">Ajuste de histogramas <small>pronto</small></button>
 </nav>
@@ -856,7 +863,299 @@ for nb in [2, 5, 100]:
 
 <section class="panel" id="guia-2" role="tabpanel" aria-labelledby="t-guia-2" hidden>
 <p class="gtitle">Guía 2 · Afianzando conceptos, parte 2</p>
-<p class="soon">Esta guía todavía no está resuelta.</p>
+
+<details class="ej" id="g2-ej1">
+<summary><h2>Ejercicio 1. El TCL en cámara lenta: suma de uniformes</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g2-ej1-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Para cada $n=1,2,3,\dots,10$, generá $N=100\,000$ realizaciones de $S_n$. Armá una grilla de subplots ($2\times5$) y en cada panel histogramá $S_n$ y superponé la Gaussiana correspondiente:</p>
+$$\mathcal N\!\left(x\;\Big|\;\frac n2,\;\sigma=\sqrt{\frac{n}{12}}\right). \tag{1}$$
+<p><b>Preguntas:</b></p>
+<ol>
+<li>Para $n=1$ la Gaussiana es obviamente mala; para $n=2$ el histograma tiene forma triangular (¿por qué? Pensá en la convolución de dos rectángulos). ¿A partir de qué $n$ te resulta visualmente indistinguible de la Gaussiana?</li>
+<li>¿Dónde falla primero la aproximación: en el centro o en las colas? Repetí el gráfico para algún $n$ intermedio en escala logarítmica en $y$ para verlo mejor. Notá que $S_n$ vive en $[0,n]$ estrictamente, mientras que la Gaussiana tiene colas infinitas.</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<p>$S_n=\sum_{i=1}^{n}U_i$ con $U_i\sim\mathcal U(0,1)$: cada uniforme aporta media $1/2$ y varianza $1/12$, de ahí la ecuación (1).</p>
+<div class="ctrl"><button id="rerunG1">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-solid"></i>$\mathcal N(n/2,\sqrt{n/12})$</span></div><div class="grid5" id="gridG1"></div>
+<h3>1. Del rectángulo al triángulo y a la campana</h3>
+<p>La densidad de una suma es la convolución de las densidades: rectángulo $*$ rectángulo $=$ triángulo; con $n=3$ ya son tramos de parábola. Desde $n\approx4$–$5$ el histograma es indistinguible de la Gaussiana a ojo.</p>
+<h3>2. Falla primero en las colas</h3>
+<p>Con $n=3$ en escala logarítmica: el centro coincide, pero cerca de los bordes $S_3$ cae como $x^{2}/2$ y se anula fuera de $[0,3]$, mientras la Gaussiana sigue.</p>
+<div class="key"><span><i class="k-bar"></i>Toy MC, $n=3$, $N=400\,000$</span><span><i class="k-solid"></i>$\mathcal N(1.5,\,0.5)$</span></div><div class="fig"><svg id="figG1log" role="img" aria-label="Histograma de S3 en escala logarítmica: se corta en 0 y 3 mientras la Gaussiana sigue"></svg></div>
+<p>Por ejemplo, $P(S_3&lt;0.1)=0.1^{3}/6=1.7\times10^{-4}$, pero la Gaussiana da $2.6\times10^{-3}$, quince veces más. Y le asigna $1.3\times10^{-3}$ a $S_3&lt;0$, que es imposible.</p>
+
+<details class="fold code-fold" id="g2-ej1-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+N = 100_000
+
+fig, axs = plt.subplots(2, 5, figsize=(16, 6))
+for n, ax in zip(range(1, 11), axs.flat):
+    S = rng.random((N, n)).sum(axis=1)          # suma de n uniformes
+    ax.hist(S, bins=40, density=True, alpha=0.5)
+    x = np.linspace(0, n, 300)
+    ax.plot(x, stats.norm.pdf(x, n / 2, np.sqrt(n / 12)), "r-")
+    ax.set_title(f"n = {n}")
+
+# Colas en escala logarítmica, n = 3
+S3 = rng.random((400_000, 3)).sum(axis=1)
+fig, ax = plt.subplots()
+ax.hist(S3, bins=60, range=(0, 3), density=True, alpha=0.5)
+x = np.linspace(-0.5, 3.5, 400)
+ax.plot(x, stats.norm.pdf(x, 1.5, 0.5), "r-")
+ax.set_yscale("log"); ax.set_ylim(1e-4, 2)
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g2-ej2">
+<summary><h2>Ejercicio 2. Poisson y su límite Gaussiano</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g2-ej2-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<h4>Parte (a)</h4>
+<p>Graficá la pmf de Poisson para $\mu=0.01,\,0.1,\,1,\,10,\,100$. Usá un panel por valor de $\mu$ (o una grilla de subplots) y elegí un rango de $k$ razonable para cada caso (sugerencia: $k$ entre $\max(0,\mu-5\sqrt\mu)$ y $\mu+5\sqrt\mu$, redondeado).</p>
+<h4>Parte (b)</h4>
+<p>Superponé en cada panel la densidad Gaussiana que “parece corresponder”. Recordá que para una Poisson de media $\mu$, la varianza también es $\mu$, de modo que la candidata natural es</p>
+$$\mathcal N\big(x\mid\mu,\;\sigma=\sqrt\mu\big). \tag{2}$$
+<p><b>Preguntas:</b></p>
+<ol>
+<li>¿Para qué valores de $\mu$ la aproximación Gaussiana es buena? ¿Qué criterio práctico propondrías (por ejemplo, en términos de $\mu$ o de la asimetría de la Poisson)?</li>
+<li>¿Qué pasa cerca de $k=0$ cuando $\mu$ es chico? ¿Qué propiedad fundamental de la Poisson viola la Gaussiana en esa región?</li>
+<li>(Opcional) La <i>skewness</i> de la Poisson es $1/\sqrt\mu$. ¿Es consistente con lo que ves en los gráficos?</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<p>Acá no hace falta simular: son las pmf exactas.</p>
+<div class="key"><span><i class="k-bar"></i>pmf Poisson$(\mu)$</span><span><i class="k-solid"></i>$\mathcal N(\mu,\sqrt\mu)$</span></div><div class="grid3" id="gridG2"></div>
+<h3>1. Buena desde $\mu\approx10$</h3>
+<p>Para $\mu\le1$ no se parecen en nada; con $\mu=10$ ya está cerca y con $\mu=100$ coinciden. Criterio práctico: asimetría $1/\sqrt\mu\lesssim0.3$, es decir $\mu\gtrsim10$ (o $\gtrsim20$ si importan las colas).</p>
+<h3>2. Cerca de $k=0$, la Gaussiana pone probabilidad en conteos negativos</h3>
+<p>La Poisson vive en $k\ge0$ y se amontona en $k=0$; la Gaussiana es simétrica y le asigna masa a $x&lt;0$: viola la no negatividad (y además es continua donde la Poisson es discreta).</p>
+<h3>3. La asimetría lo explica</h3>
+<p>$1/\sqrt\mu=10,\ 3.2,\ 1,\ 0.32,\ 0.1$: muy asimétrica para $\mu$ chico, casi simétrica en $\mu=100$, como en los paneles.</p>
+
+<details class="fold code-fold" id="g2-ej2-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+mus = [0.01, 0.1, 1, 10, 100]
+fig, axs = plt.subplots(1, 5, figsize=(18, 3.5))
+for mu, ax in zip(mus, axs):
+    lo = int(max(0, np.floor(mu - 5 * np.sqrt(mu))))
+    hi = int(np.ceil(mu + 5 * np.sqrt(mu))) + 1
+    k = np.arange(lo, max(hi, 4))
+    ax.bar(k, stats.poisson.pmf(k, mu), width=0.8, alpha=0.5)
+    x = np.linspace(min(-1, lo - 1), k[-1], 400)
+    ax.plot(x, stats.norm.pdf(x, mu, np.sqrt(mu)), "r-")
+    ax.set_title(f"mu = {mu}   skew = {1/np.sqrt(mu):.2f}")
+    print(mu, stats.norm.cdf(0, mu, np.sqrt(mu)))   # masa Gaussiana en x &lt; 0
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g2-ej3">
+<summary><h2>Ejercicio 3. Una Gaussiana al cuadrado: nace la $\chi^2$</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g2-ej3-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Sea $Z\sim\mathcal N(0,1)$ una Gaussiana estándar. La variable $Q=Z^{2}$ sigue una distribución chi-cuadrado con 1 grado de libertad, $\chi^2_1$.</p>
+<p>Generá $N=100\,000$ valores de $Z$, calculá $Q=Z^{2}$, histogramá y superponé la $\chi^2_1$.</p>
+<p><b>Preguntas:</b></p>
+<ol>
+<li>La densidad diverge en $Q\to0$. ¿Por qué? Pensá qué región de valores de $Z$ se “amontona” cerca de $Q=0$ al elevar al cuadrado. (Si conocés la fórmula de cambio de variables, verificá que la divergencia va como $1/\sqrt Q$.)</li>
+<li>Calculá la media y la varianza muestrales de $Q$. ¿Qué valores obtenés? Guardalos: van a reaparecer en el ejercicio siguiente.</li>
+<li>¿Qué fracción de los valores de $Q$ supera 1? ¿Y 4? ¿Cómo se relaciona esto con la probabilidad de que una Gaussiana estándar caiga a más de $1\sigma$ (o $2\sigma$) de cero? Esta conexión es la base del “test de $\chi^2$” que repasaremos más adelante.</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<div class="ctrl"><button id="rerunG3">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>$Q=Z^2$, Toy MC</span><span><i class="k-solid"></i>$\chi^2_1$</span></div><div class="fig"><svg id="figG3" role="img" aria-label="Histograma de Z al cuadrado con la chi cuadrado de un grado de libertad, que diverge en cero"></svg></div>
+<h3>1. Todo el intervalo $|Z|&lt;\epsilon$ cae en $Q&lt;\epsilon^2$</h3>
+<p>El cuadrado aplasta un entorno de $Z=0$, donde la Gaussiana es máxima, contra $Q=0$. Con $Q=z^2$, $|dQ/dz|=2|z|$ y hay dos raíces $\pm\sqrt Q$:</p>
+$$f_Q(Q)=2\cdot\frac{\varphi(\sqrt Q)}{2\sqrt Q}=\frac{e^{-Q/2}}{\sqrt{2\pi Q}}\;\propto\;\frac{1}{\sqrt Q}\quad(Q\to0)$$
+<h3>2. Media 1, varianza 2</h3>
+<div class="stats" id="statsG3a"></div>
+<p>$\langle Z^2\rangle=1$ y $\langle Z^4\rangle=3$, así que $\operatorname{Var}(Q)=3-1=2$.</p>
+<h3>3. Las colas de la $\chi^2_1$ son las de la Gaussiana</h3>
+<div class="stats" id="statsG3b"></div>
+<p>$Q&gt;1\iff|Z|&gt;1$ y $Q&gt;4\iff|Z|&gt;2$: la probabilidad de un $\chi^2_1$ mayor que $a^2$ es la de una Gaussiana a más de $a\sigma$.</p>
+
+<details class="fold code-fold" id="g2-ej3-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+N = 100_000
+Q = rng.standard_normal(N) ** 2
+
+print(Q.mean(), Q.var(ddof=1))                    # ~1, ~2
+print(np.mean(Q &gt; 1), 2 * stats.norm.sf(1))      # ~0.317
+print(np.mean(Q &gt; 4), 2 * stats.norm.sf(2))      # ~0.0455
+
+fig, ax = plt.subplots()
+ax.hist(Q, bins=60, range=(0, 6), density=True, alpha=0.5)
+x = np.linspace(0.01, 6, 400)
+ax.plot(x, stats.chi2.pdf(x, 1), "r-")
+ax.set_xlabel("Q"); ax.set_ylim(0, 2.8)
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g2-ej4">
+<summary><h2>Ejercicio 4. Suma de $n$ Gaussianas al cuadrado: $\chi^2$ con $n$ grados de libertad</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g2-ej4-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>Si $Z_1,\dots,Z_n$ son Gaussianas estándar independientes:</p>
+$$Q_n=\sum_{i=1}^{n}Z_i^{2}\sim\chi^2_n. \tag{3}$$
+<p>El parámetro $n$ se llama número de grados de libertad (dof).</p>
+<p>Para $n=1,2,3,5,10,30$, generá $N=100\,000$ realizaciones de $Q_n$, histogramá cada una y superponé $\chi^2_n$. Podés hacer una grilla de subplots o un único gráfico con todas las curvas.</p>
+<p><b>Preguntas:</b></p>
+<ol>
+<li>Verificá numéricamente que $\langle Q_n\rangle=n$ y $\operatorname{Var}(Q_n)=2n$. ¿Es consistente con lo que mediste en el ejercicio anterior para $n=1$?</li>
+<li>¿Dónde está el máximo (moda) de la $\chi^2$? Para $n\ge2$ la moda está en $n-2$: verificalo en tus histogramas. ¿Por qué esto implica que el valor “más típico” de un $\chi^2$ es un poco menor que su media?</li>
+<li>Observá cómo cambia la forma al crecer $n$: de divergente en 0 ($n=1$), a exponencial ($n=2$), a una campana cada vez más simétrica. ¿A qué distribución parece tender? (Spoiler: el próximo ejercicio.)</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<div class="ctrl"><button id="rerunG4">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-solid"></i>$\chi^2_n$</span><span><i class="k-line" style="border-color:var(--hi)"></i>moda $n-2$</span></div><div class="grid3" id="gridG4"></div>
+<h3>1. Media $n$, varianza $2n$</h3>
+<p>Son $n$ copias independientes de la $Q$ del Ejercicio 3: las medias (1) y las varianzas (2) se suman. Para $n=1$ es exactamente lo medido antes.</p>
+<h3>2. La moda queda por debajo de la media</h3>
+<p>La línea amarilla marca $n-2$ y coincide con el pico. La cola derecha es larga: los valores grandes, poco probables, tiran de la media hacia arriba sin mover el pico.</p>
+<h3>3. De divergente a campana</h3>
+<p>$n=1$ diverge, $n=2$ es una exponencial ($e^{-Q/2}/2$) y desde ahí la campana se vuelve cada vez más simétrica: tiende a una Gaussiana.</p>
+
+<details class="fold code-fold" id="g2-ej4-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+N = 100_000
+fig, axs = plt.subplots(2, 3, figsize=(13, 7))
+for n, ax in zip([1, 2, 3, 5, 10, 30], axs.flat):
+    Qn = (rng.standard_normal((N, n)) ** 2).sum(axis=1)
+    print(n, Qn.mean(), Qn.var(ddof=1))          # ~n, ~2n
+    xmax = n + 6 * np.sqrt(2 * n)
+    ax.hist(Qn, bins=50, range=(0, xmax), density=True, alpha=0.5)
+    x = np.linspace(0.01, xmax, 400)
+    ax.plot(x, stats.chi2.pdf(x, n), "r-")
+    if n &gt;= 2:
+        ax.axvline(n - 2, ls=":", c="k")          # moda
+    ax.set_title(f"n = {n}")
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
+<details class="ej" id="g2-ej5">
+<summary><h2>Ejercicio 5. Suma de muchas $\chi^2$: el círculo se cierra</h2></summary>
+<div class="ejb">
+
+<details class="fold consigna" id="g2-ej5-consigna" open>
+<summary>Consigna <span>(tocá para desplegar)</span></summary>
+<div class="body">
+<p>La $\chi^2$ también es estable bajo suma: si $Q_a\sim\chi^2_{n_a}$ y $Q_b\sim\chi^2_{n_b}$ son independientes, entonces $Q_a+Q_b\sim\chi^2_{n_a+n_b}$ (los grados de libertad se suman). ¿Podés justificarlo en una línea usando la definición del ejercicio anterior?</p>
+<h4>Parte (a)</h4>
+<p>Sumá $k=50$ variables $\chi^2_2$ independientes. Antes de graficar, respondé: ¿cuántos grados de libertad debería tener la $\chi^2$ resultante?</p>
+<p>Histogramá la suma y superponé dos curvas:</p>
+<ul>
+<li>la $\chi^2$ con los grados de libertad que predijiste,</li>
+<li>la Gaussiana con la media y el desvío que corresponden a esa $\chi^2$ (recordá: media $=\nu$, varianza $=2\nu$ para $\chi^2_\nu$).</li>
+</ul>
+<h4>Parte (b)</h4>
+<p><b>Preguntas:</b></p>
+<ol>
+<li>¿Las dos curvas superpuestas son distinguibles? ¿Por qué el TCL garantiza que una $\chi^2_\nu$ con $\nu$ grande es aproximadamente $\mathcal N(\nu,\sqrt{2\nu})$?</li>
+<li>Mirá la comparación en escala logarítmica: ¿de qué lado (cola izquierda o derecha) la Gaussiana subestima a la $\chi^2$? ¿Cómo se conecta con la asimetría residual de la $\chi^2$?</li>
+<li>Partimos de gaussianas, las elevamos al cuadrado ($\to\chi^2$), las sumamos ($\to\chi^2$ de más dof) y al sumar muchas ¡volvimos a la Gaussiana! ¿Qué teorema es el responsable de este regreso? ¿Y por qué en el camino de ida (Ejercicio 3) una sola transformación alcanzó para destruir la gaussianidad?</li>
+</ol>
+</div>
+</details>
+
+<div class="res">
+<span class="lbl">Resolución</span>
+<h3>Los grados de libertad se suman</h3>
+<p>$Q_a+Q_b$ es una suma de $n_a+n_b$ Gaussianas estándar al cuadrado, independientes: por definición es $\chi^2_{n_a+n_b}$. Con 50 $\chi^2_2$: $\nu=100$.</p>
+<h3>(a) $\chi^2_{100}$ y $\mathcal N(100,\sqrt{200})$</h3>
+<div class="ctrl"><button id="rerunG5">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>Suma de 50 $\chi^2_2$</span><span><i class="k-solid"></i>$\chi^2_{100}$</span><span><i class="k-line" style="border-color:var(--ink)"></i>$\mathcal N(100,\sqrt{200})$</span></div><div class="fig"><svg id="figG5" role="img" aria-label="Histograma de la suma con la chi cuadrado de 100 grados de libertad y la Gaussiana, casi superpuestas"></svg></div>
+<h3>(b) Iguales en el centro, distintas en las colas</h3>
+<p><b>1.</b> En escala lineal casi no se distinguen. Una $\chi^2_\nu$ es una suma de $\nu$ variables iid $Z_i^2$ con media 1 y varianza 2: el TCL da $\mathcal N(\nu,\sqrt{2\nu})$.</p>
+<div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-solid"></i>$\chi^2_{100}$</span><span><i class="k-line" style="border-color:var(--ink)"></i>Gaussiana</span></div><div class="fig"><svg id="figG5log" role="img" aria-label="Misma comparación en escala logarítmica: la chi cuadrado tiene la cola derecha más pesada"></svg></div>
+<div class="stats" id="statsG5"></div>
+<p><b>2.</b> La Gaussiana subestima la cola derecha y sobreestima la izquierda: queda asimetría residual $\sqrt{8/\nu}=0.28$. A $+3\sigma$ la $\chi^2$ tiene 2.5 veces más probabilidad que la Gaussiana.</p>
+<p class="note"><b>3.</b> El regreso lo produce el Teorema Central del Límite, que habla de sumas. Elevar al cuadrado es una transformación no lineal de una sola variable: no promedia nada, así que nada la protege de deformar la distribución.</p>
+
+<details class="fold code-fold" id="g2-ej5-codigo">
+<summary>Código Python <span>(tocá para desplegar)</span></summary>
+<div class="body"><div class="code"><button class="copy">Copiar</button><pre>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(seed=42)
+N, k = 100_000, 50
+nu = 2 * k                                        # 50 chi2_2 -&gt; chi2_100
+T = (rng.standard_normal((N, nu)) ** 2).sum(axis=1)
+print(T.mean(), T.var(ddof=1), stats.skew(T))     # ~100, ~200, ~0.28
+
+x = np.linspace(40, 170, 500)
+for escala in ["linear", "log"]:
+    fig, ax = plt.subplots()
+    ax.hist(T, bins=52, range=(40, 170), density=True, alpha=0.5)
+    ax.plot(x, stats.chi2.pdf(x, nu), "r-", label=r"$\chi^2_{100}$")
+    ax.plot(x, stats.norm.pdf(x, nu, np.sqrt(2 * nu)), "k--", label="Gauss")
+    ax.set_yscale(escala); ax.legend()
+
+# colas a +-3 sigma
+s = np.sqrt(2 * nu)
+print(stats.chi2.sf(nu + 3 * s, nu), stats.norm.sf(3))    # 3.4e-3 vs 1.3e-3
+print(stats.chi2.cdf(nu - 3 * s, nu), stats.norm.cdf(-3)) # 2.1e-4 vs 1.3e-3
+plt.show()</pre></div></div>
+</details>
+</div>
+</div>
+</details>
+
 </section>
 <section class="panel" id="guia-3" role="tabpanel" aria-labelledby="t-guia-3" hidden>
 <p class="gtitle">Guía 3 · Afianzando conceptos, parte 3</p>
@@ -1073,23 +1372,27 @@ function meanStd(gaps, dt) { const s = stats(gaps); return { m: s.m * dt, sd: Ma
 function drawCont(svg, h) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
-  const m = { l: 40, r: 10, t: 10, b: 30 }, ymax = h.ymax || 2.4, XM = h.X || X2, ys = h.ys || 0.5, xs = h.xs || 0.5, F = h.f || (v => LAM * Math.exp(-LAM * v));
-  const x = v => m.l + v / XM * (W - m.l - m.r), y = v => H - m.b - Math.min(v, ymax) / ymax * (H - m.t - m.b);
+  const m = { l: 40, r: 10, t: 10, b: 30 }, ymax = h.ymax || 2.4, X0 = h.X0 || 0, XM = h.X || X2, ys = h.ys || 0.5, xs = h.xs || 0.5, F = h.f || (v => LAM * Math.exp(-LAM * v));
+  const xd = h.xd != null ? h.xd : 1, yd = ys < 0.1 ? 2 : 1;
+  const x = v => m.l + (v - X0) / (XM - X0) * (W - m.l - m.r), y = v => H - m.b - Math.max(0, Math.min(v, ymax)) / ymax * (H - m.t - m.b);
   for (let v = 0; v <= ymax + 1e-9; v += ys) {
     el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': v ? .6 : 1 }, svg);
-    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(1);
+    el('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v.toFixed(yd);
   }
-  for (let v = 0; v <= XM + 1e-9; v += xs) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = v.toFixed(1);
-  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl;
+  for (let v = Math.ceil(X0 / xs - 1e-9) * xs; v <= XM + 1e-9; v += xs) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = v.toFixed(xd);
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl || '';
   h.c.forEach((n, i) => {
     if (!n) return;
-    const d = n / (h.N * h.w), x0 = h.off + i * h.w, x1 = Math.min(XM, x0 + h.w); if (x0 >= XM) return;
+    const d = n / (h.N * h.w), x0 = Math.max(X0, h.off + i * h.w), x1 = Math.min(XM, h.off + (i + 1) * h.w); if (x1 <= x0) return;
     el('rect', { x: x(x0) + .5, width: Math.max(1, x(x1) - x(x0) - 1), y: y(d), height: y(0) - y(d), fill: 'var(--bar)' }, svg);
+    if (h.noerr) return;
     const s = Math.sqrt(n) / (h.N * h.w), xc = x((x0 + x1) / 2);
     el('line', { x1: xc, x2: xc, y1: y(d + s), y2: y(Math.max(0, d - s)), stroke: 'var(--mute)', 'stroke-width': 1.1 }, svg);
   });
-  const pts = []; for (let i = 0; i <= 200; i++) { const v = i / 200 * XM; pts.push(`${x(v)},${y(F(v))}`); }
-  el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2.2 }, svg);
+  if (h.vline != null) el('line', { x1: x(h.vline), x2: x(h.vline), y1: m.t, y2: y(0), stroke: 'var(--hi)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, svg);
+  const curve = (f, st) => { const pts = []; for (let i = 0; i <= 240; i++) { const v = X0 + i / 240 * (XM - X0), fv = f(v); if (isFinite(fv) || fv === Infinity) pts.push(`${x(v)},${y(fv)}`); } el('polyline', { points: pts.join(' '), fill: 'none', ...st }, svg); };
+  curve(F, { stroke: 'var(--acc)', 'stroke-width': 2.2 });
+  if (h.f2) curve(h.f2, { stroke: 'var(--ink)', 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
 }
 const tile = (v, l) => `<div><b>${v}</b>${l}</div>`;
 let DT = 0.01, hB, hC;
@@ -1251,7 +1554,8 @@ const massFrom = (arr, step) => { const mp = new Map(); for (const v of arr) mp.
 const skellam = (d, a, b) => { let s = 0; for (let j = Math.max(0, -d); j < 400; j++) { const t = poiss(j + d, a) * poiss(j, b); s += t; if (j > b + 10 * Math.sqrt(b) + 20 && t < 1e-14) break; } return s; };
 const bar = (lab, f, val, mk) => `<div class="row"><span>${lab}</span><div class="tr"><div class="fl" style="width:${Math.min(100, f * 100).toFixed(1)}%"></div>${mk != null ? `<div class="mk" style="left:${(mk * 100).toFixed(1)}%"></div>` : ''}</div><span class="v">${val}</span></div>`;
 const FIGS = {};
-const fig = (id, kind, h) => { FIGS[id] = [kind, h]; (kind === 'c' ? drawCont : drawMass)($(id), h); };
+const DRAWK = { c: (a, b) => drawCont(a, b), m: (a, b) => drawMass(a, b), l: (a, b) => drawLog(a, b) };
+const fig = (id, kind, h) => { FIGS[id] = [kind, h]; DRAWK[kind]($(id), h); };
 
 function runE6a() {
   const M = 100, q = 0.02, R6 = 60000, c = new Array(10).fill(0); let n1 = 0;
@@ -1334,6 +1638,89 @@ function lazy(id) { if (LAZY[id] && !done[id]) { done[id] = 1; LAZY[id].forEach(
 [['rerunE6a', runE6a], ['rerunE6b', runE6b], ['rerunE7', runE7], ['rerunE8', runE8], ['rerunE9', runE9], ['rerunE10', runE10], ['rerunE11a', runE11a], ['rerunE11b', runE11b], ['rerunE11c', runE11c]]
   .forEach(([id, f]) => $(id).addEventListener('click', f));
 
+
+/* ---------- Guía 2 ---------- */
+let SPARE = null;
+function randn() { if (SPARE !== null) { const z = SPARE; SPARE = null; return z; } const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); SPARE = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v); }
+const gauss = (x, mu, s) => Math.exp(-0.5 * ((x - mu) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+const lgHalf = k => k % 2 === 0 ? LF[k / 2 - 1] : (m => LF[2 * m] + 0.5 * Math.log(Math.PI) - m * Math.log(4) - LF[m])((k - 1) / 2);
+const chi2 = (x, k) => x <= 0 ? (k === 1 ? Infinity : k === 2 ? 0.5 : 0) : Math.exp((k / 2 - 1) * Math.log(x) - x / 2 - (k / 2) * Math.LN2 - lgHalf(k));
+const nice = r => { const c = [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100]; return c.find(v => r / v <= 5) || 100; };
+function histOf(arr, lo, w, nb) { const c = new Array(nb).fill(0); for (const v of arr) { const i = Math.floor((v - lo) / w); if (i >= 0 && i < nb) c[i]++; } return c; }
+function drawLog(svg, h) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const m = { l: 48, r: 10, t: 10, b: 30 }, L0 = Math.log10(h.ymin), L1 = Math.log10(h.ymax);
+  const x = v => m.l + (v - h.X0) / (h.X1 - h.X0) * (W - m.l - m.r);
+  const y = v => { const l = v > 0 ? Math.log10(v) : -99; return H - m.b - (Math.min(Math.max(l, L0), L1) - L0) / (L1 - L0) * (H - m.t - m.b); };
+  for (let e = Math.ceil(L0); e <= L1; e++) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(10 ** e), y2: y(10 ** e), stroke: 'var(--line)', 'stroke-width': .6 }, svg);
+    el('text', { x: m.l - 6, y: y(10 ** e) + 4, 'text-anchor': 'end' }, svg).textContent = '10' + String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  }
+  for (let v = Math.ceil(h.X0 / h.xs) * h.xs; v <= h.X1 + 1e-9; v += h.xs) el('text', { x: x(v), y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = +v.toFixed(2);
+  el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = h.xl || '';
+  h.c.forEach((n, i) => { if (!n) return; const d = n / (h.N * h.w), x0 = h.off + i * h.w, x1 = x0 + h.w; if (x1 <= h.X0 || x0 >= h.X1) return;
+    el('rect', { x: x(x0) + .5, width: Math.max(1, x(x1) - x(x0) - 1), y: y(d), height: H - m.b - y(d), fill: 'var(--bar)' }, svg); });
+  const curve = (f, st) => { const pts = []; for (let i = 0; i <= 300; i++) { const v = h.X0 + i / 300 * (h.X1 - h.X0); pts.push(`${x(v)},${y(f(v))}`); } el('polyline', { points: pts.join(' '), fill: 'none', ...st }, svg); };
+  curve(h.f, { stroke: 'var(--acc)', 'stroke-width': 2.2 });
+  if (h.f2) curve(h.f2, { stroke: 'var(--ink)', 'stroke-width': 1.8, 'stroke-dasharray': '6 4' });
+}
+
+$('gridG1').innerHTML = Array.from({ length: 10 }, (_, i) => `<div class="fig"><div class="ttl">$n=${i + 1}$</div><svg id="figG1n${i + 1}" role="img" aria-label="Suma de ${i + 1} uniformes"></svg></div>`).join('');
+function runG1() {
+  for (let n = 1; n <= 10; n++) {
+    const N = 100000, S = new Float64Array(N); for (let e = 0; e < N; e++) { let s = 0; for (let i = 0; i < n; i++) s += Math.random(); S[e] = s; }
+    const w = n / 40, c = histOf(S, 0, w, 40), sg = Math.sqrt(n / 12), peak = Math.max(gauss(n / 2, n / 2, sg), Math.max(...c) / (N * w));
+    const ymax = peak * 1.12;
+    fig('figG1n' + n, 'c', { c, N, w, off: 0, X: n, f: v => gauss(v, n / 2, sg), ymax, ys: nice(ymax), xs: n <= 2 ? 0.5 : n <= 5 ? 1 : 2, xd: n <= 2 ? 1 : 0, noerr: true });
+  }
+  const N = 400000, S = new Float64Array(N); for (let e = 0; e < N; e++) S[e] = Math.random() + Math.random() + Math.random();
+  fig('figG1log', 'l', { c: histOf(S, 0, 0.05, 60), N, w: 0.05, off: 0, X0: -0.6, X1: 3.6, ymin: 1e-4, ymax: 2, xs: 0.5, f: v => gauss(v, 1.5, 0.5), xl: 'S₃' });
+}
+$('gridG2').innerHTML = [0.01, 0.1, 1, 10, 100].map((mu, i) => `<div class="fig"><div class="ttl">$\\mu=${mu}$</div><svg id="figG2m${i}" role="img" aria-label="Poisson de media ${mu} con su Gaussiana"></svg><div class="cap" id="capG2m${i}"></div></div>`).join('');
+function runG2() {
+  [0.01, 0.1, 1, 10, 100].forEach((mu, i) => {
+    const sq = Math.sqrt(mu), a = mu - 5 * sq, lo = a < 0 ? Math.floor(Math.min(-1, a)) - 0.5 : Math.floor(a) - 0.5, hi = Math.max(3, Math.ceil(mu + 5 * sq)) + 0.5;
+    const bars = []; for (let k = Math.max(0, Math.ceil(lo)); k <= hi; k++) bars.push([k, poiss(k, mu), 0]);
+    const line = []; for (let j = 0; j <= 300; j++) { const v = lo + j / 300 * (hi - lo); line.push([v, gauss(v, mu, sq)]); }
+    const ymax = Math.max(...bars.map(b => b[1])) * 1.2;
+    fig('figG2m' + i, 'm', { bars, line, solid: true, x0: lo, x1: hi, ymax, ys: nice(ymax), xs: nice(hi - lo), xl: 'k' });
+    const pneg = 0.5 * erfc(sq / Math.SQRT2);
+    $('capG2m' + i).textContent = `asimetría ${(1 / sq).toFixed(2)} · masa gaussiana en x < 0: ${pneg < 1e-4 ? pneg.toExponential(1) : pneg.toFixed(3)}`;
+  });
+}
+function erfc(x) { const t = 1 / (1 + 0.5 * Math.abs(x)), r = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? r : 2 - r; }
+function runG3() {
+  const N = 100000, Q = new Float64Array(N); let a1 = 0, a4 = 0;
+  for (let i = 0; i < N; i++) { const z = randn(); Q[i] = z * z; if (Q[i] > 1) a1++; if (Q[i] > 4) a4++; }
+  const st = stats(Q);
+  $('statsG3a').innerHTML = tile(st.m.toFixed(3), 'media (1)') + tile(st.v.toFixed(3), 'varianza (2)');
+  $('statsG3b').innerHTML = tile((a1 / N).toFixed(4), 'P(Q > 1) · P(|Z| > 1) = 0.3173') + tile((a4 / N).toFixed(4), 'P(Q > 4) · P(|Z| > 2) = 0.0455');
+  fig('figG3', 'c', { c: histOf(Q, 0, 0.1, 60), N, w: 0.1, off: 0, X: 6, f: v => chi2(v, 1), ymax: 2.8, ys: 0.5, xs: 1, xd: 0, xl: 'Q' });
+}
+const NG4 = [1, 2, 3, 5, 10, 30];
+$('gridG4').innerHTML = NG4.map(n => `<div class="fig"><div class="ttl">$n=${n}$</div><svg id="figG4n${n}" role="img" aria-label="Chi cuadrado con ${n} grados de libertad"></svg><div class="cap" id="capG4n${n}"></div></div>`).join('');
+function runG4() {
+  NG4.forEach(n => {
+    const N = 100000, Q = new Float64Array(N); for (let e = 0; e < N; e++) { let s = 0; for (let i = 0; i < n; i++) { const z = randn(); s += z * z; } Q[e] = s; }
+    const st = stats(Q), X = Math.round(n + 6 * Math.sqrt(2 * n)), w = X / 50, c = histOf(Q, 0, w, 50);
+    let pk = Math.max(...c) / (N * w); for (let j = 1; j <= 100; j++) { const v = chi2(j / 100 * X, n); if (isFinite(v)) pk = Math.max(pk, v); }
+    const ymax = Math.min(n === 1 ? 1.2 : 9, pk * 1.12);
+    fig('figG4n' + n, 'c', { c, N, w, off: 0, X, f: v => chi2(v, n), ymax, ys: nice(ymax), xs: nice(X), xd: 0, vline: n >= 2 ? n - 2 : null, xl: 'Q' });
+    $('capG4n' + n).textContent = `media ${st.m.toFixed(2)} (${n}) · var ${st.v.toFixed(2)} (${2 * n})`;
+  });
+}
+function runG5() {
+  const N = 100000, T = new Float64Array(N), s = Math.sqrt(200); let r3 = 0, l3 = 0;
+  for (let e = 0; e < N; e++) { let t = 0; for (let i = 0; i < 50; i++) t += -2 * Math.log(1 - Math.random()); T[e] = t; if (t > 100 + 3 * s) r3++; if (t < 100 - 3 * s) l3++; }
+  const c = histOf(T, 40, 2.5, 52), fc = v => chi2(v, 100), fg = v => gauss(v, 100, s);
+  fig('figG5', 'c', { c, N, w: 2.5, off: 40, X0: 40, X: 170, f: fc, f2: fg, ymax: 0.032, ys: 0.01, xs: 20, xd: 0, xl: 'suma' });
+  fig('figG5log', 'l', { c, N, w: 2.5, off: 40, X0: 40, X1: 170, ymin: 1e-6, ymax: 0.05, xs: 20, f: fc, f2: fg, xl: 'suma' });
+  $('statsG5').innerHTML = tile((r3 / N).toExponential(1), 'P(> ν + 3σ) · χ² 3.4e-3, Gauss 1.3e-3') + tile((l3 / N).toExponential(1), 'P(< ν − 3σ) · χ² 2.1e-4, Gauss 1.3e-3');
+}
+Object.assign(LAZY, { 'g2-ej1': [runG1], 'g2-ej2': [runG2], 'g2-ej3': [runG3], 'g2-ej4': [runG4], 'g2-ej5': [runG5] });
+[['rerunG1', runG1], ['rerunG3', runG3], ['rerunG4', runG4], ['rerunG5', runG5]].forEach(([id, f]) => $(id).addEventListener('click', f));
+
 /* ---------- tabs + hash ---------- */
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function show(id, scroll) {
@@ -1358,7 +1745,7 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); drawFano(); for (const id in FIGS) { const [k, h] = FIGS[id]; (k === 'c' ? drawCont : drawMass)($(id), h); } }
+function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); drawFano(); for (const id in FIGS) { const [k, h] = FIGS[id]; DRAWK[k]($(id), h); } }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); lazy(d.id); redraw(); } }));
 const ro = new ResizeObserver(redraw);
 ro.observe(document.querySelector('main'));
