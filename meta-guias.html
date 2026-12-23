@@ -58,7 +58,16 @@ table.t th{font-weight:500}
 .res>.lbl{font-size:14px}
 .fig{margin:18px 0 8px}
 .fig svg{display:block;width:100%;height:280px}
-#figU{height:230px}
+.uwrap{overflow-x:auto;margin:14px 0 22px}
+.uwrap:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ut{border-collapse:collapse;width:100%;min-width:860px;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.ut th,.ut td{height:38px;padding:0;text-align:center;border:1px solid #4a4a47}
+.ut th{font-weight:500;color:var(--mute);border:0}
+.ut .ok{background:var(--hi);color:#141414;font-weight:700}
+.ut .no{background:#4a1f17;color:#ffb3a3}
+.ut .k{border:0;font-size:17px;font-weight:700}
+.ut .more{border:0;color:var(--mute)}
+.k-ok,.k-no{width:14px;height:14px}.k-ok{background:var(--hi)}.k-no{background:#4a1f17;border:1px solid #ffb3a3}
 #figBin{height:210px}
 #figPh{height:200px}
 :root{--c1:#4ea8ff}
@@ -179,8 +188,9 @@ $$P(k\mid n,p)=\binom{n}{k}\,p^{k}(1-p)^{n-k}. \tag{1}$$
 <div class="res">
 <h3>(a) Simulación</h3>
 <p>Cada ensayo sortea $u_i\sim\mathcal U(0,1)$ y es éxito si $u_i&lt;p$, porque eso pasa con probabilidad $p$. $k$ cuenta los éxitos de los $n=20$ ensayos.</p>
-<div class="fig"><svg id="figU" role="img" aria-label="Veinte valores u sorteados sobre el intervalo de 0 a 1; los que caen antes de p = 0.3 son éxitos"></svg></div>
-<div class="ctrl"><button id="rerunU">Sortear otro experimento</button></div>
+<div class="ctrl"><button id="genU">Generar N = 10 000 experimentos</button></div>
+<div class="key"><span><i class="k-ok"></i>$u_i&lt;0.3$: éxito</span><span><i class="k-no"></i>$u_i&gt;0.3$: fracaso</span></div>
+<div class="uwrap" tabindex="0" role="region" aria-label="Primeros tres experimentos, con sus veinte valores sorteados"><table class="ut" id="tabU"></table></div>
 <p>Lo esperado:</p>
 $$\langle k\rangle=np=6,\qquad \operatorname{Var}(k)=np(1-p)=4.2$$
 <div class="stats" id="statsA"></div>
@@ -1768,45 +1778,38 @@ function draw(svg, d) {
   el('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end' }, svg).textContent = 'k';
 }
 
-/* ---------- ilustración (a): u ~ U(0,1) ---------- */
-let US = [];
-function sortU() { US = Array.from({ length: 20 }, Math.random); drawU(); }
-function drawU() {
-  const svg = $('figU'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
-  const P = 0.3, m = 14, x = u => m + u * (W - 2 * m), bt = 22, bh = 56, sy = 168;
-  // banda [0,1]
-  el('rect', { x: x(0), y: bt, width: x(P) - x(0), height: bh, fill: 'var(--hi)' }, svg);
-  el('rect', { x: x(P), y: bt, width: x(1) - x(P), height: bh, fill: 'var(--plane)', stroke: 'var(--line)' }, svg);
-  const lab = (t, xx, y, a, f) => { const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
-  lab('éxito: u < p', x(0) + 6, bt - 7, 'start', 'var(--hi)');
-  lab('fracaso: u ≥ p', x(1) - 6, bt - 7, 'end');
-  [[0, '0'], [P, 'p = 0.3'], [1, '1']].forEach(([u, t]) => {
-    el('line', { x1: x(u), x2: x(u), y1: bt + bh, y2: bt + bh + 6, stroke: 'var(--mute)' }, svg);
-    lab(t, x(u), bt + bh + 19, u === 0 ? 'start' : u === 1 ? 'end' : 'middle');
-  });
-  // casilleros de los 20 ensayos
-  const g = 4, sz = Math.min(30, (W - 2 * m - 19 * g) / 20), x0 = (W - (20 * sz + 19 * g)) / 2;
-  const k = US.filter(u => u < P).length;
-  US.forEach((u, i) => {
-    const ok = u < P, cx = x0 + i * (sz + g) + sz / 2, dy = bt + 8 + (i % 5) * (bh - 16) / 4;
-    el('line', { x1: x(u), y1: dy, x2: cx, y2: sy, stroke: ok ? 'var(--hi)' : 'var(--mute)', 'stroke-width': 1, opacity: ok ? .7 : .3 }, svg);
-    el('circle', { cx: x(u), cy: dy, r: 3.6, fill: ok ? '#141414' : 'var(--ink)' }, svg);
-    el('rect', { x: cx - sz / 2, y: sy, width: sz, height: sz, rx: 3, fill: ok ? 'var(--hi)' : 'var(--bg)', stroke: ok ? 'var(--hi)' : 'var(--line)' }, svg);
-    if (sz >= 14) lab(ok ? '1' : '0', cx, sy + sz / 2 + 4, 'middle', ok ? '#141414' : 'var(--mute)');
-  });
-  const t = lab(`k = ${k} éxitos de 20`, W / 2, sy + sz + 24, 'middle', 'var(--ink)'); t.style.fontSize = '15px';
-}
-$('rerunU').addEventListener('click', sortU);
-
 /* ---------- (a)/(b) ---------- */
 let NA = 10000, dataB;
-function runA() {
-  const n = 20, p = 0.3, k = simBernoulli(NA, n, p), s = stats(k);
+// filas de la tabla: se muestran sólo los primeros experimentos (valores truncados, para que 0.2996 no se lea 0.30)
+function tablaU(filas) {
+  const us = Array.from({ length: 20 }, (_, i) => i);
+  $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i}</sub></th>`).join('')}<th scope="col">k</th></tr>` +
+    [0, 1, 2].map(e => `<tr><th scope="row">${e + 1}</th>` + us.map(i => {
+      if (!filas) return '<td></td>';
+      const u = filas[e][i]; return `<td class="${u < 0.3 ? 'ok' : 'no'}">${(Math.floor(u * 100) / 100).toFixed(2)}</td>`;
+    }).join('') + `<td class="k">${filas ? filas[e].filter(u => u < 0.3).length : ''}</td></tr>`).join('') +
+    (filas ? '<tr><td class="more">⋮</td><td class="more" colspan="21">y 9 997 filas más</td></tr>' : '');
+}
+// (a): N = 10 000 filas de 20 uniformes; los mismos k alimentan el histograma de (b)
+function genA() {
+  const N = 10000, filas = [], k = new Int32Array(N);
+  for (let e = 0; e < N; e++) {
+    const f = Array.from({ length: 20 }, Math.random);
+    k[e] = f.filter(u => u < 0.3).length; if (e < 3) filas.push(f);
+  }
+  const s = stats(k); tablaU(filas);
   $('statsA').innerHTML =
     `<div><b>${s.m.toFixed(3)}</b>media (6)</div>` +
     `<div><b>${s.v.toFixed(3)}</b>varianza (4.2)</div>` +
-    `<div><b>${NA.toLocaleString('es-AR')}</b>experimentos</div>`;
+    `<div><b>${N.toLocaleString('es-AR')}</b>experimentos</div>`;
+  NA = N; document.querySelectorAll('[data-n]').forEach(o => o.setAttribute('aria-pressed', +o.dataset.n === N));
+  histB(k);
+}
+tablaU();
+$('genU').addEventListener('click', genA);
+function runA() { histB(simBernoulli(NA, 20, 0.3)); }
+function histB(k) {
+  const n = 20, p = 0.3;
   const bin = Array.from({ length: n + 1 }, (_, j) => binom(j, n, p));
   const mc = hist(k, n);
   dataB = { mc, bin, N: NA, kmax: 16, ymax: Math.max(0.22, ...mc.map((f, j) => f + Math.sqrt(f * (1 - f) / NA))) * 1.05 };
@@ -2435,7 +2438,7 @@ document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', asyn
 }));
 
 /* ---------- boot ---------- */
-function redraw() { drawU(); drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); drawFano(); for (const id in FIGS) { const [k, h] = FIGS[id]; DRAWK[k]($(id), h); } }
+function redraw() { drawBin(); dataB && draw($('figB'), dataB); dataC.forEach((d, i) => draw($('figC' + i), d)); hB && drawCont($('figE2b'), hB); hC && drawCont($('figE2c'), hC); dataE3.forEach((d, i) => draw($('figE3' + i), d)); drawPh(); dataE4 && draw($('figE4'), dataE4); dataE5.forEach(o => draw($('figE5' + o.N), o.d)); drawFano(); for (const id in FIGS) { const [k, h] = FIGS[id]; DRAWK[k]($(id), h); } }
 document.querySelectorAll('.ej').forEach(d => d.addEventListener('toggle', () => { if (d.open) { history.replaceState(null, '', '#' + d.id); lazy(d.id); redraw(); } }));
 document.querySelectorAll('.sol').forEach(d => d.addEventListener('toggle', () => { if (d.open) redraw(); }));
 const ro = new ResizeObserver(redraw);
@@ -2443,7 +2446,7 @@ ro.observe(document.querySelector('main'));
 try {
   renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
 } catch (e) { console.warn(e); }
-sortU(); sortBin(); runA(); runC(); runE2(); runE3(); sortPh(); runE4(); runE5a(); runE5b(); route();
+sortBin(); runA(); runC(); runE2(); runE3(); sortPh(); runE4(); runE5a(); runE5b(); route();
 }
 </script>
 </body>
