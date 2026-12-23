@@ -341,8 +341,8 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <div class="key"><span><i class="k-ok"></i>$u_i&lt;\lambda\,\delta t$: hay evento</span><span><i class="k-no"></i>$u_i&gt;\lambda\,\delta t$: no hay evento</span></div>
 <div class="fig"><svg id="figBin" role="img" aria-label="Veinte bines de tiempo con el valor u sorteado en cada uno; los bines con evento están marcados y los corchetes indican cada tiempo de espera entre eventos consecutivos"></svg>
 <div class="cap">Ventana de 2 s con $\delta t=0.1$ s ($\lambda\,\delta t=0.2$) para que se vean los bines; la simulación usa $\delta t=0.01$ s.</div></div>
-<div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 <div class="stats" id="statsE2a"></div>
+<div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 
 <h4>¿Por qué $\delta t\ll1/\lambda$?</h4>
 <p>Un experimento de Bernoulli admite a lo sumo un evento por bin, y $\Delta t$ sólo toma múltiplos de $\delta t$. La espera resulta geométrica, no exponencial:</p>
@@ -1937,7 +1937,7 @@ function drawBin() {
   }
   svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.style.height = y + 'px';
 }
-$('rerunBin').addEventListener('click', sortBin);
+$('rerunBin').addEventListener('click', () => { sortBin(); runE2(); });
 
 /* ---------- Ej. 2 ---------- */
 const LAM = 2, TT = 5000, W2 = 0.1, X2 = 3;
@@ -1990,7 +1990,7 @@ function runE2b(base) {
 }
 function runE2() {
   const r = simProc(0.01);
-  $('statsE2a').innerHTML = tile(r.n.toLocaleString('es-AR'), 'eventos (λT = 10 000)') + tile(((r.n - 10000) / 100).toFixed(2), 'desvío en σ = √(λT)');
+  $('statsE2a').innerHTML = tile(r.n.toLocaleString('es-AR'), 'eventos en la simulación completa de 5000 s (λT = 10 000)') + tile(((r.n - 10000) / 100).toFixed(2), 'desvío en σ = √(λT)');
   runE2b(r);
   const k = Math.round(1 / LAM / 0.01), res = r.gaps.filter(j => j > k).map(j => j - k), ms = meanStd(res, 0.01);
   $('statsE2c').innerHTML = tile((res.length / r.gaps.length).toFixed(3), 'fracción con Δt > 1/λ (e⁻¹ = 0.368)') + tile(ms.m.toFixed(3), 'media residual') + tile(ms.sd.toFixed(3), 'desvío residual');
