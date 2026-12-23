@@ -60,12 +60,13 @@ table.t th{font-weight:500}
 .fig svg{display:block;width:100%;height:280px}
 .uwrap{overflow-x:auto;margin:14px 0 22px}
 .uwrap:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.ut{border-collapse:collapse;width:100%;min-width:860px;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.ut{border-collapse:collapse;width:100%;min-width:890px;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
 .ut th,.ut td{height:38px;padding:0;text-align:center;border:1px solid #4a4a47}
 .ut th{font-weight:500;color:var(--mute);border:0}
 .ut .ok{background:var(--hi);color:#141414;font-weight:700}
 .ut .no{background:#4a1f17;color:#ffb3a3}
-.ut .k{border:0;font-size:17px;font-weight:700}
+.ut .kh{width:84px;color:var(--hi);font-weight:700}
+.ut .k{font-size:18px;font-weight:700;color:var(--hi);border-left:3px solid var(--hi)}
 .ut .more{border:0;color:var(--mute)}
 .k-ok,.k-no{width:14px;height:14px}.k-ok{background:var(--hi)}.k-no{background:#4a1f17;border:1px solid #ffb3a3}
 #figBin{height:210px}
@@ -1783,7 +1784,7 @@ let NA = 10000, dataB;
 // filas de la tabla: se muestran sólo los primeros experimentos (valores truncados, para que 0.2996 no se lea 0.30)
 function tablaU(filas) {
   const us = Array.from({ length: 20 }, (_, i) => i);
-  $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i}</sub></th>`).join('')}<th scope="col">k</th></tr>` +
+  $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i}</sub></th>`).join('')}<th scope="col" class="kh">Éxitos (k)</th></tr>` +
     [0, 1, 2].map(e => `<tr><th scope="row">${e + 1}</th>` + us.map(i => {
       if (!filas) return '<td></td>';
       const u = filas[e][i]; return `<td class="${u < 0.3 ? 'ok' : 'no'}">${(Math.floor(u * 100) / 100).toFixed(2)}</td>`;
