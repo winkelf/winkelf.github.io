@@ -92,6 +92,7 @@ table.t th{font-weight:500}
 .k-ok,.k-no{width:14px;height:14px}.k-ok{background:var(--hi)}.k-no{background:#4a1f17;border:1px solid #ffb3a3}
 #figBin .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 #figPh{height:200px}
+#figInc{height:84px}
 :root{--c1:#4ea8ff}
 .k-c1{width:22px;border-top:3px solid var(--c1)}.k-c2{width:22px;border-top:3px solid var(--hi)}.k-c3{width:22px;border-top:3px solid var(--acc)}
 table.tb{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px;margin:10px 0}
@@ -515,9 +516,11 @@ $$N_{\text{det}}\sim\text{Poisson}(\varepsilon\mu). \tag{6}$$
 <summary>Resolución</summary>
 <div class="res">
 <h3>(a) Dos sorteos por exposición</h3>
-<p>Primero cuántos fotones llegan; después, un Bernoulli de probabilidad $\varepsilon$ por cada uno.</p>
-<div class="fig"><svg id="figPh" role="img" aria-label="Fotones incidentes de una exposición; los detectados llegan al detector y los perdidos no"></svg></div>
+<p>Simulamos 1 exposición, el número de fotones que inciden fluctúa como una Poisson de $\mu=20$.</p>
+<div class="fig"><svg id="figInc" role="img" aria-label="Fotones que inciden en una exposición"></svg></div>
 <div class="ctrl"><button id="rerunPh">Sortear otra exposición</button></div>
+<p>Después, un Bernoulli de probabilidad $\varepsilon$ por cada fotón.</p>
+<div class="fig"><svg id="figPh" role="img" aria-label="Fotones incidentes de una exposición; los detectados llegan al detector y los perdidos no"></svg></div>
 
 <h4>Por qué da Poisson$(\varepsilon\mu)$</h4>
 $$P(N_{\text{det}}=d)=\sum_{n\ge d}\frac{e^{-\mu}\mu^{n}}{n!}\binom{n}{d}\varepsilon^{d}(1-\varepsilon)^{n-d}=\frac{e^{-\mu}(\varepsilon\mu)^{d}}{d!}\underbrace{\sum_{m\ge0}\frac{[\mu(1-\varepsilon)]^{m}}{m!}}_{e^{\mu(1-\varepsilon)}}=\frac{e^{-\varepsilon\mu}(\varepsilon\mu)^{d}}{d!}$$
@@ -2040,14 +2043,17 @@ function rbinom(n, p) { let k = 0; for (let i = 0; i < n; i++) if (Math.random()
 const MU4 = 20, EPS = 0.3, N4 = 100000, K4 = 34;
 let PH = [];
 function sortPh() { const n = rpois(MU4); PH = Array.from({ length: n }, () => Math.random() < EPS); drawPh(); }
-function drawPh() {
-  const svg = $('figPh'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+// la misma exposición dos veces: sólo los fotones que inciden, y después cuáles se detectan
+function drawPh() { drawFot($('figInc'), false); drawFot($('figPh'), true); }
+function drawFot(svg, det) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
   const n = PH.length, m = 14, step = (W - 2 * m) / Math.max(n, 1), r = Math.max(2.5, Math.min(7, step * .32)), py = 40, dy = 128;
   const lab = (t, xx, y, a, f) => { const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
-  el('rect', { x: m, y: dy, width: W - 2 * m, height: 18, rx: 3, fill: 'var(--plane)', stroke: 'var(--line)' }, svg);
+  if (det) el('rect', { x: m, y: dy, width: W - 2 * m, height: 18, rx: 3, fill: 'var(--plane)', stroke: 'var(--line)' }, svg);
   const d = PH.filter(Boolean).length;
-  PH.forEach((ok, i) => {
+  PH.forEach((hit, i) => {
+    const ok = det && hit;
     const cx = m + (i + .5) * step;
     if (ok) {
       el('line', { x1: cx, x2: cx, y1: py + r, y2: dy, stroke: 'var(--hi)', 'stroke-width': 1.5 }, svg);
@@ -2056,6 +2062,7 @@ function drawPh() {
     el('circle', { cx, cy: py, r, fill: ok ? 'var(--hi)' : 'none', stroke: ok ? 'var(--hi)' : 'var(--ink)', 'stroke-width': 1.4 }, svg);
   });
   lab(`N_fot = ${n} fotones incidentes`, m, 18, 'start', 'var(--ink)');
+  if (!det) return;
   lab('detector', W - m, dy - 6, 'end');
   lab(`N_det = ${d} detectados (ε = ${EPS})`, m, dy + 42, 'start', 'var(--hi)');
 }
