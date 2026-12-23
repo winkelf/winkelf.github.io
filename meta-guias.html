@@ -583,18 +583,13 @@ plt.show()</pre></div></div>
 <summary><h2>Ejercicio 5. Fluctuaciones estadísticas y factor de Fano</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej5-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Ambas preguntas retoman el Ejercicio 1 (Bernoulli → Binomial → Poisson).</p>
+
+<div class="inciso">
 <p><b>Pregunta (sobre la parte (b) del Ejercicio 1):</b> ¿el acuerdo entre el histograma y la pmf mejora o empeora si bajás $N$ a 100? ¿Cómo escalean las fluctuaciones relativas de cada bin con $N$? Cuidado con la interpretación: ¿cambia la distribución de fondo de la que muestreás, o solo la dispersión de una realización particular alrededor de ella? (Es la distinción entre sesgo y varianza: acá el histograma es insesgado, y lo único que crece al bajar $N$ es la varianza de muestreo, $\propto 1/\sqrt N$.)</p>
-<p><b>Pregunta (sobre la parte (c) del Ejercicio 1):</b> para cada fila de la tabla, calculá la varianza muestral de $k$ y compará con la media, que fijamos en $\mu=6$. ¿Hacia qué valor tiende la varianza a medida que $p\to0$? Una Poisson tiene varianza igual a su media, mientras que la Binomial tiene varianza $np(1-p)=\mu(1-p)$. El cociente entre la varianza y la media (el factor de Fano) vale entonces 1 para la Poisson pero $1-p$ para la Binomial. Con esto en mente: si te dan una muestra de conteos y observás que su varianza es sensiblemente menor que su media, ¿qué te dice eso sobre el mecanismo que los generó? ¿Podría haber sido un proceso de Poisson, o hay algo en el proceso que “limita” la fluctuación?</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej5-1">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-
 <h3>Pregunta 1: bajar $N$ agrega ruido, no sesgo</h3>
 <div class="ctrl"><button id="rerunE5a">Volver a simular</button></div>
 <div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Binomial$(20,\,0.3)$</span></div>
@@ -603,7 +598,15 @@ plt.show()</pre></div></div>
 $$\frac{\sigma_{\hat P_k}}{P_k}=\sqrt{\frac{1-P_k}{N\,P_k}}\;\propto\;\frac{1}{\sqrt N}$$
 <p>Medido con 300 histogramas independientes por cada $N$, para el bin $k=6$:</p>
 <div class="bars fl2" id="barsE5a"></div>
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<p><b>Pregunta (sobre la parte (c) del Ejercicio 1):</b> para cada fila de la tabla, calculá la varianza muestral de $k$ y compará con la media, que fijamos en $\mu=6$. ¿Hacia qué valor tiende la varianza a medida que $p\to0$? Una Poisson tiene varianza igual a su media, mientras que la Binomial tiene varianza $np(1-p)=\mu(1-p)$. El cociente entre la varianza y la media (el factor de Fano) vale entonces 1 para la Poisson pero $1-p$ para la Binomial. Con esto en mente: si te dan una muestra de conteos y observás que su varianza es sensiblemente menor que su media, ¿qué te dice eso sobre el mecanismo que los generó? ¿Podría haber sido un proceso de Poisson, o hay algo en el proceso que “limita” la fluctuación?</p>
+<details class="sol" id="g1-ej5-2">
+<summary>Resolución</summary>
+<div class="res">
 <h3>Pregunta 2: el factor de Fano delata a la Binomial</h3>
 <div class="ctrl"><button id="rerunE5b">Volver a simular</button></div>
 <div class="stats" id="statsE5b"></div>
@@ -611,6 +614,9 @@ $$\frac{\sigma_{\hat P_k}}{P_k}=\sqrt{\frac{1-P_k}{N\,P_k}}\;\propto\;\frac{1}{\
 <div class="fig"><svg id="figFano" role="img" aria-label="Factor de Fano en función de p, en escala logarítmica: la Binomial sube como 1 menos p hacia el valor 1 de la Poisson"></svg></div>
 <p>La media es 6 en todas las filas y la varianza sube hacia 6 cuando $p\to0$: Fano $=1-p\to1$.</p>
 <p class="note">Varianza sensiblemente menor que la media (Fano $&lt;1$) descarta un Poisson: algo acota la fluctuación. Por ejemplo, un número máximo de ensayos (la Binomial no puede pasar de $n$), tiempo muerto en un detector o eventos que se excluyen entre sí.</p>
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej5-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -635,43 +641,60 @@ for n, p in [(12, 0.5), (60, 0.1), (600, 0.01), (6000, 0.001)]:
     print(n, p, k.mean(), k.var(ddof=1), k.var(ddof=1) / k.mean(), 1 - p)</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej6">
 <summary><h2>Ejercicio 6. Dado el número de eventos, los tiempos son uniformes</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej6-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Esto parte del Ejercicio 2 (proceso de Poisson “desde los ladrillos”). En esa construcción, la probabilidad de que ocurra un evento es la misma para todos los subintervalos: ningún lugar de $[0,T]$ está privilegiado. Entonces, si sabés que en total cayó un evento, ¿en cuál de los subintervalos está? Como todos eran igualmente probables, está en cualquiera con igual chance, es decir, su posición es uniforme en $[0,T]$. Con $n$ eventos, el mismo razonamiento aplicado a cada uno (y son independientes) sugiere que, condicionado a que hubo $n$ eventos, sus tiempos se distribuyen como $n$ puntos uniformes en $[0,T]$.</p>
 <p>Verificá esta propiedad por Monte Carlo:</p>
-<ol>
-<li>Corré muchas realizaciones del proceso y quedate solo con aquellas en las que ocurrió exactamente un evento. Histogramá la posición de ese único evento. ¿Es compatible con una Uniforme$(0,T)$?</li>
-<li>Esta propiedad habilita una simulación mucho más rápida, sin recorrer $M$ bines. Sorteá directamente el número total de eventos $N_{\text{ev}}\sim\text{Poisson}(\lambda T)$, tirá $N_{\text{ev}}$ tiempos $\sim$ Uniforme$(0,T)$, ordenálos y calculá los $\Delta t$. Comprobá que el histograma de $\Delta t$ es indistinguible del que obtuviste en el Ejercicio 2.</li>
-<li>(Opcional) La deducción analítica para un evento: mostrá que
-$$P(\text{el evento está en }[0,t]\mid N_{[0,T]}=1)=\frac{\lambda t\,e^{-\lambda t}\cdot e^{-\lambda(T-t)}}{\lambda T\,e^{-\lambda T}}=\frac{t}{T},$$
-que es la acumulada de una Uniforme$(0,T)$. Notá que $\lambda$ se cancela: la posición no depende de la tasa.</li>
-</ol>
-</div>
-</details>
 
+<div class="inciso">
+<ol start="1">
+<li>Corré muchas realizaciones del proceso y quedate solo con aquellas en las que ocurrió exactamente un evento. Histogramá la posición de ese único evento. ¿Es compatible con una Uniforme$(0,T)$?</li>
+</ol>
+<details class="sol" id="g1-ej6-1">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
 <h3>1. Realizaciones con un solo evento</h3>
 <p>Ventana corta, $T=1$ s con $\lambda=2$ y $\delta t=0.01$ s, para que “exactamente un evento” sea frecuente: $P(N=1)=\lambda T e^{-\lambda T}=0.27$.</p>
 <div class="ctrl"><button id="rerunE6a">Volver a simular</button></div><div class="stats" id="statsE6a"></div><div class="key"><span><i class="k-bar"></i>Posición del único evento</span><span><i class="k-solid"></i>Uniforme$(0,1)$</span></div><div class="fig"><svg id="figE6a" role="img" aria-label="Histograma de la posición del único evento, plano"></svg></div>
 <p>El histograma es plano dentro de las barras de error: ningún bin está privilegiado.</p>
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<ol start="2">
+<li>Esta propiedad habilita una simulación mucho más rápida, sin recorrer $M$ bines. Sorteá directamente el número total de eventos $N_{\text{ev}}\sim\text{Poisson}(\lambda T)$, tirá $N_{\text{ev}}$ tiempos $\sim$ Uniforme$(0,T)$, ordenálos y calculá los $\Delta t$. Comprobá que el histograma de $\Delta t$ es indistinguible del que obtuviste en el Ejercicio 2.</li>
+</ol>
+<details class="sol" id="g1-ej6-2">
+<summary>Resolución</summary>
+<div class="res">
 <h3>2. Simulación rápida: Poisson + uniformes</h3>
 <p>$N_{\text{ev}}\sim\text{Poisson}(10^4)$ tiempos uniformes en $[0,5000]$, ordenados. Sin recorrer $5\times10^5$ bines:</p>
 <div class="ctrl"><button id="rerunE6b">Volver a simular</button></div><div class="stats" id="statsE6b"></div><div class="key"><span><i class="k-bar"></i>Toy MC, método rápido</span><span><i class="k-solid"></i>$\lambda e^{-\lambda\Delta t}$</span></div><div class="fig"><svg id="figE6b" role="img" aria-label="Histograma de Delta t del método rápido con la exponencial"></svg></div>
 <p>Mismo histograma que en el Ejercicio 2, ahora sin discretizar el tiempo.</p>
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<ol start="3">
+<li>(Opcional) La deducción analítica para un evento: mostrá que
+$$P(\text{el evento está en }[0,t]\mid N_{[0,T]}=1)=\frac{\lambda t\,e^{-\lambda t}\cdot e^{-\lambda(T-t)}}{\lambda T\,e^{-\lambda T}}=\frac{t}{T},$$
+que es la acumulada de una Uniforme$(0,T)$. Notá que $\lambda$ se cancela: la posición no depende de la tasa.</li>
+</ol>
+<details class="sol" id="g1-ej6-3">
+<summary>Resolución</summary>
+<div class="res">
 <h3>3. Deducción para un evento</h3>
 $$P(\text{evento en }[0,t]\mid N=1)=\frac{\overbrace{\lambda t\,e^{-\lambda t}}^{1\text{ en }[0,t]}\cdot\overbrace{e^{-\lambda(T-t)}}^{0\text{ en }(t,T]}}{\underbrace{\lambda T\,e^{-\lambda T}}_{P(N=1)}}=\frac tT$$
 <p>Los dos intervalos son independientes y $\lambda$ se cancela.</p>
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej6-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -698,27 +721,23 @@ print(Dt.mean(), Dt.std(ddof=1))              # ~0.5, ~0.5
 print(stats.kstest(Dt, "expon", args=(0, 1 / lam)).pvalue)</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej7">
 <summary><h2>Ejercicio 7. La resta de Poissons no es Poisson</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej7-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>En el Ejercicio 3 viste que la suma de dos Poissons independientes es Poisson. Como control negativo, tomá las mismas $X_1\sim\text{Poisson}(3)$ y $X_2\sim\text{Poisson}(5)$ y considerá la resta $D=X_1-X_2$. Histogramala y explicá qué dos características de $D$ hacen imposible que sea Poisson. (La distribución de la diferencia se llama Skellam, por si querés investigarla.)</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej7-r">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
 <div class="ctrl"><button id="rerunE7">Volver a simular</button></div><div class="stats" id="statsE7"></div><div class="key"><span><i class="k-bar"></i>Toy MC ($N=100\,000$)</span><span><i class="k-dot"></i>Skellam$(3,5)$</span></div><div class="fig"><svg id="figE7" role="img" aria-label="Histograma de la resta D, con valores negativos"></svg></div>
 <h3>Dos rasgos que una Poisson no puede tener</h3>
 <p><b>Toma valores negativos.</b> Una Poisson vive en $\{0,1,2,\dots\}$; acá $P(D&lt;0)\approx0.70$.</p>
 <p><b>Varianza distinta de la media.</b> $\langle D\rangle=\mu_1-\mu_2=-2$ pero $\operatorname{Var}(D)=\mu_1+\mu_2=8$. Las medias se restan, las varianzas se suman.</p>
 $$P(D=d)=\sum_{j\ge\max(0,-d)}\frac{e^{-3}3^{\,j+d}}{(j+d)!}\,\frac{e^{-5}5^{\,j}}{j!}\qquad\text{(Skellam)}$$
+</div>
+</details>
 
 <details class="fold code-fold" id="g1-ej7-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -733,27 +752,23 @@ print(D.min(), np.mean(D &lt; 0))          # negativos, P(D&lt;0) ~ 0.70
 print(stats.skellam.pmf(np.arange(-10, 6), 3, 5))</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej8">
 <summary><h2>Ejercicio 8. La incerteza del flujo estimado</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej8-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Volvé al detector del Ejercicio 4. Si medís $N_{\text{det}}$ fotones y conocés $\varepsilon$, tu mejor estimación del flujo incidente es $\hat\mu=N_{\text{det}}/\varepsilon$. ¿Cuál es la incerteza relativa de esa estimación? ¿Depende de $\varepsilon$? ¿Qué le dirías a alguien que planea comprar un detector con la mitad de eficiencia porque es más barato?</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej8-r">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
 <p>Como $N_{\text{det}}\sim\text{Poisson}(\varepsilon\mu)$:</p>
 $$\operatorname{Var}(\hat\mu)=\frac{\varepsilon\mu}{\varepsilon^{2}}=\frac{\mu}{\varepsilon}\qquad\Rightarrow\qquad\frac{\sigma_{\hat\mu}}{\mu}=\frac{1}{\sqrt{\varepsilon\mu}}$$
 <p>Sí depende de $\varepsilon$: lo que importa es cuántos fotones se detectan, no cuántos llegan. Con $\mu=20$:</p>
 <div class="ctrl"><button id="rerunE8">Volver a simular</button></div><div class="bars fl2" id="barsE8"></div>
 <p class="note">Con la mitad de eficiencia la incerteza relativa crece un factor $\sqrt2\approx1.41$. Para recuperarla hay que duplicar el tiempo de exposición ($\varepsilon\mu\propto\varepsilon\,t$): el detector barato se paga en horas de telescopio.</p>
+</div>
+</details>
 
 <details class="fold code-fold" id="g1-ej8-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -766,22 +781,30 @@ for eps in [1.0, 0.6, 0.3, 0.15]:
     print(eps, muhat.mean(), muhat.std(ddof=1) / mu, 1 / np.sqrt(eps * mu))</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej9">
 <summary><h2>Ejercicio 9. Restar un fondo: cuando la varianza deja de ser la media</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej9-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Una tentación muy frecuente al trabajar con conteos es escribir “$\sigma=\sqrt N$” de manera automática, como si cualquier número que provenga de un experimento de conteo fuera Poisson y tuviera varianza igual a su media. Este ejercicio muestra el ejemplo más común donde eso es falso: la resta de un fondo. Es la versión aplicada de la resta de Poissons del Ejercicio 7, ahora con foco en las barras de error.</p>
 <p>Medimos una región “señal” que contiene señal más fondo, $N_{\text{on}}\sim\text{Poisson}(s+b)$, y estimamos el fondo en una región de control de igual tamaño, $N_{\text{off}}\sim\text{Poisson}(b)$, independiente de la anterior. La estimación de la señal es</p>
 $$\hat s=N_{\text{on}}-N_{\text{off}}. \tag{7}$$
-<h4>Parte (a)</h4>
+
+<div class="inciso">
+<h3>Parte (a)</h3>
 <p>Con $s=4$ y $b=20$, simulá $N=200\,000$ experimentos y histogramá $\hat s$. Verificá que $\langle\hat s\rangle\approx s$, pero que la varianza no es $s$: medila y compará con la predicción $\operatorname{Var}(\hat s)=s+2b$.</p>
-<h4>Parte (b)</h4>
+<details class="sol" id="g1-ej9-a">
+<summary>Resolución</summary>
+<div class="res">
+<h3>(a) Media $s$, varianza $s+2b$</h3>
+<div class="ctrl"><button id="rerunE9">Volver a simular</button></div><div class="stats" id="statsE9"></div><div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Skellam$(s+b,\,b)$</span><span><i class="k-line"></i>Poisson$(4)$, lo que supone $\sqrt{\hat s}$</span></div><div class="fig"><svg id="figE9" role="img" aria-label="Histograma de la señal estimada, mucho más ancho que una Poisson de media 4"></svg></div>
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<h3>Parte (b)</h3>
 <p>Un experimentador ingenuo reporta la señal como $\hat s\pm\sqrt{\hat s}$ (“raíz del conteo”). Calculá, sobre las $N$ realizaciones, qué fracción de las veces la barra ingenua $\hat s\pm\sqrt{\hat s}$ incluye el valor verdadero $s$. ¿Qué mide esa fracción? Compará con la fracción que se obtiene usando la barra (por ahora) correcta $\hat s\pm\sqrt{N_{\text{on}}+N_{\text{off}}}$.</p>
 <p><b>Preguntas:</b></p>
 <ol>
@@ -789,13 +812,9 @@ $$\hat s=N_{\text{on}}-N_{\text{off}}. \tag{7}$$
 <li>¿Qué tan mala es la barra ingenua cuando el fondo es grande, $b\gg s$? Repetí con $b=100$ y comentá.</li>
 <li>Moraleja: ¿es $\hat s$ una variable de Poisson? ¿Qué condición sobre una variable de conteo hay que verificar antes de escribir $\sigma=\sqrt N$?</li>
 </ol>
-</div>
-</details>
-
+<details class="sol" id="g1-ej9-b">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-<h3>(a) Media $s$, varianza $s+2b$</h3>
-<div class="ctrl"><button id="rerunE9">Volver a simular</button></div><div class="stats" id="statsE9"></div><div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Skellam$(s+b,\,b)$</span><span><i class="k-line"></i>Poisson$(4)$, lo que supone $\sqrt{\hat s}$</span></div><div class="fig"><svg id="figE9" role="img" aria-label="Histograma de la señal estimada, mucho más ancho que una Poisson de media 4"></svg></div>
 <h3>(b) La barra ingenua cubre muy poco</h3>
 <p>La fracción de veces que la barra contiene a $s$ es la <b>cobertura</b>; una barra de $1\sigma$ debería cubrir $\approx68\%$ (línea punteada).</p>
 <div class="bars cov" id="barsE9"></div>
@@ -806,6 +825,9 @@ $$\operatorname{Var}(N_{\text{on}}-N_{\text{off}})=\operatorname{Var}N_{\text{on
 <h4>2. Con $b=100$</h4>
 <p>$\sigma_{\hat s}=\sqrt{204}\approx14$, mientras que $\sqrt{\hat s}\approx2$: la barra ingenua cubre $\sim11\%$. Cuanto más fondo, peor.</p>
 <p class="note">$\hat s$ no es Poisson: toma valores negativos y su varianza no es su media. Antes de escribir $\sigma=\sqrt N$ hay que verificar que $N$ sea un conteo directo de un proceso de Poisson (varianza = media), no una resta, un reescalado ni un reparto con total fijo.</p>
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej9-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -823,43 +845,58 @@ for s, b in [(4, 20), (4, 100)]:
     print("cobertura correcta:", np.mean(np.abs(sh - s) &lt;= good))   # ~0.68</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej10">
 <summary><h2>Ejercicio 10. Multiplicar por una constante rompe la poissoneidad</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej10-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Sea $X\sim\text{Poisson}(\mu)$ y una constante $c$. Consideremos $Y=cX$ (por ejemplo, reescalar un conteo por un factor de calibración, una eficiencia o una normalización). Vamos a ver por Monte Carlo que $Y$ ya no es una variable de Poisson.</p>
-<h4>Parte (a)</h4>
+
+<div class="inciso">
+<h3>Parte (a)</h3>
 <p>Con $\mu=5$ y $c=2.5$, generá $N=100\,000$ valores de $X$ y construí $Y=cX$. Histogramá $Y$ e intentá superponer la pmf de una Poisson$(c\mu)$. ¿Ajusta? Mirá con atención qué valores puede tomar $Y$.</p>
-<h4>Parte (b)</h4>
+<details class="sol" id="g1-ej10-a">
+<summary>Resolución</summary>
+<div class="res">
+<h3>(a) $Y$ sólo toma múltiplos de 2.5</h3>
+<div class="ctrl"><button id="rerunE10">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>$Y=2.5X$</span><span><i class="k-dot"></i>Poisson$(12.5)$</span></div><div class="fig"><svg id="figE10" role="img" aria-label="Masas de Y en múltiplos de 2.5 frente a una Poisson de media 12.5 en los enteros"></svg></div>
+<p>No ajusta: $Y\in\{0,\,2.5,\,5,\,7.5,\dots\}$, mientras que una Poisson vive en los enteros, y además $Y$ es mucho más ancha.</p>
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<h3>Parte (b)</h3>
 <p>Calculá la media y la varianza muestrales de $Y$ y compará con $c\mu$ y $c^{2}\mu$. Formá el cociente $\operatorname{Var}(Y)/\langle Y\rangle$: ¿cuánto da? Una Poisson genuina tiene ese cociente igual a 1; este es el diagnóstico más rápido para detectar que algo “parece un conteo” pero no es Poisson.</p>
-<h4>Parte (c): Conexión con el detector</h4>
+<details class="sol" id="g1-ej10-b">
+<summary>Resolución</summary>
+<div class="res">
+<h3>(b) Var/media $=c$</h3>
+<div class="stats" id="statsE10"></div>
+$$\langle Y\rangle=c\mu,\qquad\operatorname{Var}(Y)=c^{2}\mu\qquad\Rightarrow\qquad\frac{\operatorname{Var}(Y)}{\langle Y\rangle}=c=2.5$$
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<h3>Parte (c): Conexión con el detector</h3>
 <p>Volvé al estimador del flujo del Ejercicio 4, $\hat\mu=N_{\text{det}}/\varepsilon=(1/\varepsilon)N_{\text{det}}$: es exactamente una Poisson multiplicada por la constante $1/\varepsilon$.</p>
 <p><b>Preguntas:</b></p>
 <ol>
 <li>¿Cuál es la varianza de $\hat\mu$? Verificá que no es $\hat\mu$ (lo que valdría si $\hat\mu$ fuese Poisson), sino $\hat\mu/\varepsilon$. ¿Es consistente con la incerteza relativa $1/\sqrt{\varepsilon\mu}$ del Ejercicio 8?</li>
 <li>Si tenés un histograma de tasas (conteos divididos por el tiempo de exposición, o por la eficiencia), ¿podés ponerle barras de error $\sqrt{\text{(contenido del bin)}}$? ¿Qué deberías hacer en cambio?</li>
 </ol>
-</div>
-</details>
-
+<details class="sol" id="g1-ej10-c">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-<h3>(a) $Y$ sólo toma múltiplos de 2.5</h3>
-<div class="ctrl"><button id="rerunE10">Volver a simular</button></div><div class="key"><span><i class="k-bar"></i>$Y=2.5X$</span><span><i class="k-dot"></i>Poisson$(12.5)$</span></div><div class="fig"><svg id="figE10" role="img" aria-label="Masas de Y en múltiplos de 2.5 frente a una Poisson de media 12.5 en los enteros"></svg></div>
-<p>No ajusta: $Y\in\{0,\,2.5,\,5,\,7.5,\dots\}$, mientras que una Poisson vive en los enteros, y además $Y$ es mucho más ancha.</p>
-<h3>(b) Var/media $=c$</h3>
-<div class="stats" id="statsE10"></div>
-$$\langle Y\rangle=c\mu,\qquad\operatorname{Var}(Y)=c^{2}\mu\qquad\Rightarrow\qquad\frac{\operatorname{Var}(Y)}{\langle Y\rangle}=c=2.5$$
 <h3>(c) El estimador del flujo</h3>
 <p>Con $c=1/\varepsilon$: $\operatorname{Var}(\hat\mu)=\mu/\varepsilon\approx\hat\mu/\varepsilon$, no $\hat\mu$. Entonces $\sigma_{\hat\mu}/\mu=\sqrt{\mu/\varepsilon}/\mu=1/\sqrt{\varepsilon\mu}$, igual que en el Ejercicio 8.</p>
 <div class="stats" id="statsE10c"></div>
 <p class="note">Para un histograma de tasas, la barra se calcula con los conteos crudos y después se reescala: $\sigma_{\text{tasa}}=\sqrt{N_{\text{bin}}}/t$ (o $/\varepsilon$), nunca $\sqrt{\text{tasa}}$.</p>
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej10-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -877,44 +914,62 @@ muhat = rng.poisson(eps * mu, N) / eps
 print(muhat.var(ddof=1), mu / eps)            # ~66.7, no ~20</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej11">
 <summary><h2>Ejercicio 11. Barras de error en histogramas</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej11-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Al graficar un histograma es costumbre dibujar cada bin con una barra de error $\sigma_{\text{bin}}=\sqrt{N_{\text{bin}}}$. Este ejercicio explora cuándo esa receta es correcta y cuándo falla. La estrategia es empírica: generar muchas réplicas del mismo histograma y medir la desviación estándar real del contenido de cada bin a través de las réplicas, para compararla con $\sqrt{\langle N_{\text{bin}}\rangle}$.</p>
-<h4>Parte (a): Régimen Poisson (total fluctuante)</h4>
+
+<div class="inciso">
+<h3>Parte (a): Régimen Poisson (total fluctuante)</h3>
 <p>Simulá $R=10\,000$ réplicas de un histograma así: en cada réplica, sorteá el número total de eventos $N_{\text{tot}}\sim\text{Poisson}(\bar N)$ con $\bar N=1000$, generá esos eventos a partir de alguna densidad (por ejemplo Uniforme$(0,1)$ o una exponencial) y llená un histograma de 100 bines. Para cada bin, calculá la media y la desviación estándar del contenido a lo largo de las $R$ réplicas.</p>
 <ol><li>Verificá que, con bines bien poblados, la desviación estándar empírica de cada bin coincide con $\sqrt{\langle N_{\text{bin}}\rangle}$. En este régimen (total con fluctuación de Poisson) los bines son Poisson independientes y la receta $\sqrt N$ es correcta.</li></ol>
-<h4>Parte (b): Pocos eventos por bin</h4>
-<p>Repetí bajando $\bar N$ (o subiendo el número de bines) hasta que el contenido típico por bin sea de unos pocos eventos. Elegí un bin ralo (media $\sim2$) y graficá la distribución de su contenido a lo largo de las réplicas.</p>
-<ol><li>¿Es simétrica esa distribución? ¿$\sqrt N$ resume bien la incerteza?</li>
-<li>¿Qué barra de error le pondrías a un bin que en una dada medición contiene cero eventos? ¿Tiene sentido $\sqrt0=0$? (Este es el síntoma de que hacen falta intervalos de Poisson asimétricos en lugar de $\sqrt N$.)</li></ol>
-<h4>Parte (c): Total fijo y pocos bines</h4>
-<p>Ahora cambiá el modo de generación: en cada réplica usá un número de eventos exactamente fijo $N_{\text{tot}}=1000$ (en vez de sortearlo de una Poisson) y repartilo en el histograma. Hacelo para 2, 5 y 100 bines, y en cada caso compará la desviación estándar empírica de un bin con $\sqrt N$.</p>
-<ol><li>Con total fijo, el contenido de un bin es Binomial$(N_{\text{tot}},p)$ con $p$ la fracción esperada en ese bin, de modo que su varianza es $N_{\text{tot}}\,p(1-p)$. Verificá que con pocos bines (cada uno con $p$ grande) $\sqrt N$ sobreestima el error real, mientras que con muchos bines ($p\ll1$) la corrección $(1-p)$ es despreciable y $\sqrt N$ vuelve a funcionar.</li>
-<li>¿En qué situación experimental el total está realmente fijo (y por lo tanto los bines están correlacionados y no son Poisson independientes)? Pensá en un histograma normalizado a área 1, o en repartir una muestra de tamaño dado.</li></ol>
-<p><b>Síntesis:</b> la barra $\sqrt N$ por bin es válida cuando (i) estás en el régimen de Poisson (el total fluctúa, los bines son independientes), (ii) hay suficientes eventos por bin ($\gtrsim10$–$25$) para que la distribución sea aproximadamente simétrica, y (iii) cada bin se lleva una fracción pequeña del total (muchos bines) para que la corrección multinomial $(1-p)$ sea insignificante. Falla en bines ralos (asimetría, patología de 0) y con total fijo repartido en pocos bines (sobreestima el error).</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej11-a">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
 <h3>(a) Total Poisson: $\sqrt N$ funciona</h3>
 <p>$\sigma_{\text{emp}}/\sqrt{\langle N_{\text{bin}}\rangle}$ para cada uno de los 100 bines, con 2000 réplicas ($\bar N=1000$, uniforme):</p>
 <div class="ctrl"><button id="rerunE11a">Volver a simular</button></div><div class="stats" id="statsE11a"></div><div class="fig"><svg id="figE11a" role="img" aria-label="Cociente entre desviación empírica y raíz de la media para cada bin, alrededor de 1"></svg></div>
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<h3>Parte (b): Pocos eventos por bin</h3>
+<p>Repetí bajando $\bar N$ (o subiendo el número de bines) hasta que el contenido típico por bin sea de unos pocos eventos. Elegí un bin ralo (media $\sim2$) y graficá la distribución de su contenido a lo largo de las réplicas.</p>
+<ol><li>¿Es simétrica esa distribución? ¿$\sqrt N$ resume bien la incerteza?</li>
+<li>¿Qué barra de error le pondrías a un bin que en una dada medición contiene cero eventos? ¿Tiene sentido $\sqrt0=0$? (Este es el síntoma de que hacen falta intervalos de Poisson asimétricos en lugar de $\sqrt N$.)</li></ol>
+<details class="sol" id="g1-ej11-b">
+<summary>Resolución</summary>
+<div class="res">
 <h3>(b) Bin ralo: asimétrico y con ceros</h3>
 <div class="ctrl"><button id="rerunE11b">Volver a simular</button></div><div class="stats" id="statsE11b"></div><div class="key"><span><i class="k-bar"></i>Contenido de un bin, $\bar N=200$, 100 bines</span><span><i class="k-dot"></i>Poisson$(2)$</span></div><div class="fig"><svg id="figE11b" role="img" aria-label="Distribución asimétrica del contenido de un bin con media 2"></svg></div>
 <p>No es simétrica: la cola hacia arriba es más larga y $\pm\sqrt N$ la recorta. Un bin vacío daría $0\pm0$, como si el valor fuera exacto, cuando una media de hasta $\sim1.8$ es perfectamente compatible con ver cero. Hacen falta intervalos de Poisson asimétricos: para $N=0$, el de 68% (Garwood) es $[0,\,1.84]$.</p>
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<h3>Parte (c): Total fijo y pocos bines</h3>
+<p>Ahora cambiá el modo de generación: en cada réplica usá un número de eventos exactamente fijo $N_{\text{tot}}=1000$ (en vez de sortearlo de una Poisson) y repartilo en el histograma. Hacelo para 2, 5 y 100 bines, y en cada caso compará la desviación estándar empírica de un bin con $\sqrt N$.</p>
+<ol><li>Con total fijo, el contenido de un bin es Binomial$(N_{\text{tot}},p)$ con $p$ la fracción esperada en ese bin, de modo que su varianza es $N_{\text{tot}}\,p(1-p)$. Verificá que con pocos bines (cada uno con $p$ grande) $\sqrt N$ sobreestima el error real, mientras que con muchos bines ($p\ll1$) la corrección $(1-p)$ es despreciable y $\sqrt N$ vuelve a funcionar.</li>
+<li>¿En qué situación experimental el total está realmente fijo (y por lo tanto los bines están correlacionados y no son Poisson independientes)? Pensá en un histograma normalizado a área 1, o en repartir una muestra de tamaño dado.</li></ol>
+<details class="sol" id="g1-ej11-c">
+<summary>Resolución</summary>
+<div class="res">
 <h3>(c) Total fijo: $\sqrt N$ sobreestima con pocos bines</h3>
 <div class="ctrl"><button id="rerunE11c">Volver a simular</button></div><div class="bars fano" id="barsE11c"></div>
 <p class="cap" style="font-size:14px;color:var(--mute)">$\sigma_{\text{emp}}/\sqrt N$ con $N_{\text{tot}}=1000$ fijo y 2000 réplicas; la línea punteada marca 1.</p>
 <p>Con total fijo cada bin es Binomial y $\sigma/\sqrt N=\sqrt{1-p}$: $0.71$ con 2 bines, $0.89$ con 5, $\approx1$ con 100. El total está fijo cuando se normaliza el histograma a área 1 o se reparte una muestra de tamaño dado; entonces los bines están anticorrelacionados (si uno sube, otro baja).</p>
+</div>
+</details>
+</div>
+
+<div class="inciso">
+<p><b>Síntesis:</b> la barra $\sqrt N$ por bin es válida cuando (i) estás en el régimen de Poisson (el total fluctúa, los bines son independientes), (ii) hay suficientes eventos por bin ($\gtrsim10$–$25$) para que la distribución sea aproximadamente simétrica, y (iii) cada bin se lleva una fracción pequeña del total (muchos bines) para que la corrección multinomial $(1-p)$ sea insignificante. Falla en bines ralos (asimetría, patología de 0) y con total fijo repartido en pocos bines (sobreestima el error).</p>
+</div>
 
 <details class="fold code-fold" id="g1-ej11-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -946,7 +1001,6 @@ for nb in [2, 5, 100]:
     H = replicas(1000, nb, fijo=True)
     print(nb, H[:, 0].std(ddof=1) / np.sqrt(H[:, 0].mean()), np.sqrt(1 - 1 / nb))</pre></div></div>
 </details>
-</div>
 </div>
 </details>
 </section>
