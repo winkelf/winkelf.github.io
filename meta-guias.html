@@ -519,7 +519,7 @@ $$N_{\text{det}}\sim\text{Poisson}(\varepsilon\mu). \tag{6}$$
 <p>Simulamos 1 exposición, el número de fotones que inciden fluctúa como una Poisson de $\mu=20$.</p>
 <div class="fig"><svg id="figInc" role="img" aria-label="Fotones que inciden en una exposición"></svg></div>
 <div class="ctrl"><button id="rerunPh">Sortear otra exposición</button></div>
-<p>Después, un Bernoulli de probabilidad $\varepsilon$ por cada fotón.</p>
+<p>De los fotones que llegan al detector, el número de fotones que son efectivamente detectados fluctúa como una binomial $B(N_{\text{fot}},\varepsilon)$.</p>
 <div class="fig"><svg id="figPh" role="img" aria-label="Fotones incidentes de una exposición; los detectados llegan al detector y los perdidos no"></svg></div>
 
 <h4>Por qué da Poisson$(\varepsilon\mu)$</h4>
