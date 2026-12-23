@@ -65,6 +65,7 @@ table.t th{font-weight:500}
 .ut th{font-weight:500;color:var(--mute);border:0}
 .ut .ok{background:var(--hi);color:#141414;font-weight:700}
 .ut .no{background:#4a1f17;color:#ffb3a3}
+.ut th:first-child{width:48px;white-space:nowrap}
 .ut .kh{width:84px;color:var(--hi);font-weight:700}
 .ut .k{font-size:18px;font-weight:700;color:var(--hi);border-left:3px solid var(--hi)}
 .ut .more{border:0;color:var(--mute)}
@@ -72,11 +73,11 @@ table.t th{font-weight:500}
 @container (max-width:620px){
 .ut,.ut tbody{display:block}
 .ut{font-size:clamp(10px,3.4cqw,14px)}
-.ut tr{display:grid;grid-template-columns:18px repeat(10,minmax(0,1fr)) 46px;margin-bottom:12px}
+.ut tr{display:grid;grid-template-columns:34px repeat(10,minmax(0,1fr)) 46px;margin-bottom:12px}
 .ut th,.ut td{display:flex;align-items:center;justify-content:center;height:32px}
 .ut tr:first-child{margin-bottom:4px}
 .ut tr:first-child th{height:22px}
-.ut th:first-child{grid-row:1/3;height:auto}
+.ut th:first-child{grid-row:1/3;width:auto;height:auto}
 .ut td:nth-child(12){border-left-width:1px}
 .ut td:nth-child(n+12):not(.k){border-top-width:0}
 .ut .k,.ut tr:first-child .kh{grid-column:12;grid-row:1/3;width:auto;height:auto;text-align:center}
@@ -206,7 +207,7 @@ $$P(k\mid n,p)=\binom{n}{k}\,p^{k}(1-p)^{n-k}. \tag{1}$$
 <p>Cada ensayo sortea $u_i\sim\mathcal U(0,1)$ y es éxito si $u_i&lt;p$, porque eso pasa con probabilidad $p$. $k$ cuenta los éxitos de los $n=20$ ensayos.</p>
 <div class="ctrl"><button id="genU">Generar N = 10 000 experimentos</button></div>
 <div class="key"><span><i class="k-ok"></i>$u_i&lt;0.3$: éxito</span><span><i class="k-no"></i>$u_i&gt;0.3$: fracaso</span></div>
-<div class="uwrap"><table class="ut" id="tabU" aria-label="Primeros tres experimentos, con sus veinte valores sorteados"></table></div>
+<div class="uwrap"><table class="ut" id="tabU" aria-label="Primeros tres experimentos y el último, con sus veinte valores sorteados"></table></div>
 <p>Lo esperado:</p>
 $$\langle k\rangle=np=6,\qquad \operatorname{Var}(k)=np(1-p)=4.2$$
 <div class="stats" id="statsA"></div>
@@ -1796,22 +1797,22 @@ function draw(svg, d) {
 
 /* ---------- (a)/(b) ---------- */
 let NA = 10000, dataB;
-// filas de la tabla: se muestran sólo los primeros experimentos (valores truncados, para que 0.2996 no se lea 0.30)
+// filas de la tabla: se muestran sólo los tres primeros experimentos y el último (valores truncados, para que 0.2996 no se lea 0.30)
 function tablaU(filas) {
   const us = Array.from({ length: 20 }, (_, i) => i);
   $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i}</sub></th>`).join('')}<th scope="col" class="kh">Éxitos (k)</th></tr>` +
-    [0, 1, 2].map(e => `<tr><th scope="row">${e + 1}</th>` + us.map(i => {
+    [0, 1, 2, 3].map(e => (e === 3 ? '<tr><td class="more">⋮</td><td class="more" colspan="21">9 996 filas más</td></tr>' : '') +
+      `<tr><th scope="row">${e === 3 ? '10 000' : e + 1}</th>` + us.map(i => {
       if (!filas) return '<td></td>';
       const u = filas[e][i]; return `<td class="${u < 0.3 ? 'ok' : 'no'}">${(Math.floor(u * 100) / 100).toFixed(2)}</td>`;
-    }).join('') + `<td class="k">${filas ? filas[e].filter(u => u < 0.3).length : ''}</td></tr>`).join('') +
-    (filas ? '<tr><td class="more">⋮</td><td class="more" colspan="21">y 9 997 filas más</td></tr>' : '');
+    }).join('') + `<td class="k">${filas ? filas[e].filter(u => u < 0.3).length : ''}</td></tr>`).join('');
 }
 // (a): N = 10 000 filas de 20 uniformes; los mismos k alimentan el histograma de (b)
 function genA() {
   const N = 10000, filas = [], k = new Int32Array(N);
   for (let e = 0; e < N; e++) {
     const f = Array.from({ length: 20 }, Math.random);
-    k[e] = f.filter(u => u < 0.3).length; if (e < 3) filas.push(f);
+    k[e] = f.filter(u => u < 0.3).length; if (e < 3 || e === N - 1) filas.push(f);
   }
   const s = stats(k); tablaU(filas);
   $('statsA').innerHTML =
