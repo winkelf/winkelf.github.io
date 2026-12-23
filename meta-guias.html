@@ -85,7 +85,7 @@ table.t th{font-weight:500}
 .ut sub{position:relative;top:.35em}
 }
 .k-ok,.k-no{width:14px;height:14px}.k-ok{background:var(--hi)}.k-no{background:#4a1f17;border:1px solid #ffb3a3}
-#figBin{height:210px}
+#figBin .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 #figPh{height:200px}
 :root{--c1:#4ea8ff}
 .k-c1{width:22px;border-top:3px solid var(--c1)}.k-c2{width:22px;border-top:3px solid var(--hi)}.k-c3{width:22px;border-top:3px solid var(--acc)}
@@ -336,8 +336,9 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <li>$M=T/\delta t=5\times10^{5}$ bines</li>
 <li>$q=\lambda\,\delta t=0.02$ por bin</li>
 </ul>
-<div class="fig"><svg id="figBin" role="img" aria-label="Eje temporal dividido en bines de ancho delta t; los bines con evento están marcados y se indican los tiempos de espera entre eventos"></svg>
-<div class="cap">Ventana de 3 s con $\delta t=0.05$ s ($\lambda\delta t=0.1$) para que se vean los bines; la simulación usa $\delta t=0.01$ s.</div></div>
+<div class="key"><span><i class="k-ok"></i>$u_i&lt;\lambda\,\delta t$: hay evento</span><span><i class="k-no"></i>$u_i&gt;\lambda\,\delta t$: no hay evento</span></div>
+<div class="fig"><svg id="figBin" role="img" aria-label="Veinte bines de tiempo con el valor u sorteado en cada uno; los bines con evento están marcados y los corchetes indican cada tiempo de espera entre eventos consecutivos"></svg>
+<div class="cap">Ventana de 2 s con $\delta t=0.1$ s ($\lambda\,\delta t=0.2$) para que se vean los bines; la simulación usa $\delta t=0.01$ s.</div></div>
 <div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 <p>El total es Binomial$(M,q)\approx$ Poisson$(\lambda T)$: se esperan $10\,000\pm100$ eventos.</p>
 <div class="stats" id="statsE2a"></div>
@@ -1873,36 +1874,67 @@ $('barsC').innerHTML = CASOS.map(([n, p], i) =>
 
 
 /* ---------- ilustración 2a: bineo del tiempo ---------- */
-const TB = 3, DB = 0.05, MB = Math.round(TB / DB);
+// misma grilla que en 1a: 20 bins con su u, y corchetes con cada Δt
+const DB = 0.1, MB = 20, QB = 2 * DB;
 let BIN = [];
 function sortBin() {
-  do { BIN = Array.from({ length: MB }, () => Math.random() < 2 * DB); } while (BIN.filter(Boolean).length < 3);
+  let n;
+  do { BIN = Array.from({ length: MB }, Math.random); n = BIN.filter(u => u < QB).length; } while (n < 3 || n > 6);
   drawBin();
 }
 function drawBin() {
-  const svg = $('figBin'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
-  const m = 14, cw = (W - 2 * m) / MB, x = t => m + t / TB * (W - 2 * m), cy = 78, ch = 30;
-  const lab = (t, xx, y, a, f) => { const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.textContent = t; if (f) e.style.fill = f; return e; };
-  const ev = [];
-  BIN.forEach((hit, i) => {
-    el('rect', { x: m + i * cw, y: cy, width: cw, height: ch, fill: hit ? 'var(--hi)' : 'var(--plane)', stroke: 'var(--bg)', 'stroke-width': cw > 6 ? 1 : .5 }, svg);
-    if (hit) { const xc = m + (i + .5) * cw; ev.push({ xc, t: (i + .5) * DB });
-      el('line', { x1: xc, x2: xc, y1: 34, y2: cy, stroke: 'var(--hi)', 'stroke-width': 1.5 }, svg);
-      el('circle', { cx: xc, cy: 32, r: 4, fill: 'var(--hi)' }, svg); }
-  });
-  lab('eventos: bines donde salió u < λδt', m, 16, 'start', 'var(--hi)');
-  for (let t = 0; t <= TB + 1e-9; t += 0.5) {
-    el('line', { x1: x(t), x2: x(t), y1: cy + ch, y2: cy + ch + 5, stroke: 'var(--mute)' }, svg);
-    lab(t.toFixed(1) + (t === TB ? ' s' : ''), x(t), cy + ch + 18, t === 0 ? 'start' : t === TB ? 'end' : 'middle');
+  const svg = $('figBin'), W = svg.clientWidth; if (!W) return;
+  svg.textContent = '';
+  const cols = W < 620 ? 10 : 20, m = 2, cw = (W - 2 * m) / cols, hd = 24, ch = 38, ax = 24, lv = 36, LW = 84;
+  const txt = (xx, y, a, f, size, parts) => { // parts: [texto, subíndice, texto]
+    const e = el('text', { x: xx, y, 'text-anchor': a }, svg); e.style.fill = f; e.style.fontSize = size + 'px';
+    parts.forEach((t, k) => { if (t === '') return; const q = el('tspan', k === 1 ? { dy: 4 } : k === 2 ? { dy: -4 } : {}, e); q.textContent = t; if (k === 1) q.style.fontSize = size * .75 + 'px'; });
+    return e;
+  };
+  const ev = BIN.flatMap((u, i) => u < QB ? [i] : []);
+  const cx = i => m + (i % cols + .5) * cw, row = i => Math.floor(i / cols), rows = MB / cols;
+  // cada Δt: un tramo, o dos si cruza de renglón
+  const seg = Array.from({ length: rows }, () => []);
+  for (let k = 0; k + 1 < ev.length; k++) {
+    const a = ev[k], b = ev[k + 1], dt = ((b - a) * DB).toFixed(1);
+    const t = row(a) === row(b) ? [{ r: row(a), a: cx(a), b: cx(b), L: 1, R: 1 }]
+      : [{ r: row(a), a: cx(a), b: W - m, L: 1, R: 0 }, { r: row(b), a: m, b: cx(b), L: 0, R: 1 }];
+    t.reduce((p, q) => q.b - q.a > p.b - p.a ? q : p).lab = [k, dt];
+    t.forEach(q => seg[q.r].push(q));
   }
-  const by = 150;
-  for (let i = 1; i < ev.length; i++) {
-    const a = ev[i - 1].xc, b = ev[i].xc;
-    el('path', { d: `M${a},${by - 5}V${by}H${b}V${by - 5}`, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.2 }, svg);
-    if (b - a > 34) lab((ev[i].t - ev[i - 1].t).toFixed(2), (a + b) / 2, by + 16, 'middle', 'var(--ink)');
+  let y = 0;
+  for (let r = 0; r < rows; r++) {
+    // nivel de cada corchete: el primero donde no se pisa con otro
+    const niv = [];
+    seg[r].forEach(q => {
+      q.c = Math.min(W - m - LW / 2, Math.max(m + LW / 2, (q.a + q.b) / 2));
+      const lo = q.lab ? Math.min(q.a, q.c - LW / 2) : q.a, hi = q.lab ? Math.max(q.b, q.c + LW / 2) : q.b;
+      let l = 0; while ((niv[l] || []).some(([p, s]) => lo < s - .5 && hi > p + .5)) l++;
+      (niv[l] = niv[l] || []).push([lo, hi]); q.l = l;
+    });
+    const cy = y + hd, by = cy + ch + ax + 10;
+    seg[r].forEach(q => [[q.L, q.a], [q.R, q.b]].forEach(([on, x]) => on && el('line', { x1: x, x2: x, y1: cy + ch, y2: by + q.l * lv, stroke: 'var(--hi)', 'stroke-width': 1, opacity: .45 }, svg)));
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c, hit = BIN[i] < QB, x = m + c * cw;
+      txt(x + cw / 2, cy - 9, 'middle', 'var(--mute)', cols === 10 ? 12 : 14, ['u', i]);
+      el('rect', { x, y: cy, width: cw, height: ch, fill: hit ? 'var(--hi)' : '#4a1f17', stroke: '#4a4a47' }, svg);
+      const v = txt(x + cw / 2, cy + ch / 2 + 5, 'middle', hit ? '#141414' : '#ffb3a3', cols === 10 ? Math.min(14, cw * .4) : Math.min(14, cw * .38), [(Math.floor(BIN[i] * 100) / 100).toFixed(2)]);
+      if (hit) v.style.fontWeight = 700;
+    }
+    for (let c = 0; c <= cols; c += 5) {
+      const x = m + c * cw, last = c === cols;
+      el('line', { x1: x, x2: x, y1: cy + ch, y2: cy + ch + 5, stroke: 'var(--mute)' }, svg);
+      const t = txt(x, cy + ch + 18, c === 0 ? 'start' : last ? 'end' : 'middle', 'var(--mute)', 12, [((r * cols + c) * DB).toFixed(1) + (last ? ' s' : '')]);
+      t.setAttribute('class', 'halo');
+    }
+    seg[r].forEach(q => {
+      const Y = by + q.l * lv, a = q.a + (q.L ? 2 : 0), b = q.b - (q.R ? 2 : 0);
+      el('path', { d: (q.L ? `M${a},${Y - 6}V${Y}` : `M${a},${Y}`) + `H${b}` + (q.R ? `V${Y - 6}` : ''), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 1.5 }, svg);
+      if (q.lab) txt(q.c, Y + 17, 'middle', 'var(--ink)', 14, ['Δt', q.lab[0], ` = ${q.lab[1]} s`]).setAttribute('class', 'dt halo');
+    });
+    y = by + Math.max(1, niv.length) * lv + (r < rows - 1 ? 8 : -8);
   }
-  lab('Δt entre eventos consecutivos [s]', m, by + 40, 'start');
+  svg.setAttribute('viewBox', `0 0 ${W} ${y}`); svg.style.height = y + 'px';
 }
 $('rerunBin').addEventListener('click', sortBin);
 
