@@ -345,9 +345,10 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 
 <h4>¿Por qué $\delta t\ll1/\lambda$?</h4>
-<p>Un experimento de Bernoulli admite a lo sumo un evento por bin, y $\Delta t$ sólo toma múltiplos de $\delta t$. La espera resulta geométrica, no exponencial:</p>
-$$P(\Delta t=j\,\delta t)=q(1-q)^{j-1}\quad\Rightarrow\quad \langle\Delta t\rangle=\frac1\lambda,\qquad \sigma_{\Delta t}=\frac{\sqrt{1-\lambda\delta t}}{\lambda}.$$
-<p>La media se conserva, pero el desvío queda corto. Sólo con $\lambda\delta t\to0$ se recupera la exponencial. Probalo con los botones de (b).</p>
+<p>La condición $\delta t\ll 1/\lambda$ hace que, en cada bin, sea muy poco probable que ocurran dos o más eventos. El tiempo $1/\lambda$ es la espera media entre eventos. Si el bin dura mucho menos que esa espera, casi todos los bines están vacíos y, entre los que tienen algún evento, casi todos tienen uno solo. Por eso alcanza con sortear «sí» o «no».</p>
+<p>Si el bin es demasiado ancho, pueden caer dos eventos dentro del mismo bin. El ensayo de Bernoulli solo puede registrar un «sí», así que la simulación pierde la posibilidad de representar esos dos eventos y el intervalo corto que los separa. Por ejemplo, como los tiempos simulados están sobre una grilla de paso $\delta t$, el menor intervalo que podés obtener es $\delta t$. En el proceso de Poisson real, dos eventos pueden estar arbitrariamente cerca.</p>
+<p>Hay un detalle importante para conectar esto con el inciso (a). Incluso si elegís un bin demasiado ancho, el número total simulado sigue teniendo media $M(\lambda\delta t)=\lambda T$, siempre que $\lambda\delta t\leq 1$. Obtener aproximadamente $\lambda T$ eventos verifica la media, pero por sí solo no verifica que los tiempos estén bien simulados.</p>
+<p>En este ejercicio, la espera media es $1/\lambda=0.5\,\mathrm{s}$. Con $\delta t=0.01\,\mathrm{s}$, el bin es 50 veces más corto que esa espera y, entre los bines que contienen algún evento, solo alrededor del $1\%$ contiene dos o más.</p>
 </div>
 </details>
 </div>
