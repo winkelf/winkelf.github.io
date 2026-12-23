@@ -312,29 +312,21 @@ plt.show()</pre></div></div>
 <summary><h2>Ejercicio 2. Tiempos de espera: la conexión Poisson–Exponencial</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej2-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Si los eventos ocurren de manera independiente a una tasa constante $\lambda$ (un proceso de Poisson), el número de eventos en un intervalo de duración $T$ sigue una Poisson con $\mu=\lambda T$. Una consecuencia notable es que el tiempo entre eventos consecutivos $\Delta t$ sigue una distribución Exponencial:</p>
 $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <p>Vamos a verificarlo por Monte Carlo, construyendo el proceso desde su definición más elemental.</p>
-<h4>Parte (a): Simular el proceso “desde los ladrillos”</h4>
+
+<div class="inciso">
+<h3>Parte (a): Simular el proceso “desde los ladrillos”</h3>
 <p>Dividí el intervalo $[0,T]$ en $M$ subintervalos (bines) de ancho $\delta t=T/M$, con $\delta t\ll 1/\lambda$. En cada bin, sorteá si ocurre un evento con probabilidad $\lambda\,\delta t$: esto es, literalmente, ¡un ensayo de Bernoulli en cada bin! (esto cierra el círculo con el Ejercicio 1). Los tiempos de los bines “exitosos” son los tiempos de los eventos.</p>
 <p>Con $\lambda=2$ eventos por segundo y $T=5000$ s (elegí $\delta t$ lo bastante chico, por ejemplo $\delta t=10^{-2}$ s), simulá el proceso, extraé los tiempos de los eventos, ordenálos y calculá las diferencias consecutivas $\Delta t$.</p>
 <ol>
 <li>Verificá que el número total de eventos que obtenés es $\approx\lambda T$, como debe ser para una Poisson de media $\mu=\lambda T$.</li>
 <li>¿Por qué hace falta $\delta t\ll 1/\lambda$? ¿Qué pasa si $\delta t$ es tan grande que en un mismo bin podrían caer dos eventos, pero tu Bernoulli solo permite “sí” o “no”?</li>
 </ol>
-<h4>Parte (b): Histograma de los $\Delta t$</h4>
-<p>Hacé un histograma normalizado de los tiempos entre eventos y superponé la densidad exponencial teórica $\lambda e^{-\lambda\Delta t}$. Verificá que la media y la desviación estándar muestrales de los $\Delta t$ son ambas $\approx 1/\lambda$. ¿Es casualidad?</p>
-<h4>Parte (c): Ausencia de memoria</h4>
-<p>Seleccioná solamente los $\Delta t&gt;1/\lambda$ y restales $1/\lambda$ (es decir, el tiempo de espera adicional dado que ya esperaste $1/\lambda$). Histogramá esos tiempos residuales y compará con la misma exponencial. <b>Pregunta:</b> ¿qué observás? ¿Cómo se relaciona con la propiedad de “falta de memoria” de la exponencial, $P(\Delta t&gt;s+t\mid\Delta t&gt;s)=P(\Delta t&gt;t)$?</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej2-a">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-
 <h3>(a) Un Bernoulli por bin</h3>
 <p>Tomamos:</p>
 <ul class="vals">
@@ -354,7 +346,16 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <p>Un experimento de Bernoulli admite a lo sumo un evento por bin, y $\Delta t$ sólo toma múltiplos de $\delta t$. La espera resulta geométrica, no exponencial:</p>
 $$P(\Delta t=j\,\delta t)=q(1-q)^{j-1}\quad\Rightarrow\quad \langle\Delta t\rangle=\frac1\lambda,\qquad \sigma_{\Delta t}=\frac{\sqrt{1-\lambda\delta t}}{\lambda}.$$
 <p>La media se conserva, pero el desvío queda corto. Sólo con $\lambda\delta t\to0$ se recupera la exponencial. Probalo con los botones de (b).</p>
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<h3>Parte (b): Histograma de los $\Delta t$</h3>
+<p>Hacé un histograma normalizado de los tiempos entre eventos y superponé la densidad exponencial teórica $\lambda e^{-\lambda\Delta t}$. Verificá que la media y la desviación estándar muestrales de los $\Delta t$ son ambas $\approx 1/\lambda$. ¿Es casualidad?</p>
+<details class="sol" id="g1-ej2-b">
+<summary>Resolución</summary>
+<div class="res">
 <h3>(b) Los $\Delta t$ son exponenciales</h3>
 <div class="ctrl" role="group" aria-label="Ancho de bin">
 <span>Bin $\delta t$</span>
@@ -367,13 +368,25 @@ $$P(\Delta t=j\,\delta t)=q(1-q)^{j-1}\quad\Rightarrow\quad \langle\Delta t\rang
 <div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-solid"></i>$\lambda e^{-\lambda\Delta t}$</span></div>
 <div class="fig"><svg id="figE2b" role="img" aria-label="Histograma de tiempos entre eventos con la exponencial superpuesta"></svg></div>
 <p>No es casualidad: la exponencial tiene un solo parámetro y $\langle\Delta t\rangle=\sigma_{\Delta t}=1/\lambda$. Desvío igual a la media es su huella, como varianza igual a media lo es de la Poisson.</p>
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<h3>Parte (c): Ausencia de memoria</h3>
+<p>Seleccioná solamente los $\Delta t&gt;1/\lambda$ y restales $1/\lambda$ (es decir, el tiempo de espera adicional dado que ya esperaste $1/\lambda$). Histogramá esos tiempos residuales y compará con la misma exponencial. <b>Pregunta:</b> ¿qué observás? ¿Cómo se relaciona con la propiedad de “falta de memoria” de la exponencial, $P(\Delta t&gt;s+t\mid\Delta t&gt;s)=P(\Delta t&gt;t)$?</p>
+<details class="sol" id="g1-ej2-c">
+<summary>Resolución</summary>
+<div class="res">
 <h3>(c) Falta de memoria</h3>
 $$P(\Delta t&gt;s+t\mid\Delta t&gt;s)=\frac{e^{-\lambda(s+t)}}{e^{-\lambda s}}=e^{-\lambda t}=P(\Delta t&gt;t)$$
 <div class="stats" id="statsE2c"></div>
 <div class="key"><span><i class="k-bar"></i>Residuales $\Delta t-1/\lambda$</span><span><i class="k-solid"></i>la misma $\lambda e^{-\lambda t}$</span></div>
 <div class="fig"><svg id="figE2c" role="img" aria-label="Histograma de tiempos residuales con la misma exponencial"></svg></div>
 <p>Los residuales siguen la misma exponencial: haber esperado $1/\lambda$ no acerca el próximo evento. En la simulación es evidente, porque cada bin sortea sin saber cuándo fue el último evento.</p>
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej2-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -415,27 +428,20 @@ for dtb in [0.01, 0.1, 0.25]:
 plt.show()</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej3">
 <summary><h2>Ejercicio 3. La suma de Poissons es Poisson</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej3-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Si $X_1\sim\text{Poisson}(\mu_1)$ y $X_2\sim\text{Poisson}(\mu_2)$ son independientes, entonces</p>
 $$X_1+X_2\sim\text{Poisson}(\mu_1+\mu_2). \tag{4}$$
 <p>Pensalo físicamente: si un detector cuenta señal (tasa $\mu_1$) sobre un fondo (tasa $\mu_2$), el conteo total sigue siendo poissoniano.</p>
 <p>Generá $N=100\,000$ realizaciones de $X_1\sim\text{Poisson}(\mu_1=3)$ y de $X_2\sim\text{Poisson}(\mu_2=5)$. Histogramá la suma $S=X_1+X_2$ y superponé la pmf de Poisson con $\mu=\mu_1+\mu_2=8$.</p>
 <p><b>Pregunta:</b> ¿la propiedad se generaliza a la suma de $k$ Poissons? Verificalo sumando 10 Poissons de $\mu=0.8$ cada una.</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej3-r">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-
 <h3>Demostración: convolución y binomio de Newton</h3>
 $$P(S=s)=\sum_{j=0}^{s}\frac{e^{-\mu_1}\mu_1^{j}}{j!}\,\frac{e^{-\mu_2}\mu_2^{s-j}}{(s-j)!}=\frac{e^{-(\mu_1+\mu_2)}}{s!}\sum_{j=0}^{s}\binom{s}{j}\mu_1^{j}\mu_2^{s-j}=\frac{e^{-(\mu_1+\mu_2)}(\mu_1+\mu_2)^{s}}{s!}$$
 <p>Por inducción vale para $k$ sumandos: $\sum_i X_i\sim\text{Poisson}\big(\sum_i\mu_i\big)$. Es exacto para cualquier $k$, no un límite como el del TCL.</p>
@@ -445,6 +451,8 @@ $$P(S=s)=\sum_{j=0}^{s}\frac{e^{-\mu_1}\mu_1^{j}}{j!}\,\frac{e^{-\mu_2}\mu_2^{s-
 <div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Poisson$(8)$</span></div>
 <div class="grid" id="gridE3"></div>
 <p>Las dos sumas coinciden con Poisson(8), con media y varianza $\approx8$. Cada Poisson(0.8) es muy asimétrica (45% de ceros), pero la suma de diez reproduce Poisson(8) tal cual.</p>
+</div>
+</details>
 
 <details class="fold code-fold" id="g1-ej3-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -472,34 +480,27 @@ axs[0].set_ylabel("P(k)"); axs[0].legend()
 plt.show()</pre></div></div>
 </details>
 </div>
-</div>
 </details>
 
 <details class="ej" id="g1-ej4">
 <summary><h2>Ejercicio 4. Mirando una estrella con un detector imperfecto</h2></summary>
 <div class="ejb">
 
-<details class="fold consigna" id="g1-ej4-consigna" open>
-<summary>Consigna <span>(tocá para desplegar)</span></summary>
-<div class="body">
 <p>Una estrella emite fotones que llegan a nuestro telescopio a una tasa tal que en cada exposición el número de fotones incidentes es $N_{\text{fot}}\sim\text{Poisson}(\mu)$. El detector tiene eficiencia $\varepsilon$: cada fotón que llega es detectado con probabilidad $\varepsilon$, independientemente de los demás. Es decir, el número de fotones detectados, condicionado a que llegaron $N_{\text{fot}}$, es</p>
 $$N_{\text{det}}\mid N_{\text{fot}}\sim\text{Binomial}(N_{\text{fot}},\varepsilon). \tag{5}$$
 <p>Este proceso se llama adelgazamiento (<i>thinning</i>) de un proceso de Poisson. El resultado notable es</p>
 $$N_{\text{det}}\sim\text{Poisson}(\varepsilon\mu). \tag{6}$$
-<h4>Parte (a): Simulación en dos etapas</h4>
+
+<div class="inciso">
+<h3>Parte (a): Simulación en dos etapas</h3>
 <p>Con $\mu=20$ y $\varepsilon=0.3$, simulá $N=100\,000$ exposiciones:</p>
 <ol>
 <li>Para cada exposición, sorteá el número de fotones incidentes $N_{\text{fot}}\sim\text{Poisson}(\mu)$.</li>
 <li>Para cada exposición, sorteá el número de detectados $N_{\text{det}}\sim\text{Binomial}(N_{\text{fot}},\varepsilon)$.</li>
 </ol>
-<h4>Parte (b): Comparación</h4>
-<p>Histogramá $N_{\text{det}}$ y superponé la pmf de Poisson con $\mu_{\text{ef}}=\varepsilon\mu=6$. Superponé también (con otro estilo de línea) la Poisson con $\mu=20$, para que se vea que no alcanza con “correr” la distribución original. Verificá que la media y la varianza muestrales de $N_{\text{det}}$ son ambas $\approx\varepsilon\mu$. Si la detección fuera determinista ($N_{\text{det}}=\varepsilon N_{\text{fot}}$ exacto), ¿cuánto valdría la varianza? ¿Por qué la varianza real es mayor?</p>
-</div>
-</details>
-
+<details class="sol" id="g1-ej4-a">
+<summary>Resolución</summary>
 <div class="res">
-<span class="lbl">Resolución</span>
-
 <h3>(a) Dos sorteos por exposición</h3>
 <p>Primero cuántos fotones llegan; después, un Bernoulli de probabilidad $\varepsilon$ por cada uno.</p>
 <div class="fig"><svg id="figPh" role="img" aria-label="Fotones incidentes de una exposición; los detectados llegan al detector y los perdidos no"></svg></div>
@@ -507,7 +508,16 @@ $$N_{\text{det}}\sim\text{Poisson}(\varepsilon\mu). \tag{6}$$
 
 <h4>Por qué da Poisson$(\varepsilon\mu)$</h4>
 $$P(N_{\text{det}}=d)=\sum_{n\ge d}\frac{e^{-\mu}\mu^{n}}{n!}\binom{n}{d}\varepsilon^{d}(1-\varepsilon)^{n-d}=\frac{e^{-\mu}(\varepsilon\mu)^{d}}{d!}\underbrace{\sum_{m\ge0}\frac{[\mu(1-\varepsilon)]^{m}}{m!}}_{e^{\mu(1-\varepsilon)}}=\frac{e^{-\varepsilon\mu}(\varepsilon\mu)^{d}}{d!}$$
+</div>
+</details>
+</div>
 
+<div class="inciso">
+<h3>Parte (b): Comparación</h3>
+<p>Histogramá $N_{\text{det}}$ y superponé la pmf de Poisson con $\mu_{\text{ef}}=\varepsilon\mu=6$. Superponé también (con otro estilo de línea) la Poisson con $\mu=20$, para que se vea que no alcanza con “correr” la distribución original. Verificá que la media y la varianza muestrales de $N_{\text{det}}$ son ambas $\approx\varepsilon\mu$. Si la detección fuera determinista ($N_{\text{det}}=\varepsilon N_{\text{fot}}$ exacto), ¿cuánto valdría la varianza? ¿Por qué la varianza real es mayor?</p>
+<details class="sol" id="g1-ej4-b">
+<summary>Resolución</summary>
+<div class="res">
 <h3>(b) Adelgazar no es correr la distribución</h3>
 <div class="ctrl"><button id="rerunE4">Volver a simular</button></div>
 <div class="stats" id="statsE4"></div>
@@ -517,6 +527,9 @@ $$P(N_{\text{det}}=d)=\sum_{n\ge d}\frac{e^{-\mu}\mu^{n}}{n!}\binom{n}{d}\vareps
 <h4>¿Y si la detección fuera determinista?</h4>
 <p>$\operatorname{Var}(\varepsilon N_{\text{fot}})=\varepsilon^{2}\mu=1.8$. La real es mayor porque se suma la fluctuación binomial de la detección:</p>
 $$\operatorname{Var}(N_{\text{det}})=\underbrace{\langle\operatorname{Var}(N_{\text{det}}\mid N_{\text{fot}})\rangle}_{\varepsilon(1-\varepsilon)\mu=4.2}+\underbrace{\operatorname{Var}(\langle N_{\text{det}}\mid N_{\text{fot}}\rangle)}_{\varepsilon^{2}\mu=1.8}=\varepsilon\mu=6$$
+</div>
+</details>
+</div>
 
 <details class="fold code-fold" id="g1-ej4-codigo">
 <summary>Código Python <span>(tocá para desplegar)</span></summary>
@@ -543,7 +556,6 @@ ax.plot(ks, stats.poisson.pmf(ks, mu), "k--", label=r"Poisson($\mu=20$)")
 ax.set_xlabel(r"$N_{\rm det}$"); ax.legend()
 plt.show()</pre></div></div>
 </details>
-</div>
 </div>
 </details>
 </section>
