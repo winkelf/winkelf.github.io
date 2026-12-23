@@ -204,7 +204,7 @@ $$P(k\mid n,p)=\binom{n}{k}\,p^{k}(1-p)^{n-k}. \tag{1}$$
 <summary>Resolución</summary>
 <div class="res">
 <h3>(a) Simulación</h3>
-<p>Cada ensayo sortea $u_i\sim\mathcal U(0,1)$ y es éxito si $u_i&lt;p$, porque eso pasa con probabilidad $p$. $k$ cuenta los éxitos de los $n=20$ ensayos.</p>
+<p>Hacemos un arreglo de 20 números sampleados de una distribución $U[0,1]$, y contamos el número de veces que un número es menor a $p$. Cada uno de estos arreglos es un experimento en sí, y tenemos que hacer $10\,000$.</p>
 <div class="ctrl"><button id="genU">Generar N = 10 000 experimentos</button></div>
 <div class="key"><span><i class="k-ok"></i>$u_i&lt;0.3$: éxito</span><span><i class="k-no"></i>$u_i&gt;0.3$: fracaso</span></div>
 <div class="uwrap"><table class="ut" id="tabU" aria-label="Primeros tres experimentos y el último, con sus veinte valores sorteados"></table></div>
@@ -222,15 +222,17 @@ $$\langle k\rangle=np=6,\qquad \operatorname{Var}(k)=np(1-p)=4.2$$
 <summary>Resolución</summary>
 <div class="res">
 <h3>(b) Histograma vs. pmf</h3>
+<p>Los $k$ del histograma son exactamente los éxitos de la grilla de (a), uno por experimento.</p>
 <p>Con bines de ancho 1, $\hat P_k=n_k/N$ estima la pmf (<code>density=True</code>). Error por bin: $\sqrt{P_k(1-P_k)/N}$.</p>
 
 <div class="ctrl" role="group" aria-label="Número de experimentos">
-<span>Experimentos $N$</span>
+<span>Primeros $N$ experimentos</span>
 <button id="nA-100" data-n="100" aria-pressed="false">100</button>
 <button id="nA-1000" data-n="1000" aria-pressed="false">1 000</button>
 <button id="nA-10000" data-n="10000" aria-pressed="true">10 000</button>
-<button id="rerunA">Volver a simular</button>
+<button id="rerunA">Generar N = 10 000 experimentos</button>
 </div>
+<p id="sinB">Todavía no hay experimentos: generalos acá o en (a).</p>
 <div class="key"><span><i class="k-bar"></i>Toy MC</span><span><i class="k-dot"></i>Binomial$(20,\,0.3)$</span></div>
 <div class="fig"><svg id="figB" role="img" aria-label="Histograma Monte Carlo de k con la pmf Binomial superpuesta"></svg></div>
 </div>
@@ -1743,12 +1745,6 @@ function hist(arr, kmax) {
   for (const x of arr) if (x <= kmax) c[x]++;
   return c.map(x => x / arr.length);
 }
-// (a) literal: n ensayos de Bernoulli por experimento
-function simBernoulli(N, n, p) {
-  const k = new Int32Array(N);
-  for (let e = 0; e < N; e++) { let s = 0; for (let i = 0; i < n; i++) if (Math.random() < p) s++; k[e] = s; }
-  return k;
-}
 // (c) muestreo directo de la Binomial por inversión de la acumulada
 function simBinom(N, n, p) {
   const cdf = []; let acc = 0;
@@ -1796,7 +1792,7 @@ function draw(svg, d) {
 }
 
 /* ---------- (a)/(b) ---------- */
-let NA = 10000, dataB;
+let NA = 10000, KA = null, dataB; // KA: los k de los 10 000 experimentos de (a), únicos datos de (b)
 // filas de la tabla: se muestran sólo los tres primeros experimentos y el último (valores truncados, para que 0.2996 no se lea 0.30)
 function tablaU(filas) {
   const us = Array.from({ length: 20 }, (_, i) => i);
@@ -1820,24 +1816,25 @@ function genA() {
     `<div><b>${s.v.toFixed(3)}</b>varianza (4.2)</div>` +
     `<div><b>${N.toLocaleString('es-AR')}</b>experimentos</div>`;
   NA = N; document.querySelectorAll('[data-n]').forEach(o => o.setAttribute('aria-pressed', +o.dataset.n === N));
-  histB(k);
+  KA = k; histB();
 }
 tablaU();
 $('genU').addEventListener('click', genA);
-function runA() { histB(simBernoulli(NA, 20, 0.3)); }
-function histB(k) {
+function histB() {
+  const k = KA ? KA.subarray(0, NA) : null;
+  $('sinB').hidden = !!KA;
   const n = 20, p = 0.3;
   const bin = Array.from({ length: n + 1 }, (_, j) => binom(j, n, p));
-  const mc = hist(k, n);
+  const mc = k ? hist(k, n) : [];
   dataB = { mc, bin, N: NA, kmax: 16, ymax: Math.max(0.22, ...mc.map((f, j) => f + Math.sqrt(f * (1 - f) / NA))) * 1.05 };
   draw($('figB'), dataB);
 }
 document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
   NA = +b.dataset.n;
   document.querySelectorAll('[data-n]').forEach(o => o.setAttribute('aria-pressed', o === b));
-  runA();
+  histB();
 }));
-$('rerunA').addEventListener('click', runA);
+$('rerunA').addEventListener('click', genA);
 
 /* ---------- (c) ---------- */
 const CASOS = [[12, 0.5], [60, 0.1], [600, 0.01], [6000, 0.001]], MU = 6, NC = 10000, KC = 18;
@@ -2463,7 +2460,7 @@ ro.observe(document.querySelector('main'));
 try {
   renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] });
 } catch (e) { console.warn(e); }
-sortBin(); runA(); runC(); runE2(); runE3(); sortPh(); runE4(); runE5a(); runE5b(); route();
+sortBin(); histB(); runC(); runE2(); runE3(); sortPh(); runE4(); runE5a(); runE5b(); route();
 }
 </script>
 </body>
