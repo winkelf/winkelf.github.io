@@ -109,6 +109,9 @@ table.tb th{font-weight:500;color:var(--mute)}
 @media(max-width:900px){.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.grid3{grid-template-columns:minmax(0,1fr)}}
 #figFano{height:300px}
+.fano-fig{position:relative}
+.fano-fig .def{position:absolute;left:30%;top:168px;transform:translate(-50%,-50%);padding:4px 14px;background:var(--bg);font-size:24px;line-height:1.2;white-space:nowrap;pointer-events:none}
+@media(max-width:520px){.fano-fig .def{left:36%;top:180px;font-size:20px}}
 .bars.cov .row{grid-template-columns:11em minmax(0,1fr) 5em}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
 .grid .fig{margin:0}
@@ -611,7 +614,7 @@ $$\frac{\sigma_{\hat P_k}}{P_k}=\sqrt{\frac{1-P_k}{N\,P_k}}\;\propto\;\frac{1}{\
 <div class="ctrl"><button id="rerunE5b">Volver a simular</button></div>
 <div class="stats" id="statsE5b"></div>
 <div class="key"><span><i class="k-dot"></i>Toy MC, Binomial con $np=6$ ($N=10\,000$)</span><span><i class="k-solid"></i>Binomial: $F=1-p$</span><span><i class="k-line" style="border-color:var(--ink)"></i>Poisson: $F=1$</span></div>
-<div class="fig"><svg id="figFano" role="img" aria-label="Factor de Fano en función de p, en escala logarítmica: la Binomial sube como 1 menos p hacia el valor 1 de la Poisson"></svg></div>
+<div class="fig fano-fig"><div class="def">$F=\dfrac{\operatorname{Var}(k)}{\langle k\rangle}$</div><svg id="figFano" role="img" aria-label="Factor de Fano en función de p, en escala logarítmica: la Binomial sube como 1 menos p hacia el valor 1 de la Poisson"></svg></div>
 <p>La media es 6 en todas las filas y la varianza sube hacia 6 cuando $p\to0$: Fano $=1-p\to1$.</p>
 <p class="note">Varianza sensiblemente menor que la media (Fano $&lt;1$) descarta un Poisson: algo acota la fluctuación. Por ejemplo, un número máximo de ensayos (la Binomial no puede pasar de $n$), tiempo muerto en un detector o eventos que se excluyen entre sí.</p>
 </div>
@@ -2168,7 +2171,7 @@ function drawFano() {
   for (let v = 0; v <= 1.0001; v += 0.25) { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: 'var(--line)', 'stroke-width': v ? .6 : 1 }, svg); lab(v.toFixed(2), m.l - 6, y(v) + 4, 'end'); }
   [0.001, 0.01, 0.1, 1].forEach(p => lab(String(p), x(p), H - m.b + 16, 'middle'));
   lab('p (con np = 6)', W - m.r, H - 2, 'end');
-  lab('F = var / media', m.l + 4, m.t + 2, 'start');
+  lab('F', m.l - 6, m.t + 2, 'end');
   el('line', { x1: m.l, x2: W - m.r, y1: y(1), y2: y(1), stroke: 'var(--ink)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, svg);
   const pts = []; for (let i = 0; i <= 200; i++) { const p = 10 ** (L0 + i / 200 * (L1 - L0)); pts.push(`${x(p)},${y(1 - p)}`); }
   el('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2.2 }, svg);
