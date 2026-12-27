@@ -1895,7 +1895,7 @@ let NA = 10000, KA = null, dataB; // KA: los k de los 10 000 experimentos de (a)
 // filas de la tabla: se muestran sólo los tres primeros experimentos y el último (valores truncados, para que 0.2996 no se lea 0.30)
 function tablaU(filas) {
   const us = Array.from({ length: 20 }, (_, i) => i);
-  $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i}</sub></th>`).join('')}<th scope="col" class="kh">Éxitos (k)</th></tr>` +
+  $('tabU').innerHTML = `<tr><th></th>${us.map(i => `<th scope="col">u<sub>${i + 1}</sub></th>`).join('')}<th scope="col" class="kh">Éxitos (k)</th></tr>` +
     [0, 1, 2, 3].map(e => (e === 3 ? '<tr><td class="more">⋮</td><td class="more" colspan="21">9 996 filas más</td></tr>' : '') +
       `<tr><th scope="row">${e === 3 ? '10 000' : e + 1}</th>` + us.map(i => {
       if (!filas) return '<td></td>';
