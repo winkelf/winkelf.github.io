@@ -358,8 +358,8 @@ $$f(\Delta t)=\lambda\,e^{-\lambda\Delta t}. \tag{3}$$
 <p>Así como en el ejercicio anterior hicimos $10\,000$ experimentos y contamos los éxitos en cada uno, ahora vamos a hacer 1 solo experimento “largo”, y vamos a calcular la “distancia” entre los éxitos.</p>
 <p>Decimos que el experimento es “largo” porque hay muchos más intentos ($T/\delta t$ en este caso, 20 en el ejercicio anterior), y la distancia va a ser simplemente el tiempo entre cada éxito.</p>
 <div class="key"><span><i class="k-ok"></i>$u_i&lt;\lambda\,\delta t$: hay evento</span><span><i class="k-no"></i>$u_i&gt;\lambda\,\delta t$: no hay evento</span></div>
-<div class="fig"><svg id="figBin" role="img" aria-label="Veinte bines de tiempo con el valor u sorteado en cada uno; los bines con evento están marcados y los corchetes indican cada tiempo de espera entre eventos consecutivos"></svg>
-<div class="cap">Ventana de 2 s con $\delta t=0.1$ s ($\lambda\,\delta t=0.2$) para que se vean los bines; la simulación usa $\delta t=0.01$ s.</div></div>
+<div class="fig"><svg id="figBin" role="img" aria-label="Los primeros dieciocho bines de tiempo, puntos suspensivos y el último bin, el número T/δt, con el valor u sorteado en cada uno; los bines con evento están marcados y los corchetes indican cada tiempo de espera entre eventos consecutivos"></svg>
+<div class="cap">Los primeros 18 bines y el último, con $\delta t=0.1$ s ($\lambda\,\delta t=0.2$) para que se vean; la simulación usa $\delta t=0.01$ s.</div></div>
 <div class="stats" id="statsE2a"></div>
 <div class="ctrl"><button id="rerunBin">Sortear otra ventana</button></div>
 
@@ -1959,12 +1959,12 @@ $('barsC').innerHTML = CASOS.map(([n, p], i) =>
 
 
 /* ---------- ilustración 2a: bineo del tiempo ---------- */
-// misma grilla que en 1a: 20 bins con su u, y corchetes con cada Δt
-const DB = 0.1, MB = 20, QB = 2 * DB;
+// 20 lugares: los primeros 18 bins con su u, puntos suspensivos y el último bin (T/δt); corchetes con cada Δt entre los 18
+const DB = 0.1, MB = 20, NB = MB - 2, QB = 2 * DB;
 let BIN = [];
 function sortBin() {
   let n;
-  do { BIN = Array.from({ length: MB }, Math.random); n = BIN.filter(u => u < QB).length; } while (n < 3 || n > 6);
+  do { BIN = Array.from({ length: MB }, Math.random); n = BIN.filter((u, i) => i < NB && u < QB).length; } while (n < 3 || n > 6);
   drawBin();
 }
 function drawBin() {
@@ -1976,7 +1976,7 @@ function drawBin() {
     parts.forEach((t, k) => { if (t === '') return; const q = el('tspan', k === 1 ? { dy: 4 } : k === 2 ? { dy: -4 } : {}, e); q.textContent = t; if (k === 1) q.style.fontSize = size * .75 + 'px'; });
     return e;
   };
-  const ev = BIN.flatMap((u, i) => u < QB ? [i] : []);
+  const ev = BIN.flatMap((u, i) => i < NB && u < QB ? [i] : []);
   const cx = i => m + (i % cols + .5) * cw, row = i => Math.floor(i / cols), rows = MB / cols;
   // cada Δt: un tramo, o dos si cruza de renglón
   const seg = Array.from({ length: rows }, () => []);
@@ -2001,15 +2001,16 @@ function drawBin() {
     seg[r].forEach(q => [[q.L, q.a], [q.R, q.b]].forEach(([on, x]) => on && el('line', { x1: x, x2: x, y1: cy + ch, y2: by + q.l * lv, stroke: 'var(--hi)', 'stroke-width': 1, opacity: .45 }, svg)));
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c, hit = BIN[i] < QB, x = m + c * cw;
-      txt(x + cw / 2, cy - 9, 'middle', 'var(--mute)', cols === 10 ? 12 : 14, ['u', i]);
+      if (i === NB) { txt(x + cw / 2, cy + ch / 2 + 6, 'middle', 'var(--ink)', 20, ['⋯']); continue; }
+      txt(x + cw / 2, cy - 9, 'middle', 'var(--mute)', cols === 10 ? 12 : 14, ['u', i === MB - 1 ? 'T/δt' : i + 1]);
       el('rect', { x, y: cy, width: cw, height: ch, fill: hit ? 'var(--hi)' : '#4a1f17', stroke: '#4a4a47' }, svg);
       const v = txt(x + cw / 2, cy + ch / 2 + 5, 'middle', hit ? '#141414' : '#ffb3a3', cols === 10 ? Math.min(14, cw * .4) : Math.min(14, cw * .38), [(Math.floor(BIN[i] * 100) / 100).toFixed(2)]);
       if (hit) v.style.fontWeight = 700;
     }
     for (let c = 0; c <= cols; c += 5) {
-      const x = m + c * cw, last = c === cols;
+      const x = m + c * cw, last = c === cols, fin = last && r === rows - 1;
       el('line', { x1: x, x2: x, y1: cy + ch, y2: cy + ch + 5, stroke: 'var(--mute)' }, svg);
-      const t = txt(x, cy + ch + 18, c === 0 ? 'start' : last ? 'end' : 'middle', 'var(--mute)', 12, [((r * cols + c) * DB).toFixed(1) + (last ? ' s' : '')]);
+      const t = txt(x, cy + ch + 18, c === 0 ? 'start' : last ? 'end' : 'middle', 'var(--mute)', 12, [fin ? 'T = 5000 s' : ((r * cols + c) * DB).toFixed(1) + ' s']);
       t.setAttribute('class', 'halo');
     }
     seg[r].forEach(q => {
